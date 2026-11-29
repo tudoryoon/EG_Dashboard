@@ -153,6 +153,9 @@ function renderMarket(k){
       <div class="note">${M.label} · ${D.asof} · ${verdict(L)} · 최근 120거래일${D.membership ? ` · 구성표 ${D.membership.asof} · 빈 원: 잠정` : ""}</div></div>
     <div class="two"><div><svg id="${k}_quad" viewBox="0 0 420 380" role="img" aria-label="돌파 대 눌림목 4분면"></svg></div>
       <div id="${k}_quadtbl"></div></div>
+    <div class="session-track"><h3>${M.short} · 거래일별 판정</h3>
+      <div id="${k}_days" role="group" aria-label="${M.short} 최근 120거래일"></div>
+      <div class="day-legend"></div><output id="${k}_dayinfo"></output></div>
     <details class="foot"><summary>국면 구간 · 최근 120거래일</summary>
       <div class="scroll" id="${k}_periods"></div></details></section>
   <section><div class="shead"><h2>최근 1년 추이</h2><div class="note">지표별 개별 차트 · 점선 = 5.0 중립선 · 커서를 올리면 전 지표 동시 판독</div></div>
@@ -238,7 +241,7 @@ function renderMarket(k){
   const trail=H.slice(-120), defined=r=>r.s4!=null&&r.s6!=null, tr=trail.filter(defined);
   if(!tr.length) return;
   svg.appendChild(el("path",{d:trail.map((r,i)=>defined(r)?`${i&&defined(trail[i-1])?"L":"M"}${x(r.s4).toFixed(1)},${y(r.s6).toFixed(1)}`:"").join(""),fill:"none",stroke:"var(--muted)","stroke-width":1,opacity:.35}));
-  tr.forEach((r,i)=>{const c=el("circle",{cx:x(r.s4),cy:y(r.s6),r:2.2,fill:"var(--muted)",opacity:(0.08+0.52*i/tr.length).toFixed(2)});
+  tr.forEach((r,i)=>{const c=el("circle",{"data-session":r.date,cx:x(r.s4),cy:y(r.s6),r:2.2,fill:"var(--muted)",opacity:(0.08+0.52*i/tr.length).toFixed(2)});
    if(r.quad_status==="provisional"){c.setAttribute("fill","var(--surface)");c.setAttribute("stroke","var(--s-weak)");c.setAttribute("opacity",".9");}
    c.addEventListener("mousemove",e=>showTip(e,`${r.date} · ${verdict(r)}\n④ ${r.s4.toFixed(1)}\n⑥ ${r.s6.toFixed(1)}`));
    c.addEventListener("mouseleave",hideTip);svg.appendChild(c);});
@@ -252,6 +255,50 @@ function renderMarket(k){
     "text-anchor":near?"end":"start","font-size":10.5,"font-weight":600,fill:"var(--ink)","font-family":"var(--mono)"});
   t.textContent=last.date;svg.appendChild(t);})();
 
+ const days=H.slice(-120), dayHost=root.getElementById(k+"_days"), dayInfo=root.getElementById(k+"_dayinfo");
+ const tones={"양방향 우호":"--s-good","돌파 추격 우위":"--accent","눌림목 매수 우위":"--usq","관망 / 포지션 축소":"--s-bad","표본 부족":"--muted"};
+ const dayButtons=[];
+ let monthRow;
+ for(const [i,row] of days.entries()){
+   const month=row.date.slice(0,7);
+   if(!i||days[i-1].date.slice(0,7)!==month){
+     monthRow=document.createElement("div");monthRow.className="session-month";
+     const label=document.createElement("span");label.textContent=month;monthRow.append(label);dayHost.append(monthRow);
+   }
+   const button=document.createElement("button");
+   button.type="button";button.className="session-dot";button.dataset.date=row.date;
+   button.tabIndex=-1;button.style.setProperty("--tone",`var(${tones[row.quad]||"--muted"})`);
+   button.classList.toggle("provisional",row.quad_status==="provisional");
+   button.setAttribute("aria-label",row.date+" · "+verdict(row));
+   monthRow.append(button);dayButtons.push(button);
+ }
+ const legend=dayHost.nextElementSibling;
+ for(const [name,tone] of Object.entries(tones)){
+   const key=document.createElement("span");key.style.setProperty("--tone",`var(${tone})`);key.textContent=name==="표본 부족"?"보류":name;legend.append(key);
+ }
+ const quad=root.getElementById(k+"_quad"), ring=el("circle",{r:8,fill:"none",stroke:"var(--ink)","stroke-width":1.5,"pointer-events":"none"});
+ quad.append(ring);
+ const byDate=new Map([...quad.querySelectorAll("[data-session]")].map(mark=>[mark.dataset.session,mark]));
+ let active=-1;
+ function selectDay(i){
+   if(active===i||!days[i])return;
+   if(active>=0){dayButtons[active].tabIndex=-1;dayButtons[active].removeAttribute("aria-current");}
+   active=i;const r=days[i],mark=byDate.get(r.date);
+   dayButtons[i].tabIndex=0;dayButtons[i].setAttribute("aria-current","date");
+   dayInfo.textContent=`${r.date} · ${verdict(r)} · 돌파 ${r.s4?.toFixed(2)??"—"} / 눌림목 ${r.s6?.toFixed(2)??"—"}`;
+   ring.setAttribute("visibility",mark?"visible":"hidden");
+   if(mark){ring.setAttribute("cx",mark.getAttribute("cx"));ring.setAttribute("cy",mark.getAttribute("cy"));}
+ }
+ for(const type of ["pointerover","focusin","click"])dayHost.addEventListener(type,event=>{
+   const i=dayButtons.indexOf(event.target);if(i>=0)selectDay(i);
+ });
+ dayHost.addEventListener("keydown",event=>{
+   if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;
+   event.preventDefault();const i=dayButtons.indexOf(event.target);
+   const next=event.key==="Home"?0:event.key==="End"?days.length-1:i+(event.key==="ArrowLeft"?-1:1);
+   dayButtons[Math.max(0,Math.min(days.length-1,next))].focus();
+ });
+ selectDay(days.length-1);
  const periods=[];
  for(const row of H.slice(-120)){
    const tail=periods.at(-1);

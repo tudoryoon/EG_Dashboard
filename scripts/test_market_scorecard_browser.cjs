@@ -32,6 +32,19 @@ const url = process.argv[2] || "http://dashboard.test/#/screening/market-scoreca
         assert.ok(bb.y + bb.height <= cmp.y && bb.width > 200);
         await page.locator("#" + key + "_strategy summary").click();
         assert.ok(await page.locator("#" + key + "_periods tbody tr").count() >= 1);
+        if (!process.argv[2]) {
+          const days = require("../study/market-scorecard/" + key + ".json").history.slice(-120);
+          const dots = page.locator("#" + key + "_days button");
+          assert.deepEqual(await dots.evaluateAll(nodes => nodes.map(n => n.dataset.date)), days.map(d => d.date));
+          const missing = days.findIndex(d => d.s4 == null || d.s6 == null);
+          const i = missing < 0 ? 0 : missing;
+          await dots.nth(i).click();
+          const info = page.locator("#" + key + "_dayinfo");
+          assert.ok((await info.innerText()).includes(days[i].date));
+          if (missing >= 0) assert.match(await info.innerText(), /표본 부족/);
+          await dots.nth(i).press("End");
+          assert.ok((await info.innerText()).includes(days.at(-1).date));
+        }
         if (key === "sox" && !process.argv[2]) {
           const d = require("../study/market-scorecard/sox.json");
           const provisional = d.history.slice(-120).filter(r => r.quad_status === "provisional");
