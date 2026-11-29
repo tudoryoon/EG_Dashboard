@@ -73,6 +73,12 @@ ISM_2026_FALLBACKS = (
 # Company IR confirmations override third-party estimated dates. Earnings are
 # placed on the U.S. market date, while kstDate/time preserve the local view.
 CONFIRMED_EARNINGS = {
+    "NTSK": {
+        "usDate": "2026-12-02",
+        "callKst": "12/03 07:00",
+        "sourceLabel": "Netskope IR",
+        "sourceUrl": "https://www.netskope.com/press-releases/netskope-to-report-fiscal-third-quarter-2027-financial-results-on-december-2-2026",
+    },
     "SPCX": {
         "usDate": "2026-10-20",
         "callKst": "10/21 05:30",

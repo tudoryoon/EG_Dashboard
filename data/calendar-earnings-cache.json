@@ -5820,6 +5820,33 @@
           "dateRange": null
         }
       ]
+    },
+    {
+      "date": "2026-12-02",
+      "time": "06:00 이후",
+      "kind": "earnings",
+      "ticker": "NTSK",
+      "session": "A",
+      "title": "Netskope (NTSK) 실적 발표",
+      "note": "기업 IR 공식 확정 · 미국 12/02 장후 · 컨퍼런스콜 KST 12/03 07:00",
+      "sector": "사이버보안",
+      "sourceLabel": "Netskope IR",
+      "sourceUrl": "https://www.netskope.com/press-releases/netskope-to-report-fiscal-third-quarter-2027-financial-results-on-december-2-2026",
+      "usDate": "2026-12-02",
+      "kstDate": "2026-12-03",
+      "callKst": "12/03 07:00",
+      "confirmed": true,
+      "verificationStatus": "confirmed",
+      "verificationLabel": "기업 IR 공식 확정",
+      "stale": false,
+      "evidence": [
+        {
+          "source": "Netskope IR",
+          "date": "2026-12-02",
+          "session": "A",
+          "url": "https://www.netskope.com/press-releases/netskope-to-report-fiscal-third-quarter-2027-financial-results-on-december-2-2026"
+        }
+      ]
     }
   ]
 }

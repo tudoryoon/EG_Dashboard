@@ -1,15 +1,15 @@
 window.studyCalendarData = {
-  "updatedAt": "2026-11-29",
+  "updatedAt": "2026-11-30",
   "timezone": "America/New_York",
   "displayTimezone": "Asia/Seoul",
   "calendarToday": "2026-11-29",
   "coverage": {
-    "dailyBriefingUniverse": 224,
-    "matchedEarnings": 30,
+    "dailyBriefingUniverse": 225,
+    "matchedEarnings": 31,
     "matchedMacro": 10,
     "windowStart": "2026-11-23",
     "windowEnd": "2026-12-20",
-    "earningsEligible": 223
+    "earningsEligible": 224
   },
   "earningsAudit": {
     "collectionEnd": "2027-01-17",
@@ -1197,6 +1197,13 @@ window.studyCalendarData = {
         "dateRange": []
       },
       {
+        "ticker": "NTSK",
+        "name": "Netskope",
+        "status": "confirmed",
+        "dateRange": [],
+        "date": "2026-12-02"
+      },
+      {
         "ticker": "NVDA",
         "name": "NVIDIA",
         "status": "unconfirmed",
@@ -1861,6 +1868,7 @@ window.studyCalendarData = {
       "cross-checked": 21,
       "single-source": 8,
       "excluded-etf": 1,
+      "confirmed": 1,
       "conflict": 1
     }
   },
@@ -2472,6 +2480,33 @@ window.studyCalendarData = {
               "fetchedAt": "2026-11-29T18:38:29+09:00",
               "providerEstimate": false,
               "dateRange": null
+            }
+          ]
+        },
+        {
+          "date": "2026-12-02",
+          "time": "06:00 이후",
+          "kind": "earnings",
+          "ticker": "NTSK",
+          "session": "A",
+          "title": "Netskope (NTSK) 실적 발표",
+          "note": "기업 IR 공식 확정 · 미국 12/02 장후 · 컨퍼런스콜 KST 12/03 07:00",
+          "sector": "사이버보안",
+          "sourceLabel": "Netskope IR",
+          "sourceUrl": "https://www.netskope.com/press-releases/netskope-to-report-fiscal-third-quarter-2027-financial-results-on-december-2-2026",
+          "usDate": "2026-12-02",
+          "kstDate": "2026-12-03",
+          "callKst": "12/03 07:00",
+          "confirmed": true,
+          "verificationStatus": "confirmed",
+          "verificationLabel": "기업 IR 공식 확정",
+          "stale": false,
+          "evidence": [
+            {
+              "source": "Netskope IR",
+              "date": "2026-12-02",
+              "session": "A",
+              "url": "https://www.netskope.com/press-releases/netskope-to-report-fiscal-third-quarter-2027-financial-results-on-december-2-2026"
             }
           ]
         },
