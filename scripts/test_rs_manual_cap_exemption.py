@@ -113,6 +113,19 @@ class ManualCapExemptionTests(unittest.TestCase):
             self.assertTrue(rs.is_terminal_symbol(ticker))
             self.assertFalse(rs.passes_market_cap_filter(ticker, 1_000_000_000, {ticker}))
 
+    def test_fast_add_syncs_existing_rank_without_updating_missing_close(self):
+        rows = [
+            {"ticker": "CURRENT", "rsRatingAll": 61},
+            {"ticker": "MISSING", "rsRatingAll": 21},
+        ]
+        histories = {
+            "CURRENT": {"price": [8.10, 8.45], "rsRatingAll": [58, 60]},
+            "MISSING": {"price": [2.70, None], "rsRatingAll": [20, None]},
+        }
+        self.assertEqual(add.sync_latest_rs_history(rows, histories), 1)
+        self.assertEqual(histories["CURRENT"]["rsRatingAll"], [58, 61])
+        self.assertEqual(histories["MISSING"]["rsRatingAll"], [20, None])
+
     def test_fast_add_keeps_configured_index_membership(self):
         dates = pd.bdate_range("2025-01-02", periods=300)
         frame = pd.DataFrame({

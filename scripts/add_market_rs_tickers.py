@@ -377,6 +377,22 @@ def update_new_high_flags(row: dict, history: dict) -> None:
     row["rsNewHigh3mAll"] = three_month
 
 
+def sync_latest_rs_history(rows: list[dict], histories: dict[str, dict]) -> int:
+    """Keep the latest chart rating aligned with an updated universe rank."""
+    updated = 0
+    for row in rows:
+        history = histories.get(row["ticker"], {})
+        ratings = history.get("rsRatingAll")
+        prices = history.get("price")
+        rating = row.get("rsRatingAll")
+        if not ratings or not prices or prices[-1] is None or ratings[-1] == rating:
+            continue
+        ratings[-1] = rating
+        update_new_high_flags(row, history)
+        updated += 1
+    return updated
+
+
 def preserve_existing_universe_fields(
     row: dict,
     history: dict,
@@ -515,6 +531,7 @@ def main() -> None:
         return
 
     recompute_latest_rs(existing_rows, new_rows)
+    sync_latest_rs_history(existing_rows, payload.get("histories", {}))
 
     for row in new_rows:
         ticker = row["ticker"]
