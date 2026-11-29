@@ -148,7 +148,8 @@ def calculate(frames, members, session, generated_at=None, *, market="us"):
     averages = {n: close.rolling(n, min_periods=n).mean() for n in (5, 10, 20, 50, 200)}
     if len(dates) < 500:
         raise ValueError("Insufficient warm-up / display history")
-    for ticker in dict.fromkeys([*trend_names, *SECTORS]):
+    required = trend_names if market == "sox" else [*trend_names, *SECTORS]
+    for ticker in dict.fromkeys(required):
         if ticker not in close or close[ticker].iloc[-252:].isna().any() or not np.isfinite(averages[200][ticker].iloc[-1]):
             raise ValueError(f"Missing benchmark history: {ticker}")
     stocks = [ticker for ticker in members if ticker in close]
@@ -167,24 +168,29 @@ def calculate(frames, members, session, generated_at=None, *, market="us"):
     e6 = matured_events(c, deduplicate(pullback & traded))
     counts63 = {key: events.count(axis=1).rolling(63).sum() for key, events in (("n4_63", e4), ("n6_63", e6))}
 
-    sector_names = SECTORS
-    sector_returns = close[list(SECTORS)].pct_change(5, fill_method=None)
+    sector_names = {ticker: ticker for ticker in stocks} if market == "sox" else SECTORS
+    sector_returns = close[list(sector_names)].pct_change(5, fill_method=None)
     relative = sector_returns.sub(close[benchmark].pct_change(5, fill_method=None), axis=0) * 100
     ranks = relative.rank(axis=1, method="average")
     dispersion = relative.std(axis=1, ddof=0)
     reference = dispersion.expanding(min_periods=20).median()
     rho, keep, carry = [], [], []
     for i in range(len(dates)):
-        if i < 10 or relative.iloc[i].isna().any() or relative.iloc[i - 5].isna().any():
+        common = relative.iloc[i].notna() & relative.iloc[max(0, i - 5)].notna()
+        minimum = int(np.ceil(.9 * len(members))) if market == "sox" else len(sector_names)
+        if i < 10 or common.sum() < minimum:
             rho.append(np.nan); keep.append(0); carry.append(np.nan)
             continue
-        left, right = ranks.iloc[i].to_numpy(), ranks.iloc[i - 5].to_numpy()
+        left, right = ranks.iloc[i][common].to_numpy(), ranks.iloc[i - 5][common].to_numpy()
+        if not common.all():
+            left = relative.iloc[i][common].rank().to_numpy()
+            right = relative.iloc[i-5][common].rank().to_numpy()
         correlation = np.corrcoef(left, right)[0, 1] if np.std(left) > 0 and np.std(right) > 0 else 0
         rho.append(float(correlation))
         previous = relative.iloc[i - 5].sort_values(ascending=False, kind="stable")
         current = relative.iloc[i].sort_values(ascending=False, kind="stable")
         keep.append(len(set(current.index[:3]) & set(previous.index[:3])))
-        carry.append(float(relative.iloc[i][previous.index[:2]].mean()))
+        carry.append(float(relative.iloc[i][previous.index[:2]].mean(skipna=False)))
     rho = pd.Series(rho, index=dates)
     carry = pd.Series(carry, index=dates)
     shrink = (dispersion / reference).clip(0, 1).fillna(0)

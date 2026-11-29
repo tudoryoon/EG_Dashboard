@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 import pandas_market_calendars as mcal
 
-from market_regime import BENCHMARKS, SECTORS, calculate
+from market_regime import BENCHMARKS, calculate
 
 ROOT = Path(__file__).resolve().parents[1]
 CAL = {"us": "NYSE", "usq": "NYSE", "sox": "NYSE"}
@@ -127,7 +127,7 @@ def update(market, folder, cache, force=False):
     info = membership["members"] if membership else universe(market)
     if len(info) < FLOOR[market]:
         raise ValueError(f"Too few members: {len(info)}")
-    bench = ["^SOX", *SECTORS] if membership else BENCHMARKS
+    bench = ["^SOX"] if membership else BENCHMARKS
     def get(t):
         try:
             return t, cached_prices(t, end, cache)
@@ -143,6 +143,8 @@ def update(market, folder, cache, force=False):
     result = calculate(frames, list(info), end, market=market)
     if membership:
         result["membership"] = membership
+        if set(result["sector_rel"]) != set(info) or any(v is None for v in result["sector_rel"].values()):
+            raise ValueError("Incomplete SOX constituent returns")
     latest = result["latest"]
     if latest["n_breadth"] < .9 * len(info) or any(latest[f"s{i}"] is None for i in [1, 2, 3, 5, 7]):
         raise ValueError(f"Invalid breadth/sector sample {end}")

@@ -35,8 +35,10 @@ const MK={
      specs:SPEC6.concat([CARRY]), aux:false, split:false, chk:"one",
      px:"qqq", px2:null, pxLabel:"나스닥100 (QQQ)", px2Label:"", sectorLabel:"섹터", relBase:"QQQ"},
  sox:{key:"sox",label:"미국 필라델피아 반도체",short:"SOX",col:"--sox",soft:"--sox-soft",
-     specs:SPEC6.concat([CARRY]), chk:"one", px:"sox", px2:null, pxLabel:"필라델피아 반도체 (SOX)",
-     sectorLabel:"미국 11개 섹터", relBase:"SOX"},
+     specs:SPEC6.map(s=>s.k==="s5"?{...s,nm:"주도주 교체 강도",q:{sox:"반도체 주도 종목이 자주 바뀌는가?"}}:s)
+       .concat([{...CARRY,nm:"주도주 모멘텀",q:{sox:"지난주 상위 2개 종목이 SOX를 계속 앞서는가?"}}]),
+     chk:"one", px:"sox", px2:null, pxLabel:"필라델피아 반도체 (SOX)",
+     sectorLabel:"SOX 구성종목", relBase:"SOX"},
 };
 const NA={c:"--muted",t:"--tint-mid",label:"N/A"};
 const L5=["강함","양호","중립","약함","취약"];
@@ -105,12 +107,12 @@ root.getElementById("cmp").innerHTML=CMPS.map(k=>{
     return w+((c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28!==0)?"이":"가");};
   let big=null,spread=0,hi="",lo="";
   Object.keys(nm).forEach(k=>{
-    const vs=CMPS.map(m=>({m,v:gv({k,inv:k==="s5"},DATA[m].latest)})).filter(x=>x.v!=null);
+    const vs=CMPS.filter(m=>m!=="sox" || !["s5","s7"].includes(k)).map(m=>({m,v:gv({k,inv:k==="s5"},DATA[m].latest)})).filter(x=>x.v!=null);
     if(vs.length<2) return;
     vs.sort((a,b)=>b.v-a.v);
     const d=vs[0].v-vs[vs.length-1].v;
     if(d>spread){spread=d;big=k;hi=MK[vs[0].m].short;lo=MK[vs[vs.length-1].m].short;}});
-  if(big) out.push(`${NW} 시장 격차가 가장 큰 지표는 <b>${nm[big]}</b> — <b>${hi}</b>${ga(hi).slice(hi.length)} 가장 높고 <b>${lo}</b>${ga(lo).slice(lo.length)} 가장 낮다(${spread.toFixed(1)}점 차).`);
+  if(big) out.push(`비교 가능한 지표 중 격차가 가장 큰 항목은 <b>${nm[big]}</b> — <b>${hi}</b>${ga(hi).slice(hi.length)} 가장 높고 <b>${lo}</b>${ga(lo).slice(lo.length)} 가장 낮다(${spread.toFixed(1)}점 차).`);
   const qs={};
   CMPS.forEach(m=>{const q=DATA[m].latest.quad;(qs[q]=qs[q]||[]).push(MK[m].short);});
   const ent=Object.entries(qs);
@@ -177,7 +179,7 @@ function renderMarket(k){
   if(s.k==="s3") sub=`20DMA 위 ${L.a20}% · 50DMA 위 ${L.a50}%`;
   if(s.k==="s4"&&L.e4) sub=`n=${L.e4.n} · 생존 ${L.e4.hit}% · 5일 ${L.e4.avg_ret>0?"+":""}${L.e4.avg_ret}%`;
   if(s.k==="s6"&&L.e6) sub=`n=${L.e6.n} · 반등 ${L.e6.hit}% · 5일 ${L.e6.avg_ret>0?"+":""}${L.e6.avg_ret}%`;
-  if(s.k==="s5") sub=`ρ=${L.rho} · Top3 유지 ${L.top3_keep}/3 · 섹터분산 σ=${L.disp}%p`;
+  if(s.k==="s5") sub=`ρ=${L.rho} · Top3 유지 ${L.top3_keep}/3 · ${k==="sox"?"종목":"섹터"} 간 σ=${L.disp}%p`;
   if(s.k==="s7") sub=`21일 평균 캐리 ${L.carry_avg>0?"+":""}${L.carry_avg}%p · 플러스 비율 ${L.carry_hit}%`;
   if(s.k==="s1"||s.k==="s2"){const dd=(s.k==="s1"?L.d1:L.d2);
     sub=M.chk==="two"?`SPY ${dd.SPY.score} · QQQ ${dd.QQQ.score}`:`${M.pxLabel} 조건 ${dd.raw}/5 × 2`;}
@@ -346,7 +348,8 @@ function renderMarket(k){
    +`<span style="display:inline-flex;align-items:center;gap:5px"><i style="width:11px;height:4px;background:var(--s-weak);display:inline-block"></i>Choppy (⑤≥6, 띠 위 얇은 선)</span>`;})();
 
  /* 섹터/업종 막대 */
- (function(){const svg=root.getElementById(k+"_sect"),W=420,Hh=300,m={l:80,r:38,t:6,b:22};
+ (function(){const svg=root.getElementById(k+"_sect"),W=420,Hh=k==="sox"?640:300,m={l:80,r:38,t:6,b:22};
+  svg.setAttribute("viewBox",`0 0 ${W} ${Hh}`);
   const ent=Object.entries(D.sector_rel).sort((a,b)=>b[1]-a[1]);
   if(!ent.length) return;
   const mx=Math.max(...ent.map(e=>Math.abs(e[1])))*1.15||1;

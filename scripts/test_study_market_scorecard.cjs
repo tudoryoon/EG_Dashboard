@@ -5,6 +5,11 @@ const read = name => fs.readFileSync(path.join(__dirname, "../study/market-score
 const markets = Object.fromEntries(["us", "usq", "sox"].map(k => [k, JSON.parse(read(k + ".json"))]));
 assert.equal(new Set(markets.sox.membership.members).size, 30);
 assert.equal(markets.sox.n_universe, 30);
+assert.deepEqual(Object.keys(markets.sox.sector_rel).sort(), [...markets.sox.membership.members].sort());
+const soxLeaders = new Set(markets.sox.latest.top3);
+assert.equal(soxLeaders.size, 3);
+const soxCutoff = Object.values(markets.sox.sector_rel).sort((a,b)=>b-a)[2];
+assert.ok([...soxLeaders].every(ticker => markets.sox.sector_rel[ticker] >= soxCutoff));
 assert.ok(markets.sox.history.every(r => r.sox > 0 && !("qqq" in r)));
 for (const row of markets.sox.history) {
   for (const i of [4,6]) {
