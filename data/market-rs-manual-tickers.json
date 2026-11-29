@@ -828,6 +828,17 @@
       "sharesOutstanding": 143215382
     },
     {
+      "ticker": "NTSK",
+      "name": "Netskope, Inc.",
+      "memberships": {
+        "sp500": false,
+        "nasdaq100": false,
+        "dowjones": false,
+        "russell2000": false
+      },
+      "sharesOutstanding": 408587748
+    },
+    {
       "ticker": "NVO",
       "name": "Novo Nordisk A/S",
       "memberships": {

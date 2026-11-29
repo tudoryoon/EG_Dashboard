@@ -285,6 +285,7 @@ SECTOR_GROUPS = [
             {"ticker": "AKAM", "label": "AKAM US", "name": "Akamai Technologies", "query": "Akamai Technologies stock"},
             {"ticker": "RBRK", "label": "RBRK US", "name": "Rubrik", "query": "Rubrik stock"},
             {"ticker": "OKTA", "label": "OKTA US", "name": "Okta", "query": "Okta stock"},
+            {"ticker": "NTSK", "label": "NTSK US", "name": "Netskope", "query": "Netskope stock"},
         ],
     },
     {
