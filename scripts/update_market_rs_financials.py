@@ -1772,7 +1772,7 @@ def main() -> None:
                 mapping["cik"],
                 adjustments_by_ticker,
             )
-            if ticker in briefing_tickers:
+            if ticker in briefing_tickers or ticker in extra_tickers:
                 from financial_statement_overlay import load_statements, overlay, apply_verified_quarters
                 try:
                     profile = overlay(profile, load_statements(ticker))

@@ -48,7 +48,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      MARKET_CANSLIM_EARNINGS_EXTRA_TICKERS: "DUOL"
+      MARKET_CANSLIM_EARNINGS_EXTRA_TICKERS: "DUOL,EXLS,VFC,CHKP,FCN"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -122,7 +122,7 @@ jobs:
         env:
           MARKET_RS_FINANCIALS_MAX_COMPANIES: "35"
           MARKET_RS_FINANCIALS_STALE_DAYS: "14"
-          MARKET_RS_FINANCIALS_EXTRA_TICKERS: "DUOL"
+          MARKET_RS_FINANCIALS_EXTRA_TICKERS: ${{ env.MARKET_CANSLIM_EARNINGS_EXTRA_TICKERS }}
         run: |
           python scripts/test_financial_earnings_priority.py
           python scripts/test_financial_statement_overlay.py

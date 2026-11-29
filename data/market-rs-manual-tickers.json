@@ -310,6 +310,17 @@
       "sharesOutstanding": 435532978
     },
     {
+      "ticker": "CHKP",
+      "name": "Check Point Software Technologies Ltd.",
+      "memberships": {
+        "sp500": false,
+        "nasdaq100": false,
+        "dowjones": false,
+        "russell2000": false
+      },
+      "sharesOutstanding": 102100634
+    },
+    {
       "ticker": "CIBR",
       "name": "First Trust NASDAQ Cybersecurity ETF",
       "memberships": {
@@ -539,6 +550,28 @@
         "russell2000": false
       },
       "sharesOutstanding": 200550000
+    },
+    {
+      "ticker": "EXLS",
+      "name": "ExlService Holdings, Inc.",
+      "memberships": {
+        "sp500": false,
+        "nasdaq100": false,
+        "dowjones": false,
+        "russell2000": false
+      },
+      "sharesOutstanding": 150788731
+    },
+    {
+      "ticker": "FCN",
+      "name": "FTI Consulting, Inc.",
+      "memberships": {
+        "sp500": false,
+        "nasdaq100": false,
+        "dowjones": false,
+        "russell2000": false
+      },
+      "sharesOutstanding": 27254187
     },
     {
       "ticker": "FTAI",
@@ -1302,6 +1335,17 @@
         "russell2000": false
       },
       "sharesOutstanding": 462657984
+    },
+    {
+      "ticker": "VFC",
+      "name": "V.F. Corporation",
+      "memberships": {
+        "sp500": false,
+        "nasdaq100": false,
+        "dowjones": false,
+        "russell2000": false
+      },
+      "sharesOutstanding": 393639062
     },
     {
       "ticker": "VGT",
