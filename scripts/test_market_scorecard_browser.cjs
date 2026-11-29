@@ -44,6 +44,15 @@ const url = process.argv[2] || "http://dashboard.test/#/screening/market-scoreca
           if (missing >= 0) assert.match(await info.innerText(), /표본 부족/);
           await dots.nth(i).press("End");
           assert.ok((await info.innerText()).includes(days.at(-1).date));
+          if (key === "usq") {
+            for (const [date, scores] of [["2026-11-19","돌파 4.96 / 눌림목 2.86"],["2026-11-20","돌파 4.74 / 눌림목 3.63"]]) {
+              const index = days.findIndex(d => d.date === date);
+              if (index < 0) continue;
+              await dots.nth(index).click();
+              assert.equal(await info.innerText(), date + " · 관망 / 포지션 축소 · " + scores);
+            }
+            assert.match(await plot.textContent(), /돌파 전략 우세/);
+          }
         }
         if (key === "sox" && !process.argv[2]) {
           const d = require("../study/market-scorecard/sox.json");

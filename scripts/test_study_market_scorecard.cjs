@@ -3,6 +3,13 @@ const fs = require("node:fs");
 const path = require("node:path");
 const read = name => fs.readFileSync(path.join(__dirname, "../study/market-scorecard", name), "utf8");
 const markets = Object.fromEntries(["us", "usq", "sox"].map(k => [k, JSON.parse(read(k + ".json"))]));
+assert.equal(markets.usq.history.length, 252);
+for (const row of markets.usq.history) {
+  for (const i of [4, 6]) {
+    assert.ok(Object.hasOwn(row, "e" + i), "Missing event history on " + row.date);
+    assert.equal(row["e" + i]?.score ?? null, row["s" + i]);
+  }
+}
 assert.equal(new Set(markets.sox.membership.members).size, 30);
 assert.equal(markets.sox.n_universe, 30);
 assert.deepEqual(Object.keys(markets.sox.sector_rel).sort(), [...markets.sox.membership.members].sort());
@@ -24,7 +31,7 @@ assert.ok(read("view.html").indexOf('id="strategies"') < read("view.html").index
 assert.doesNotMatch(read("view.mjs"), /claudeusercontent|[?&]sk=/i);
 
 function quadrant(b, p) {
-  if (b >= 5) return p >= 5 ? "양방향 우호" : "돌파 추격 우위";
+  if (b >= 5) return p >= 5 ? "양방향 우호" : "돌파 전략 우세";
   return p >= 5 ? "눌림목 매수 우위" : "관망 / 포지션 축소";
 }
 

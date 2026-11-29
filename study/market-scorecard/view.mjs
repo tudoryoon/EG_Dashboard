@@ -224,7 +224,7 @@ function renderMarket(k){
   const x=v=>m.l+(v/10)*(W-m.l-m.r), y=v=>Hh-m.b-(v/10)*(Hh-m.t-m.b);
   [["--tint-mid",0,TH,TH,10],["--tint-good",TH,10,TH,10],["--tint-bad",0,TH,0,TH],["--tint-weak",TH,10,0,TH]]
    .forEach(([c,x0,x1,y0,y1])=>svg.appendChild(el("rect",{x:x(x0),y:y(y1),width:x(x1)-x(x0),height:y(y0)-y(y1),fill:`var(${c})`})));
-  [["눌림목 우위",0.3,9.6,"start"],["양방향 우호",9.7,9.6,"end"],["관망 · 축소",0.3,0.4,"start"],["돌파 우위",9.7,0.4,"end"]]
+  [["눌림목 우위",0.3,9.6,"start"],["양방향 우호",9.7,9.6,"end"],["관망 · 축소",0.3,0.4,"start"],["돌파 전략 우세",9.7,0.4,"end"]]
    .forEach(([t,cx,cy,anc])=>{const n=el("text",{x:x(cx),y:y(cy),"text-anchor":anc,"font-size":10,fill:"var(--muted)","font-family":"var(--mono)"});n.textContent=t;svg.appendChild(n);});
   [0,2,4,5,6,8,10].forEach(v=>{
    svg.appendChild(el("line",{x1:x(v),x2:x(v),y1:m.t,y2:Hh-m.b,stroke:"var(--line)","stroke-width":v===TH?1.5:.6}));
@@ -256,7 +256,7 @@ function renderMarket(k){
   t.textContent=last.date;svg.appendChild(t);})();
 
  const days=H.slice(-120), dayHost=root.getElementById(k+"_days"), dayInfo=root.getElementById(k+"_dayinfo");
- const tones={"양방향 우호":"--s-good","돌파 추격 우위":"--accent","눌림목 매수 우위":"--usq","관망 / 포지션 축소":"--s-bad","표본 부족":"--muted"};
+ const tones={"양방향 우호":"--s-good","돌파 전략 우세":"--accent","눌림목 매수 우위":"--usq","관망 / 포지션 축소":"--s-bad","표본 부족":"--muted"};
  const dayButtons=[];
  let monthRow;
  for(const [i,row] of days.entries()){

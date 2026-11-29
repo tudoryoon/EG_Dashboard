@@ -130,7 +130,7 @@ def quadrant(s4, s6):
     if s4 is None or s6 is None:
         return "표본 부족"
     if s4 >= 5:
-        return "양방향 우호" if s6 >= 5 else "돌파 추격 우위"
+        return "양방향 우호" if s6 >= 5 else "돌파 전략 우세"
     return "눌림목 매수 우위" if s6 >= 5 else "관망 / 포지션 축소"
 
 
