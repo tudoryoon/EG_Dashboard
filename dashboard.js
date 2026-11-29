@@ -139,6 +139,7 @@ const screeningSubtabMeta = {
   VIX: { label: "VIX" },
   Breadth: { label: "Breadth" },
   RS: { label: "RS" },
+  RSSmallCap: { label: "RS 스몰캡" },
   TrendScore: { label: "추세스코어" },
   Canslim: { label: "CANSLIM" },
   Company: { label: "Company" },
@@ -497,6 +498,7 @@ const state = {
   briefingCorrelationWindow: "3m",
   briefingCorrelationPage: 0,
   rsUniverse: "all",
+  rsSmallCapLimit: 50,
   rsHistoryRange: "1y",
   rsSelectedTicker: "",
   rsMonitorSelectedTicker: "",
@@ -594,6 +596,7 @@ const DASHBOARD_ROUTE_META = {
       VIX: "vix",
       Breadth: "breadth",
       RS: "rs",
+      RSSmallCap: "rs-small-cap",
       TrendScore: "trend-score",
       Canslim: "canslim",
       Company: "company",
@@ -797,7 +800,7 @@ function setScreeningContext(region = "us") {
     rsNewHighLargeCapOnly: false, rsPeriodLeadersLargeCapOnly: false,
   };
   Object.assign(state, next);
-  const data = region === "us" ? usScreeningData : asiaScreeningData[region];
+  const data = region === "us" || region === "us-small" ? usScreeningData : asiaScreeningData[region];
   marketRsData = data.rs;
   marketTrendScoreData = data.trend;
   marketRsRowByTicker.clear();
@@ -12777,8 +12780,17 @@ function matchesTrendScoreClimaxRange(row) {
   );
 }
 
+const RS_SMALL_CAP_LIMITS = [1, 10, 20, 50];
+
+function getMarketRsScopeRows() {
+  const rows = marketRsData.rows ?? [];
+  if (screeningContext !== "us-small") return rows;
+  const ceiling = state.rsSmallCapLimit * 1e9;
+  return rows.filter(({marketCap}) => Number.isFinite(marketCap) && marketCap > 0 && marketCap < ceiling);
+}
+
 function getMarketRsBaseRows(briefingSectorData = getMarketRsBriefingSectorData()) {
-  return (marketRsData.rows ?? [])
+  return getMarketRsScopeRows()
     .filter((row) => {
       if (!matchesMarketRsCapRange(row)) {
         return false;
@@ -14381,7 +14393,8 @@ function renderMarketRsOverview() {
   }
   const rows = getVisibleMarketRsRows(briefingSectorData);
   const monitoringUniverse = "all";
-  const monitoringBaseRows = marketRsData.rows ?? [];
+  const smallCap = screeningContext === "us-small";
+  const monitoringBaseRows = getMarketRsScopeRows();
   const selected =
     state.rsMonitorSelectedTicker === state.rsSelectedTicker
       ? monitoringBaseRows.find((row) => row.ticker === state.rsMonitorSelectedTicker) ?? getSelectedMarketRsRow(rows)
@@ -14683,6 +14696,11 @@ function renderMarketRsOverview() {
 
   usOverviewRoot.innerHTML = `
     <section class="market-rs-overview">
+      ${smallCap ? `<section class="us-panel"><div class="market-rs-control-block">
+        <span class="market-rs-control-label">시가총액 상한</span>
+        <div class="market-rs-chip-row" role="group" aria-label="시가총액 상한">
+          ${RS_SMALL_CAP_LIMITS.map(limit => `<button type="button" data-rs-small-cap="${limit}" aria-pressed="${limit === state.rsSmallCapLimit}" class="market-rs-chip${limit === state.rsSmallCapLimit ? " active" : ""}">$${limit}B 미만</button>`).join("")}
+        </div></div></section>` : ""}
       <section class="market-rs-new-high-board" aria-label="RS and price new highs">
         <div class="market-rs-new-high-board-head">
           <div>
@@ -14727,7 +14745,7 @@ function renderMarketRsOverview() {
       <article class="us-panel">
         <div class="us-section-head market-rs-head">
           <div>
-            <h2>Relative Strength</h2>
+            <h2>${smallCap ? "RS 스몰캡" : "Relative Strength"}</h2>
             <p>${marketRsData.scoring?.description ?? ""}</p>
           </div>
           <div class="market-rs-summary-pills">
@@ -14750,7 +14768,7 @@ function renderMarketRsOverview() {
             <span class="market-rs-control-label">Filter</span>
             <div class="market-rs-chip-row">${filterChips}</div>
           </div>
-          <div class="market-rs-control-block">
+          ${smallCap ? "" : `<div class="market-rs-control-block">
             <span class="market-rs-control-label">Daily Briefing Sector</span>
             <div class="market-rs-chip-row market-rs-briefing-sector-row">${briefingSectorChips}</div>
           </div>
@@ -14769,7 +14787,7 @@ function renderMarketRsOverview() {
               <button type="button" class="total-date-button" data-rs-market-cap-apply>Apply</button>
               <button type="button" class="total-date-button total-date-button-secondary" data-rs-market-cap-clear>Clear</button>
             </div>
-          </div>
+          </div>`}
           <div class="market-rs-control-block">
             <span class="market-rs-control-label">RS Score</span>
             <div class="market-rs-chip-row">${scoreChips}</div>
@@ -14905,6 +14923,14 @@ function renderMarketRsOverview() {
   `;
 
   mountMarketRsSearchBox();
+  usOverviewRoot.querySelectorAll("[data-rs-small-cap]").forEach(button => {
+    button.addEventListener("click", () => {
+      state.rsSmallCapLimit = Number(button.dataset.rsSmallCap);
+      state.rsMonitorSelectedTicker = "";
+      resetRsCardLimit();
+      render();
+    });
+  });
   usOverviewRoot.querySelectorAll("[data-rs-universe]").forEach((button) => {
     button.addEventListener("click", () => {
       state.rsUniverse = button.dataset.rsUniverse;
@@ -23542,7 +23568,7 @@ function renderSummary(list) {
       summaryText.textContent = "2018-01-01 이후 수집 가능한 VIX family history와 최신 CBOE settlement curve";
     } else if (state.screeningView === "Breadth") {
       summaryText.textContent = "Daily market breadth dashboard workspace";
-    } else if (state.screeningView === "RS") {
+    } else if (["RS", "RSSmallCap"].includes(state.screeningView)) {
       summaryText.textContent = "StockEasy-style RS leaderboard with short-term ranks, new-high monitors, and searchable daily trend";
     } else if (state.screeningView === "TrendScore") {
       summaryText.textContent = "NASDAQ100, S&P500, and Russell 2000 trend score rankings with daily rank history";
@@ -24421,11 +24447,11 @@ function render() {
   destroyCharts();
   const asiaRegion = getAsiaScreeningRegion();
   const asiaReady = !asiaRegion || ensureAsiaScreeningLoaded(asiaRegion);
-  if (!asiaRegion) setScreeningContext("us");
+  if (!asiaRegion) setScreeningContext(state.tab === "Screening" && state.screeningView === "RSSmallCap" ? "us-small" : "us");
   else if (asiaReady) setScreeningContext(asiaRegion);
   ensureValidSelection();
-  const showRsToolbar = Boolean(asiaRegion) || (state.tab === "Screening" && ["RS", "TrendScore", "Canslim"].includes(state.screeningView));
-  const inlineRsSearch = !asiaRegion && state.tab === "Screening" && ["RS", "TrendScore"].includes(state.screeningView);
+  const showRsToolbar = Boolean(asiaRegion) || (state.tab === "Screening" && ["RS", "RSSmallCap", "TrendScore", "Canslim"].includes(state.screeningView));
+  const inlineRsSearch = !asiaRegion && state.tab === "Screening" && ["RS", "RSSmallCap", "TrendScore"].includes(state.screeningView);
   if (toolbarRow) {
     toolbarRow.classList.toggle("hidden", state.tab !== "Taiwan" && (!showRsToolbar || inlineRsSearch));
   }
@@ -24434,7 +24460,7 @@ function render() {
   }
   if (searchInput) {
     if (showRsToolbar) {
-      if (state.screeningView === "RS") {
+      if (["RS", "RSSmallCap"].includes(state.screeningView)) {
         searchInput.placeholder = "Search ticker or company...";
       } else if (state.screeningView === "TrendScore") {
         searchInput.placeholder = "Search trend score ticker...";
@@ -24475,7 +24501,7 @@ function render() {
     renderSummary([]);
     if (state.screeningView === "VIX") renderMarketVixOverview();
     else if (state.screeningView === "Breadth") renderMarketBreadthOverview();
-    else if (state.screeningView === "RS") renderMarketRsOverview();
+    else if (["RS", "RSSmallCap"].includes(state.screeningView)) renderMarketRsOverview();
     else if (state.screeningView === "TrendScore") renderMarketTrendScoreOverview();
     else if (state.screeningView === "Company") renderCompanyOverview();
     else if (state.screeningView === "AssetReturns") renderAssetReturnsOverview();
@@ -24590,7 +24616,7 @@ searchInput.addEventListener("input", (event) => {
   if (state.tab === "Screening" || getAsiaScreeningRegion()) {
     searchRenderTimer = window.setTimeout(() => {
       searchRenderTimer = null;
-      if (getAsiaScreeningRegion() ? state.asiaView.endsWith("RS") : state.screeningView === "RS") {
+      if (getAsiaScreeningRegion() ? state.asiaView.endsWith("RS") : ["RS", "RSSmallCap"].includes(state.screeningView)) {
         resetRsCardLimit();
       } else if (getAsiaScreeningRegion() || state.screeningView === "TrendScore") {
         resetTrendScoreCardLimit();
