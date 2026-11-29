@@ -499,6 +499,7 @@ const state = {
   briefingCorrelationPage: 0,
   rsUniverse: "all",
   rsSmallCapLimit: 50,
+  rsExcludeUnder1B: true,
   rsHistoryRange: "1y",
   rsSelectedTicker: "",
   rsMonitorSelectedTicker: "",
@@ -12786,7 +12787,8 @@ function getMarketRsScopeRows() {
   const rows = marketRsData.rows ?? [];
   if (screeningContext !== "us-small") return rows;
   const ceiling = state.rsSmallCapLimit * 1e9;
-  return rows.filter(({marketCap}) => Number.isFinite(marketCap) && marketCap > 0 && marketCap < ceiling);
+  const floor = state.rsExcludeUnder1B && state.rsSmallCapLimit > 1 ? 1e9 : 0;
+  return rows.filter(({marketCap}) => Number.isFinite(marketCap) && marketCap > 0 && marketCap >= floor && marketCap < ceiling);
 }
 
 function getMarketRsBaseRows(briefingSectorData = getMarketRsBriefingSectorData()) {
@@ -14356,6 +14358,7 @@ function getMarketRsChartNavigation(rows, ticker) {
   };
 }
 
+let rsListRestoreDepth = null;
 function renderMarketRsSelectionPreservingScroll() {
   const pagePosition = { left: window.scrollX, top: window.scrollY };
   const selectors = [".market-rs-card-grid", ".market-rs-table-wrap", ".market-rs-new-high-list", ".market-rs-period-list"];
@@ -14367,7 +14370,9 @@ function renderMarketRsSelectionPreservingScroll() {
   }));
 
   // Ticker selection replaces these DOM nodes; restore their independent scrolls.
-  render();
+  rsListRestoreDepth = new Map([...usOverviewRoot.querySelectorAll("[data-rs-page]")].map(node =>
+    [node.dataset.rsPage, node.childElementCount]));
+  try { render(); } finally { rsListRestoreDepth = null; }
   positions.forEach(({ selector, items }) => {
     usOverviewRoot.querySelectorAll(selector).forEach((node, index) => {
       if (!items[index]) return;
@@ -14394,6 +14399,13 @@ function renderMarketRsOverview() {
   const rows = getVisibleMarketRsRows(briefingSectorData);
   const monitoringUniverse = "all";
   const smallCap = screeningContext === "us-small";
+  const listPages = new Map();
+  function firstPage(key, items, itemHtml, batch = 40) {
+    const count = Math.min(items.length, Math.max(batch, rsListRestoreDepth?.get(key) || 0));
+    const html = (start, end) => items.slice(start,end).map((row,i) => itemHtml(row,start+i)).join("");
+    if (count < items.length) listPages.set(key,{count,total:items.length,batch,html});
+    return html(0,count);
+  }
   const monitoringBaseRows = getMarketRsScopeRows();
   const selected =
     state.rsMonitorSelectedTicker === state.rsSelectedTicker
@@ -14529,8 +14541,8 @@ function renderMarketRsOverview() {
         const capDifference = (Number(right.marketCap) || 0) - (Number(left.marketCap) || 0);
         return capDifference || String(left.ticker).localeCompare(String(right.ticker));
       });
-      const panelItems = panelRows
-        .map((row) => {
+      const pageKey = "high-" + panel.title;
+      const panelItems = firstPage(pageKey, panelRows, (row) => {
           const sectorLabel = getMarketRsBriefingSectorLabels(row, briefingSectorData)
             .slice(0, 2)
             .join(", ");
@@ -14544,15 +14556,14 @@ function renderMarketRsOverview() {
               <small>${formatMarketCapCompact(row.marketCap)}</small>
             </button>
           `;
-        })
-        .join("");
+        });
       return `
         <article class="market-rs-new-high-panel is-${panel.tone}">
           <div class="market-rs-new-high-title">
             <h3>${panel.title}</h3>
             <span>${panelRows.length}</span>
           </div>
-          <div class="market-rs-new-high-list">
+          <div class="market-rs-new-high-list" data-rs-page="${pageKey}">
             ${panelItems || '<p class="market-rs-empty">해당 종목이 없습니다.</p>'}
           </div>
         </article>
@@ -14586,8 +14597,7 @@ function renderMarketRsOverview() {
           const capDifference = (Number(right.marketCap) || 0) - (Number(left.marketCap) || 0);
           return capDifference || String(left.ticker).localeCompare(String(right.ticker));
         });
-      const panelItems = panelRows
-        .map(
+      const panelItems = firstPage(period.key, panelRows,
           (row, index) => `
             <button type="button" class="market-rs-period-item" data-rs-ticker="${row.ticker}" data-rs-monitor-item>
               <span class="market-rs-period-rank">${index + 1}</span>
@@ -14598,8 +14608,7 @@ function renderMarketRsOverview() {
               <b>${formatRsNumber(row.rsPeriods?.[period.key])}</b>
             </button>
           `,
-        )
-        .join("");
+        );
       return `
         <article class="market-rs-period-panel">
           <div class="market-rs-period-title">
@@ -14609,7 +14618,7 @@ function renderMarketRsOverview() {
             </div>
             <span>${panelRows.length} NAMES</span>
           </div>
-          <div class="market-rs-period-list">
+          <div class="market-rs-period-list" data-rs-page="${period.key}">
             ${panelItems || '<p class="market-rs-empty">해당 종목이 없습니다.</p>'}
           </div>
         </article>
@@ -14666,8 +14675,7 @@ function renderMarketRsOverview() {
     : ENABLE_RS_LIMITED_CARDS && leaderRows.length
       ? `<p class="market-rs-empty market-rs-card-count">${leaderRows.length} names all loaded.</p>`
       : "";
-  const tableRows = tableSortRows
-    .map((row) => {
+  const tableRows = firstPage("table", tableSortRows, (row) => {
       const score = getMarketRsUniverseScore(row, state.rsUniverse);
       return `
         <tr data-rs-ticker="${row.ticker}">
@@ -14687,8 +14695,7 @@ function renderMarketRsOverview() {
           <td>${getMarketRsPriceNewHigh(row, "3m") ? "3M" : "-"} / ${getMarketRsPriceNewHigh(row, "1y") ? "1Y" : "-"}</td>
         </tr>
       `;
-    })
-    .join("");
+    }, 80);
   const extension = selected?.extension ?? {};
   const extensionMarkup = ["ema21", "sma50"]
     .map((key) => renderMarketRsExtensionGauge(extension[key], selected?.isIndex))
@@ -14700,7 +14707,9 @@ function renderMarketRsOverview() {
         <span class="market-rs-control-label">시가총액 상한</span>
         <div class="market-rs-chip-row" role="group" aria-label="시가총액 상한">
           ${RS_SMALL_CAP_LIMITS.map(limit => `<button type="button" data-rs-small-cap="${limit}" aria-pressed="${limit === state.rsSmallCapLimit}" class="market-rs-chip${limit === state.rsSmallCapLimit ? " active" : ""}">$${limit}B 미만</button>`).join("")}
-        </div></div></section>` : ""}
+        </div><label class="market-rs-new-high-cap-toggle">
+          <input type="checkbox" data-rs-floor ${state.rsSmallCapLimit === 1 ? "disabled" : state.rsExcludeUnder1B ? "checked" : ""} />
+          <span>$1B 미만 제외</span></label></div></section>` : ""}
       <section class="market-rs-new-high-board" aria-label="RS and price new highs">
         <div class="market-rs-new-high-board-head">
           <div>
@@ -14708,10 +14717,10 @@ function renderMarketRsOverview() {
             <p>${getMarketRsUniverseLabel(monitoringUniverse)} universe · RS Rating descending · 7 visible · scroll for all names</p>
           </div>
           <div class="market-rs-period-controls">
-            <label class="market-rs-new-high-cap-toggle">
+            ${smallCap ? "" : `<label class="market-rs-new-high-cap-toggle">
               <input type="checkbox" data-rs-new-high-briefing-only ${state.rsNewHighBriefingOnly ? "checked" : ""} />
               <span>Daily Briefing 종목만</span>
-            </label>
+            </label>`}
             <label class="market-rs-new-high-cap-toggle">
               <input type="checkbox" data-rs-new-high-large-cap ${state.rsNewHighLargeCapOnly ? "checked" : ""} />
               <span>$10B 이하 제외</span>
@@ -14728,10 +14737,10 @@ function renderMarketRsOverview() {
             <p>${getMarketRsUniverseLabel(monitoringUniverse)} universe · 각 기간 RS 내림차순 · 7 visible · scroll for all names · 동점은 종합 RS와 시가총액 순</p>
           </div>
           <div class="market-rs-period-controls">
-            <label class="market-rs-new-high-cap-toggle">
+            ${smallCap ? "" : `<label class="market-rs-new-high-cap-toggle">
               <input type="checkbox" data-rs-period-briefing-only ${state.rsPeriodLeadersBriefingOnly ? "checked" : ""} />
               <span>Daily Briefing 종목만</span>
-            </label>
+            </label>`}
             <label class="market-rs-new-high-cap-toggle">
               <input type="checkbox" data-rs-period-large-cap ${state.rsPeriodLeadersLargeCapOnly ? "checked" : ""} />
               <span>$10B 이하 제외</span>
@@ -14915,7 +14924,7 @@ function renderMarketRsOverview() {
                 <th>${renderMarketRsSortHeader("Price NH", "priceNewHigh")}</th>
               </tr>
             </thead>
-            <tbody>${tableRows || '<tr><td colspan="14">검색 결과가 없습니다.</td></tr>'}</tbody>
+            <tbody data-rs-page="table">${tableRows || '<tr><td colspan="14">검색 결과가 없습니다.</td></tr>'}</tbody>
           </table>
         </div>
       </article>
@@ -14923,6 +14932,25 @@ function renderMarketRsOverview() {
   `;
 
   mountMarketRsSearchBox();
+  usOverviewRoot.querySelector("[data-rs-floor]")?.addEventListener("change", event => {
+    state.rsExcludeUnder1B = event.target.checked;
+    state.rsMonitorSelectedTicker = "";
+    resetRsCardLimit();
+    render();
+  });
+  for (const node of usOverviewRoot.querySelectorAll("[data-rs-page]")) {
+    const page = listPages.get(node.dataset.rsPage);
+    if (!page) continue;
+    const scroll = node.closest(".market-rs-table-wrap") || node;
+    function appendNext() {
+      if (scroll.scrollTop + scroll.clientHeight < scroll.scrollHeight - 200) return;
+      const end = Math.min(page.count + page.batch,page.total);
+      node.insertAdjacentHTML("beforeend",page.html(page.count,end));
+      page.count = end;
+      if (end === page.total) scroll.removeEventListener("scroll",appendNext);
+    }
+    scroll.addEventListener("scroll",appendNext,{passive:true});
+  }
   usOverviewRoot.querySelectorAll("[data-rs-small-cap]").forEach(button => {
     button.addEventListener("click", () => {
       state.rsSmallCapLimit = Number(button.dataset.rsSmallCap);
@@ -15143,14 +15171,14 @@ function renderMarketRsOverview() {
       render();
     });
   }
-  usOverviewRoot.querySelectorAll("[data-rs-ticker]").forEach((element) => {
-    element.addEventListener("click", () => {
+  usOverviewRoot.querySelector(".market-rs-overview").addEventListener("click", event => {
+      const element = event.target.closest("[data-rs-ticker]");
+      if (!element) return;
       if (element.hasAttribute("data-rs-monitor-item")) {
         state.rsMonitorSelectedTicker = element.dataset.rsTicker;
       }
       state.rsSelectedTicker = element.dataset.rsTicker;
       renderMarketRsSelectionPreservingScroll();
-    });
   });
 
   const detailCanvas = usOverviewRoot.querySelector('[data-rs-chart="detail"]');
