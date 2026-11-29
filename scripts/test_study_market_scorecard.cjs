@@ -13,9 +13,11 @@ assert.ok([...soxLeaders].every(ticker => markets.sox.sector_rel[ticker] >= soxC
 assert.ok(markets.sox.history.every(r => r.sox > 0 && !("qqq" in r)));
 for (const row of markets.sox.history) {
   for (const i of [4,6]) {
-    if (row["s" + i] == null) assert.ok(row["n" + i + "_63"] < 8);
+    assert.equal(row["s" + i] == null, row["n" + i + "_63"] < 5);
   }
   if (row.s4 == null || row.s6 == null) assert.equal(row.quad, "표본 부족");
+  const n = Math.min(row.n4_63, row.n6_63);
+  assert.equal(row.quad_status, n < 5 ? "withheld" : n < 8 ? "provisional" : "confirmed");
 }
 assert.doesNotMatch(read("view.html") + read("view.mjs"), /KRX300|과창판|pane_(?:kr|cn)/);
 assert.ok(read("view.html").indexOf('id="strategies"') < read("view.html").indexOf('id="cmp"'));

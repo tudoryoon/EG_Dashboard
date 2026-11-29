@@ -6,9 +6,21 @@ from pathlib import Path
 import json
 
 from update_market_scorecard import completed, merge, parse_sox_membership, update
+from market_regime import event_score
+import pandas as pd
 
 
 class ScorecardTest(unittest.TestCase):
+    def test_event_minimum_preserves_existing_scores(self):
+        for n in (4, 5, 7, 8, 20):
+            events = pd.DataFrame({"stock": [1.] * n})
+            default = event_score(events, n - 1)
+            sox = event_score(events, n - 1, 5)
+            self.assertEqual(sox is None, n < 5)
+            self.assertEqual(default is None, n < 8)
+            if n >= 8:
+                self.assertEqual(sox, default)
+
     def test_sox_published_membership(self):
         rows = ["Company Name    T%02d    %s" % (i, "3.43" if i == 0 else "3.33") for i in range(30)]
         header = "PHLX Semiconductor\nTicker: SOX\nData as of: 11/02/2026\n"

@@ -32,6 +32,12 @@ const url = process.argv[2] || "http://dashboard.test/#/screening/market-scoreca
         assert.ok(bb.y + bb.height <= cmp.y && bb.width > 200);
         await page.locator("#" + key + "_strategy summary").click();
         assert.ok(await page.locator("#" + key + "_periods tbody tr").count() >= 1);
+        if (key === "sox" && !process.argv[2]) {
+          const d = require("../study/market-scorecard/sox.json");
+          const provisional = d.history.slice(-120).filter(r => r.quad_status === "provisional");
+          assert.equal(await plot.locator('circle[stroke="var(--s-weak)"][r="2.2"]').count(), provisional.length);
+          assert.equal((await page.locator("#sox_periods").innerText()).includes("(잠정)"), !!provisional.length);
+        }
       }
       assert.ok(await page.locator("#cmp").evaluate(el => !/과창판|KRX/.test(el.textContent)));
       assert.ok(await page.locator(".wrap").filter({has: tabs.first()}).evaluate(el => el.scrollWidth <= el.clientWidth + 2));

@@ -99,14 +99,14 @@ def matured_events(close, signals):
     return returns.where(signals.shift(5, fill_value=False) & valid_window)
 
 
-def event_score(events, i):
+def event_score(events, i, minimum=8):
     def sample(window):
         values = events.iloc[max(0, i - window + 1):i + 1].to_numpy().ravel()
         return values[np.isfinite(values)]
     window, values = 21, sample(21)
     if len(values) < 20:
         window, values = 63, sample(63)
-    if len(values) < 8:
+    if len(values) < minimum:
         return None
     hit, average = float(np.mean(values > 0)), float(np.mean(values))
     score = .6 * hit * 10 + .4 * np.clip(5 + 2 * average, 0, 10)
@@ -218,7 +218,8 @@ def calculate(frames, members, session, generated_at=None, *, market="us"):
                        "10DMA>20DMA": bool(ma[10] > ma[20])}
             d1[ticker] = {"score": sum(checks1.values()), "checks": checks1}
             d2[ticker] = {"score": sum(checks2.values()), "checks": checks2}
-        events4, events6 = event_score(e4, i), event_score(e6, i)
+        minimum = 5 if market == "sox" else 8
+        events4, events6 = event_score(e4, i, minimum), event_score(e6, i, minimum)
         row = {"date": dates[i].date().isoformat(), "s1": sum(x["score"] for x in d1.values()),
                "s2": sum(x["score"] for x in d2.values()), "s3": number(breadth.iloc[i]),
                "s4": events4["score"] if events4 else None, "s5": number(rotation.iloc[i]),
@@ -242,6 +243,9 @@ def calculate(frames, members, session, generated_at=None, *, market="us"):
                                averages[200][benchmark].iloc[i] > averages[200][benchmark].iloc[i - 21], breadth.iloc[i])
         row["choppy"] = row["s5"] is not None and row["s5"] >= 6
         row["quad"] = quadrant(row["s4"], row["s6"])
+        if market == "sox":
+            row["quad_status"] = ("withheld" if not (events4 and events6) else
+                                  "provisional" if min(events4["n"], events6["n"]) < 8 else "confirmed")
         for key, count in counts63.items():
             row[key] = int(count.iloc[i])
         history.append(row)

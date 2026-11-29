@@ -59,6 +59,7 @@ function tagOf(s,row){ if(s.mode!=="payoff") return ""; const p=row[s.p];
   return p==null?"":"p"+p.toFixed(0); }
 const HOT6=85;  /* ⑥ 과열 경고선 — 검증에서 이 구간 눌림목 승률이 오히려 낮았다 */
 const hot=L=>L.p6!=null&&L.p6>=HOT6;
+const verdict=r=>r.quad_status==="provisional" ? r.quad+" (잠정)" : r.quad_status==="withheld" ? "판정 보류 · 표본 부족" : r.quad;
 const REGIME_C={"Power Trend":"--s-good","Uptrend":"--s-ok","Neutral":"--s-mid",
                 "Downtrend":"--s-weak","Severe Downtrend":"--s-bad"};
 const chip=r=>r.choppy?` <span style="font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--s-weak);background:var(--tint-weak);border-radius:2px;padding:1px 5px;vertical-align:middle">CHOPPY</span>`:"";
@@ -92,7 +93,7 @@ root.getElementById("cmp").innerHTML=CMPS.map(k=>{
       <span class="as">${L.date} · ${D.n_universe}종목</span></div>
     <div class="verdicts">
       <div class="vrow"><span class="lb">국면</span><span class="vv" style="color:var(${rc})">${L.regime}</span>${chip(L)}</div>
-      <div class="vrow"><span class="lb">④×⑥</span><span class="vq">${L.quad}</span></div>
+      <div class="vrow"><span class="lb">④×⑥</span><span class="vq">${verdict(L)}</span></div>
     </div>
     <div class="bars">${bars}</div>
     ${hot(L)?`<div class="cau">⑥ 눌림목 점수 상위 백분위 · p${L.p6.toFixed(0)}</div>`:""}
@@ -114,7 +115,7 @@ root.getElementById("cmp").innerHTML=CMPS.map(k=>{
     if(d>spread){spread=d;big=k;hi=MK[vs[0].m].short;lo=MK[vs[vs.length-1].m].short;}});
   if(big) out.push(`비교 가능한 지표 중 격차가 가장 큰 항목은 <b>${nm[big]}</b> — <b>${hi}</b>${ga(hi).slice(hi.length)} 가장 높고 <b>${lo}</b>${ga(lo).slice(lo.length)} 가장 낮다(${spread.toFixed(1)}점 차).`);
   const qs={};
-  CMPS.forEach(m=>{const q=DATA[m].latest.quad;(qs[q]=qs[q]||[]).push(MK[m].short);});
+  CMPS.forEach(m=>{const q=verdict(DATA[m].latest);(qs[q]=qs[q]||[]).push(MK[m].short);});
   const ent=Object.entries(qs);
   if(ent.length===1) out.push(`④×⑥ 사분면은 <b>${NW} 시장 모두 "${ent[0][0]}"</b> — 같은 전략 국면이다.`);
   else out.push(`사분면: ${ent.map(([q,ms])=>`<b>${ms.join("·")}</b> ${q}`).join(" / ")}.`);
@@ -149,7 +150,7 @@ function renderMarket(k){
   <section><div class="shead"><h2>최근 10영업일</h2><div class="note">전부 원점수 · 5.0 = 중립선 · ⑤는 역방향(막대·색 반전)</div></div>
     <div class="scroll" id="${k}_tbl"></div></section>
   <section id="${k}_strategy"><div class="shead"><h2>돌파 × 눌림목</h2>
-      <div class="note">${M.label} · ${D.asof} · ${L.quad} · 최근 120거래일${D.membership ? ` · 구성표 ${D.membership.asof}` : ""}</div></div>
+      <div class="note">${M.label} · ${D.asof} · ${verdict(L)} · 최근 120거래일${D.membership ? ` · 구성표 ${D.membership.asof} · 빈 원: 잠정` : ""}</div></div>
     <div class="two"><div><svg id="${k}_quad" viewBox="0 0 420 380" role="img" aria-label="돌파 대 눌림목 4분면"></svg></div>
       <div id="${k}_quadtbl"></div></div>
     <details class="foot"><summary>국면 구간 · 최근 120거래일</summary>
@@ -207,7 +208,7 @@ function renderMarket(k){
      <td class="num" style="white-space:nowrap">${r.date}</td>
      ${M.specs.map(sp=>cell(sp,r)).join("")}
      <td style="white-space:nowrap;color:var(${REGIME_C[r.regime]||"--s-mid"});font-weight:600">${r.regime}${chip(r)}</td>
-     <td style="white-space:nowrap;color:var(--ink2)">${r.quad}</td>
+     <td style="white-space:nowrap;color:var(--ink2)">${verdict(r)}</td>
      <td class="n">${r[M.px]}</td></tr>`;}).join("");
   root.getElementById(k+"_tbl").innerHTML=`<table class="t10" style="min-width:${M.aux?900:840}px">
    <thead><tr><th>날짜</th>${M.specs.map(s=>`<th style="text-align:right">${s.idx}</th>`).join("")}
@@ -238,12 +239,14 @@ function renderMarket(k){
   if(!tr.length) return;
   svg.appendChild(el("path",{d:trail.map((r,i)=>defined(r)?`${i&&defined(trail[i-1])?"L":"M"}${x(r.s4).toFixed(1)},${y(r.s6).toFixed(1)}`:"").join(""),fill:"none",stroke:"var(--muted)","stroke-width":1,opacity:.35}));
   tr.forEach((r,i)=>{const c=el("circle",{cx:x(r.s4),cy:y(r.s6),r:2.2,fill:"var(--muted)",opacity:(0.08+0.52*i/tr.length).toFixed(2)});
-   c.addEventListener("mousemove",e=>showTip(e,`${r.date}\n④ ${r.s4.toFixed(1)}\n⑥ ${r.s6.toFixed(1)}`));
+   if(r.quad_status==="provisional"){c.setAttribute("fill","var(--surface)");c.setAttribute("stroke","var(--s-weak)");c.setAttribute("opacity",".9");}
+   c.addEventListener("mousemove",e=>showTip(e,`${r.date} · ${verdict(r)}\n④ ${r.s4.toFixed(1)}\n⑥ ${r.s6.toFixed(1)}`));
    c.addEventListener("mouseleave",hideTip);svg.appendChild(c);});
   if (!defined(L)) return;
   const last=L;
-  svg.appendChild(el("circle",{cx:x(last.s4),cy:y(last.s6),r:7.5,fill:"var(--surface)"}));
-  svg.appendChild(el("circle",{cx:x(last.s4),cy:y(last.s6),r:5,fill:`var(${PAYOFF_BANDS.find(b=>Math.max(last.s4,last.s6)>=b.min).c})`}));
+  svg.appendChild(el("circle",{cx:x(last.s4),cy:y(last.s6),r:7.5,fill:"var(--surface)","pointer-events":"none"}));
+  const markerColor=`var(${PAYOFF_BANDS.find(b=>Math.max(last.s4,last.s6)>=b.min).c})`;
+  svg.appendChild(el("circle",{cx:x(last.s4),cy:y(last.s6),r:5,stroke:markerColor,"stroke-width":2,fill:last.quad_status==="provisional"?"var(--surface)":markerColor,"pointer-events":"none"}));
   const near=last.s4>7.8, hi=last.s6>8.8;
   const t=el("text",{x:x(last.s4)+(near?-11:11),y:hi?y(last.s6)+18:y(last.s6)-8,
     "text-anchor":near?"end":"start","font-size":10.5,"font-weight":600,fill:"var(--ink)","font-family":"var(--mono)"});
@@ -252,12 +255,13 @@ function renderMarket(k){
  const periods=[];
  for(const row of H.slice(-120)){
    const tail=periods.at(-1);
-   if(tail && tail.label===row.quad){ tail.end=row.date; tail.count++; }
-   else periods.push({start:row.date,end:row.date,count:1,label:row.quad});
+   const label=verdict(row);
+   if(tail && tail.label===label){ tail.end=row.date; tail.count++; }
+   else periods.push({start:row.date,end:row.date,count:1,label});
  }
  root.getElementById(k+"_periods").innerHTML=`<table><thead><tr><th>시작</th><th>종료</th><th>거래일</th><th>돌파 × 눌림목 판정</th></tr></thead><tbody>${periods.reverse().map(r=>`<tr><td>${r.start}</td><td>${r.end}</td><td>${r.count}</td><td>${r.label}</td></tr>`).join("")}</tbody></table>`;
  (function(){const e4=L.e4,e6=L.e6;
-  const sample=(e,n)=>e?`${e.n}건 / ${e.window}일`:n!=null?`${n}건 / 63일 (8건 미만)`:"—";
+  const sample=(e,n)=>e?`${e.n}건 / ${e.window}일${k==="sox"&&e.n<8?" (잠정)":""}`:n!=null?`${n}건 / 63일 (${k==="sox"?5:8}건 미만)`:"—";
   root.getElementById(k+"_quadtbl").innerHTML=`<table>
    <thead><tr><th>이벤트 통계</th><th style="text-align:right">④ 돌파</th><th style="text-align:right">⑥ 눌림목</th></tr></thead><tbody>
    <tr><td>표본 수 / 관측 구간</td><td class="n">${sample(e4,L.n4_63)}</td><td class="n">${sample(e6,L.n6_63)}</td></tr>
@@ -314,7 +318,7 @@ function renderMarket(k){
     const c=root.getElementById(`${k}_pv_${s.k}`);
     c.textContent=row[s.k]==null?"—":row[s.k].toFixed(1);
     c.style.color=`var(${bandOf(s,row).c})`;});
-   ro.textContent=`${row.date}   ${row.regime}${row.choppy?" (Choppy)":""} / ${row.quad}   ·   ${M.pxLabel} ${row[M.px]}   ·   20DMA 위 ${row.a20}%`;});
+   ro.textContent=`${row.date}   ${row.regime}${row.choppy?" (Choppy)":""} / ${verdict(row)}   ·   ${M.pxLabel} ${row[M.px]}   ·   20DMA 위 ${row.a20}%`;});
   host.addEventListener("mouseleave",()=>{M.specs.forEach(s=>{const g=root.getElementById(`${k}_g_${s.k}`); if(g)g.setAttribute("opacity",0);
    const c=root.getElementById(`${k}_pv_${s.k}`);c.textContent=L[s.k]==null?"—":L[s.k].toFixed(1);
    c.style.color=`var(${bandOf(s,L).c})`;});ro.innerHTML="&nbsp;";});})();
