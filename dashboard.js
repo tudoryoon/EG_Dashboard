@@ -19322,13 +19322,87 @@ function loadRampData() {
   }).catch(error => { rampDataRequest = null; throw error; });
 }
 
+function aiTrendChanges(dates, values, end, cadence, points) {
+  const date = dates[end], current = values[end];
+  const periods = cadence === "week" ? [
+    ["WoW", new Date(Date.parse(date) - 7 * 86400000).toISOString().slice(0, 10)],
+    ["4주 대비", rampComparisonDate(date, true, false)],
+  ] : [["MoM", rampComparisonDate(date, false, false)], ["YoY", rampComparisonDate(date, false, true)]];
+  if (cadence === "reports" && !periods.some(([,d]) => Number.isFinite(values[dates.indexOf(d)]))) {
+    const previous = values.slice(0,end).findLastIndex(Number.isFinite);
+    if (previous >= 0) periods.push([dates[previous] + " 대비", dates[previous]]);
+  }
+  return periods.flatMap(([label,baseDate]) => {
+    const base = values[dates.indexOf(baseDate)];
+    if (!Number.isFinite(base) || (!points && base <= 0)) return [];
+    const delta = points ? current - base : (current / base - 1) * 100;
+    return [`<span title="${baseDate} 대비">${label} <b>${delta > 0 ? "+" : ""}${delta.toFixed(1)}${points ? "%p" : "%"}</b></span>`];
+  }).join(" ");
+}
+
+function renderAiTrendPlot(host, {title, route, context, dates, series, format, cadence, points}) {
+  const colors = ["#136e74", "#b65029"];
+  const summaries = series.map(({label, values}, i) => {
+    const end = cadence === "reports" ? values.findLastIndex(Number.isFinite) : dates.length - 1;
+    if (!Number.isFinite(values[end])) return "";
+    return `<div><small>${escapeHtml(label)} · ${escapeHtml(dates[end])}</small>
+      <strong style="color:${colors[i]}">${escapeHtml(format(values[end]))}</strong>
+      <div class="ai-trend-changes">${aiTrendChanges(dates, values, end, cadence, points) || "비교값 없음"}</div></div>`;
+  }).join("");
+  host.innerHTML = `<h3><a href="#/tech/ai-data/${route}">${escapeHtml(title)} ›</a></h3>
+    <small>${escapeHtml(context)}</small><div class="ai-trend-values">${summaries}</div>`;
+  if (!series.some(s => s.values.some(Number.isFinite)) || typeof Chart === "undefined") return;
+  const frame = document.createElement("div"), canvas = document.createElement("canvas");
+  frame.className = "ai-trend-frame";
+  canvas.setAttribute("aria-label", title + " 추이");
+  canvas.setAttribute("role","img");
+  frame.append(canvas); host.append(frame);
+  const monthly = dates[0].length === 7;
+  const datesMs = dates.map(d => Date.parse(monthly ? d+"-01" : d));
+  const dateLabel = x => new Date(x).toISOString().slice(0, monthly ? 7 : 10);
+  charts.push(new Chart(canvas, {type:"line", data:{datasets:series.map(({label,values},i) => ({
+    label, data: datesMs.map((x,j) => ({x,y:values[j] ?? null})),
+    borderColor:colors[i], backgroundColor:colors[i], borderWidth:2, pointRadius:cadence === "reports" ? 2 : 0,
+    spanGaps:cadence === "reports",
+  }))}, options:{responsive:true, maintainAspectRatio:false, animation:false, parsing:false,
+    interaction:{mode:"nearest",axis:"x",intersect:false},
+    plugins:{legend:{display:false},tooltip:{callbacks:{title:items=>items.length ? dateLabel(items[0].parsed.x) : "",
+      label:c=>c.dataset.label+": "+format(c.parsed.y)}}},
+    scales:{x:{type:"linear",min:datesMs[0],max:datesMs.at(-1),grid:{display:false},ticks:{maxTicksLimit:3,maxRotation:0,callback:x=>dateLabel(x)}},
+      y:{ticks:{maxTicksLimit:4,callback:format}}}}}));
+}
+
 async function renderAiMarketOverview() {
   usOverviewRoot.classList.remove("hidden");
   companyGrid.classList.add("hidden");
   companyGrid.innerHTML = "";
-  usOverviewRoot.innerHTML = '<section class="ai-market-summary"><h2>AI Data</h2><div></div></section>';
+  usOverviewRoot.innerHTML = '<section class="ai-market-summary"><h2>AI Data</h2><div class="ai-trends"></div><div></div></section>';
   const body = usOverviewRoot.lastElementChild.lastElementChild;
   const routes = DASHBOARD_ROUTE_META.Tech.nestedViews.AIData.views;
+  const grid = body.previousElementSibling;
+  const slots = Array.from({length:6}, () => grid.appendChild(document.createElement("article")));
+  const plot = (i, key, spec) => renderAiTrendPlot(slots[i], {route:routes[key], ...spec});
+  const usd = (v,digits) => "$" + v.toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits});
+  function rampPlots(data) {
+    for (const [i,title,context,rows,format,points] of [
+      [0,"기업 AI 도입률","Ramp · 미국 기업 표본 · 월별",data.adoption.rows,v=>v.toFixed(1)+"%",true],
+      [1,"직원당 월 AI 지출","Ramp · AI 유료 이용 기업 · 중앙값",data.monthly,v=>usd(v,2),false],
+      [3,"기업 토큰 혼합 단가","Ramp · 100만 토큰당 USD · 일별",data.prices.all_tokens,v=>usd(v,3),false],
+    ]) plot(i,"Ramp",{title,context,dates:rows.map(r=>r[0]),series:[{label:i===1?"중앙값":"전체",values:rows.map(r=>r[1])}],format,points});
+  }
+  const usage = openrouterRankingsData.weeklyUsage;
+  const history = usage?.companyHistory;
+  const weeks = (history?.dates ?? []).filter(d=>Date.parse(d)+6*86400000<=Date.parse(usage.asOf));
+  plot(2,"OpenRouter",{title:"주간 토큰 사용량",context:"OpenRouter · 완료 주 · 주 시작일",dates:weeks,
+    series:["OpenAI","Anthropic"].map(label=>({label,values:weeks.map(d=>history.series?.[label.toLowerCase()]?.[history.dates.indexOf(d)])})),
+    format:v=>formatOpenrouterCount(v,"short"),cadence:"week"});
+  const prices = buildTokenPriceChartData({overall:tokenPriceIndexData.series?.overall},null);
+  plot(4,"TokenPrice",{title:"시장 토큰 가격 지수",context:"Silicon Data · 100만 토큰당 USD · 일별",dates:prices.labels,
+    series:[{label:"전체 지수",values:prices.datasets[0].data}],format:v=>usd(v,3)});
+  const revenue = llmDashboardData.revenue;
+  plot(5,"LLM",{title:"랩 매출 런레이트",context:"회사 발표·언론 보도 · 관측월 기준",dates:revenue?.labels ?? [],
+    series:(revenue?.series ?? []).filter(s=>s.mode==="actual").map(s=>({label:s.name.split(" ")[0],values:s.values})),
+    format:v=>usd(v,1)+"B",cadence:"reports"});
   const amount = (v, places, suffix = "") => Number.isFinite(v)
     ? v.toLocaleString("en-US", {minimumFractionDigits: places, maximumFractionDigits: places}) + suffix : "—";
   const group = (key, heading, rows) => `<section><h3><a href="#/tech/ai-data/${routes[key]}">${heading} ›</a></h3><dl>
@@ -19351,12 +19425,15 @@ async function renderAiMarketOverview() {
       [`${item.provider} · ${item.metric}`, item.value, item.asOf]));
   }
   paint(window.studyRampData, "불러오는 중");
-  if (window.studyRampData) return;
+  if (window.studyRampData) { rampPlots(window.studyRampData); return; }
   try {
     const data = await loadRampData();
-    if (body.isConnected) paint(data, "");
+    if (body.isConnected) { paint(data, ""); rampPlots(data); }
   } catch {
-    if (body.isConnected) paint(null, "Ramp 데이터 로드 실패");
+    if (body.isConnected) {
+      paint(null, "Ramp 데이터 로드 실패");
+      [0,1,3].forEach(i=>{slots[i].hidden=true;});
+    }
   }
 }
 const rampHiddenSeries = [new Set(["상위 10%","상위 1%"]), new Set(), new Set(), new Set()];

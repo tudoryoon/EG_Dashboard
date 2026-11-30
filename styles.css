@@ -12194,6 +12194,14 @@ h1 {
 .ai-market-summary h3, .ai-market-summary dl, .ai-market-summary dd { margin: 0; }
 .ai-market-summary h3 { font-size: 16px; }
 .ai-market-summary a { color: #146767; }
+.ai-trends { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px 20px; margin: 14px 0 20px; }
+.ai-trends article { border-top: 2px solid #cdd9d7; padding: 10px 0 0; min-width: 0; }
+.ai-trend-values { display: flex; flex-wrap: wrap; gap: 5px 14px; margin: 7px 0; }
+.ai-trend-changes { font-size: 12px; font-variant-numeric: tabular-nums; }
+.ai-trend-changes span { display: inline-block; margin-right: 5px; }
+.ai-trend-frame { position: relative; height: 135px; min-width: 0; }
+@media (max-width: 1050px) { .ai-trends { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 620px) { .ai-trends { grid-template-columns: 1fr; } }
 .ai-market-summary dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(195px,100%),1fr)); gap: 14px; }
 .ai-market-summary dt, .ai-market-summary small { display: block; font-size: 13px; color: #536361; }
 .ai-market-summary strong { display: block; margin: 4px 0; font-size: 18px; font-variant-numeric: tabular-nums; }
