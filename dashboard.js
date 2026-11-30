@@ -19331,7 +19331,7 @@ async function renderStudyRampOverview() {
   root.innerHTML = `
     <header class="asset-returns-head"><h2>Ramp AI Index</h2>
       <a href="https://ramp.com/data/ai-index" target="_blank" rel="noreferrer">Ramp Economics Lab ↗</a></header>
-    <section><header><div><h3>직원 1인당 월 AI 지출</h3><p>AI 유료 이용 기업 기준 · 상위 그룹은 그룹 내 중앙값</p></div>
+    <section><header><div><h3>직원 1인당 월 AI 지출</h3><p>중앙값은 AI 유료 이용 기업 전체 기준입니다. 상위 10%·1%는 직원 개인이 아닌 기업을 직원당 AI 지출로 정렬한 뒤 구한 각 그룹의 중앙값입니다.</p></div>
       <label>금액 축 <select data-axis><option value="logarithmic">로그</option><option value="linear">선형</option></select></label></header>
       <dl>${["중앙값", "상위 10%", "상위 1%"].map((s,i) => `<div><dt>${s}</dt><dd>${money(latest[i+1])}</dd></div>`).join("")}</dl>
       <p>${latest[0]} · USD / 직원 / 월</p><div class="ramp-plot"><canvas aria-label="월별 직원당 AI 지출" role="img"></canvas></div></section>
@@ -23930,7 +23930,7 @@ function createTokenPriceIndexChart(panel) {
   const series = tokenPriceIndexData.series ?? {};
   const ranges = panel.querySelectorAll("[data-token-price-range]");
   const toggles = panel.querySelectorAll("[data-token-price-series]");
-  const visible = TOKEN_PRICE_SERIES.map(({ key }) => Boolean(series[key]?.length));
+  const visible = TOKEN_PRICE_SERIES.map(({ key }) => key === "overall" && Boolean(series[key]?.length));
   const daysForRange = (label) => TOKEN_PRICE_RANGES.find(([range]) => range === label)?.[1];
   const chart = new Chart(canvas, {
     type: "line",
@@ -24058,7 +24058,7 @@ function renderTokenPriceOverview() {
           </div>
         </div>
         <div class="token-price-chart-controls token-price-chart-legend" role="group" aria-label="표시 지수">
-          ${TOKEN_PRICE_SERIES.map(({ key, label, color }) => `<button type="button" data-token-price-series="${key}" aria-pressed="true"><i aria-hidden="true" style="--token-series-color:${color}"></i>${label}</button>`).join("")}
+          ${TOKEN_PRICE_SERIES.map(({ key, label, color }) => `<button type="button" data-token-price-series="${key}" aria-pressed="${key === "overall" && Boolean(chartSeries[key]?.length)}"><i aria-hidden="true" style="--token-series-color:${color}"></i>${label}</button>`).join("")}
         </div>
         <div class="token-price-chart"><canvas id="token-price-index-chart" role="img" aria-label="전체, Closed, Open 토큰 지출 지수의 일별 추이"></canvas></div>
         <div class="token-price-coverage"><span>확보 이력</span>${seriesCoverage.map((period) => `<span>${escapeHtml(period)}</span>`).join("")}</div>
