@@ -148,6 +148,11 @@ SYMBOL_ALIASES = {
     "MOGA": "MOG-A",
 }
 TERMINAL_SKIP_TICKERS = {
+    # SEC 8-Ks 0001104659-26-132642 and 0001628280-26-076185:
+    # DV and BOW closed cash mergers and were suspended before the
+    # 2026-11-30 NYSE open. Their last regular session was Nov 27.
+    "DV",
+    "BOW",
     # SEC 8-K 0001104659-26-129929: BIPC shares suspended before the
     # 2026-11-23 NYSE session after the Nov 19 Brookfield simplification.
     "BIPC",
