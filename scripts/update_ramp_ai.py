@@ -21,6 +21,26 @@ def number(x):
     return x
 
 
+def adoption_series(overall, vendors):
+    if not overall or not vendors:
+        raise ValueError("Missing Ramp adoption history")
+    by_month = defaultdict(dict)
+    def add(row, label):
+        month = row["date_month"][:7]
+        rate = number(row["adoption_rate_pct"])
+        if rate > 100 or label in by_month[month]:
+            raise ValueError(f"Invalid or duplicate adoption rate: {month} {label}")
+        by_month[month][label] = round(rate, 6)
+
+    for row in overall:
+        add(row, "전체")
+    for row in vendors:
+        add(row, row["vendor"])
+    labels = ["전체", *sorted({row["vendor"] for row in vendors})]
+    return {"labels": labels, "rows": [[month, *[rates.get(k) for k in labels]]
+                                      for month, rates in sorted(by_month.items())]}
+
+
 def build(months, volumes, prices):
     monthly = sorted([[r["date_month"][:7], *[round(number(r[k]), 4) for k in MONTH_FIELDS]]
                       for r in months])
@@ -61,6 +81,7 @@ def main():
         return response.json()
 
     data = build(prop("spendPerEmployee"), feed("tokenVolumes"), feed("tokenPrices"))
+    data["adoption"] = adoption_series(prop("adoptionOverall"), prop("adoptionVendor"))
     tmp = TARGET.with_suffix(".tmp")
     tmp.write_text("window.studyRampData=" + json.dumps(data, separators=(",", ":"), allow_nan=False) + ";\n",
                    encoding="utf-8")

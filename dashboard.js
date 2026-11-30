@@ -19300,7 +19300,7 @@ async function renderMarketScorecard() {
 }
 
 let rampDataRequest;
-const rampHiddenSeries = [new Set(["상위 10%","상위 1%"]), new Set(), new Set()];
+const rampHiddenSeries = [new Set(["상위 10%","상위 1%"]), new Set(), new Set(), new Set()];
 
 function rampComparisonDate(date, weekly, yearly) {
   const monthly = date.length === 7;
@@ -19327,7 +19327,7 @@ async function renderStudyRampOverview() {
     try {
       rampDataRequest ??= new Promise((resolve, reject) => {
         const script = document.createElement("script");
-        script.src = "./data/study-ramp.js";
+        script.src = "./data/study-ramp.js?v=adoption-1";
         script.onload = () => window.studyRampData ? resolve() : reject();
         script.onerror = reject;
         document.head.append(script);
@@ -19340,7 +19340,7 @@ async function renderStudyRampOverview() {
     }
   }
   if (!root.isConnected) return;
-  const { monthly, weekly, prices, makers } = window.studyRampData;
+  const { monthly, weekly, prices, makers, adoption } = window.studyRampData;
   const money = n => n.toLocaleString("en-US", { style: "currency", currency: "USD" });
   const latest = monthly.at(-1);
   root.innerHTML = `
@@ -19356,7 +19356,10 @@ async function renderStudyRampOverview() {
       <p data-week></p><div class="ramp-plot"><canvas aria-label="주간 토큰 사용량 또는 지출" role="img"></canvas></div></section>
     <section><header><div><h3>토큰 가격</h3><p>일별 실측 단가 · USD / 100만 토큰</p></div>
       <label>가격 <select data-price><option value="all_tokens">혼합 (Blended)</option><option value="uncached_input">비캐시 입력</option><option value="output">출력</option></select></label></header>
-      <p data-day></p><div class="ramp-plot"><canvas aria-label="일별 100만 토큰당 가격" role="img"></canvas></div></section>`;
+      <p data-day></p><div class="ramp-plot"><canvas aria-label="일별 100만 토큰당 가격" role="img"></canvas></div></section>
+    <section><header><div><h3>AI Adoption · 기업 도입률</h3>
+      <p>Ramp 미국 기업 표본 중 해당 월에 AI 모델·구독·토큰·API에 지출한 기업의 비율입니다. 한 기업이 여러 업체에 포함될 수 있습니다.</p></div></header>
+      <p data-adoption-date></p><div class="ramp-plot"><canvas aria-label="월별 기업 AI 도입률" role="img"></canvas></div></section>`;
   const palette = ["#087b76","#4466aa","#b8511f","#875691","#75834a","#426879","#a93d66",
     "#917027","#5259aa","#319053","#79523b","#268b9d","#a1568b","#737785","#252b29"];
   const canvases = root.querySelectorAll("canvas");
@@ -19413,7 +19416,7 @@ async function renderStudyRampOverview() {
           return unit === "%" ? v - base : base > 0 ? (v / base - 1) * 100 : null;
         })}));
       panel.querySelector("small").textContent = dates.at(-1) + " 기준 · " + bases.at(-1) + " 대비" +
-        (weekly ? (yearly ? " (52주 전)" : " (4주 전)") : "") + (unit === "%" ? " · 점유율 차이" : "");
+        (weekly ? (yearly ? " (52주 전)" : " (4주 전)") : "") + (slot === 3 ? " · 도입률 차이" : unit === "%" ? " · 점유율 차이" : "");
       panel.querySelector("dl").replaceChildren(...datasets.filter(d => !d.hidden).map(d => {
         const item = document.createElement("div"), term = document.createElement("dt"), value = document.createElement("dd");
         term.textContent = d.label;
@@ -19485,6 +19488,11 @@ async function renderStudyRampOverview() {
   metric.onchange = mode.onchange = weekChart;
   price.onchange = priceChart;
   monthChart(); weekChart(); priceChart();
+  const lastAdoption = adoption.rows.at(-1);
+  root.querySelector("[data-adoption-date]").textContent = lastAdoption[0] +
+    (lastAdoption[1] == null ? "" : " · 전체 " + lastAdoption[1].toFixed(1) + "%");
+  draw(3, adoption.rows.map(row => row[0]), adoption.labels,
+    adoption.labels.map((_, i) => adoption.rows.map(row => row[i + 1])), "%");
 }
 
 function renderStudyMuseAIOverview() {
