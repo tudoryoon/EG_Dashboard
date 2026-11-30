@@ -12197,6 +12197,12 @@ h1 {
 .ramp-study label { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; margin: 3px; }
 .ramp-study select { font: inherit; padding: 5px 8px; color: inherit; border: 1px solid #cdd7d9; border-radius: 5px; background: white; }
 .ramp-study .ramp-plot { position: relative; height: 280px; min-width: 0; }
+.ramp-growth { margin-top: 12px; padding-top: 10px; border-top: 1px solid #e2e6e4; }
+.ramp-growth header { margin-bottom: 4px; }
+.ramp-growth small { color: #566563; }
+.ramp-growth dl { margin: 6px 0; }
+.ramp-growth dd { font-size: 15px; }
+.ramp-growth .ramp-plot { height: 175px; }
 .ramp-series { display: flex; flex-wrap: wrap; gap: 3px 12px; margin: 6px 0; }
 .ramp-series label { cursor: pointer; min-height: 28px; margin: 0; }
 .ramp-series input { accent-color: var(--series-color); margin: 0; }

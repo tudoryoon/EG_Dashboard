@@ -19300,7 +19300,22 @@ async function renderMarketScorecard() {
 }
 
 let rampDataRequest;
-const rampHiddenSeries = [new Set(), new Set(), new Set()];
+const rampHiddenSeries = [new Set(["상위 10%","상위 1%"]), new Set(), new Set()];
+
+function rampComparisonDate(date, weekly, yearly) {
+  const monthly = date.length === 7;
+  const d = new Date((monthly ? date + "-01" : date) + "T00:00:00Z");
+  if (weekly) {
+    d.setUTCDate(d.getUTCDate() - (yearly ? 52 : 4) * 7);
+  } else {
+    const day = d.getUTCDate();
+    d.setUTCDate(1);
+    d.setUTCMonth(d.getUTCMonth() - (yearly ? 12 : 1));
+    const end = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0));
+    d.setUTCDate(Math.min(day, end.getUTCDate()));
+  }
+  return d.toISOString().slice(0, monthly ? 7 : 10);
+}
 async function renderStudyRampOverview() {
   destroyCharts();
   usOverviewRoot.classList.remove("hidden");
@@ -19332,7 +19347,7 @@ async function renderStudyRampOverview() {
     <header class="asset-returns-head"><h2>Ramp AI Index</h2>
       <a href="https://ramp.com/data/ai-index" target="_blank" rel="noreferrer">Ramp Economics Lab ↗</a></header>
     <section><header><div><h3>직원 1인당 월 AI 지출</h3><p>중앙값은 AI 유료 이용 기업 전체 기준입니다. 상위 10%·1%는 직원 개인이 아닌 기업을 직원당 AI 지출로 정렬한 뒤 구한 각 그룹의 중앙값입니다.</p></div>
-      <label>금액 축 <select data-axis><option value="logarithmic">로그</option><option value="linear">선형</option></select></label></header>
+      <label>금액 축 <select data-axis><option value="linear">선형</option><option value="logarithmic">로그</option></select></label></header>
       <dl>${["중앙값", "상위 10%", "상위 1%"].map((s,i) => `<div><dt>${s}</dt><dd>${money(latest[i+1])}</dd></div>`).join("")}</dl>
       <p>${latest[0]} · USD / 직원 / 월</p><div class="ramp-plot"><canvas aria-label="월별 직원당 AI 지출" role="img"></canvas></div></section>
     <section><header><div><h3>토큰 사용량 · 지출</h3><p>Ramp 연결 업체의 모델 식별 가능 API 사용 · 주 종료일 기준</p></div>
@@ -19345,6 +19360,15 @@ async function renderStudyRampOverview() {
   const palette = ["#087b76","#4466aa","#b8511f","#875691","#75834a","#426879","#a93d66",
     "#917027","#5259aa","#319053","#79523b","#268b9d","#a1568b","#737785","#252b29"];
   const canvases = root.querySelectorAll("canvas");
+  const growthPanels = Array.from(canvases, canvas => {
+    const panel = document.createElement("div");
+    panel.className = "ramp-growth";
+    panel.innerHTML = `<header><label>변화 추이 <select><option value="mom">MoM</option><option value="yoy">YoY</option></select></label>
+      <small></small></header><dl></dl><div class="ramp-plot"><canvas role="img"></canvas></div>`;
+    panel.querySelector("canvas").setAttribute("aria-label", canvas.getAttribute("aria-label") + " 변화 추이");
+    canvas.parentElement.after(panel);
+    return panel;
+  });
   const selectors = Array.from(canvases, canvas => {
     const group = document.createElement("div");
     group.className = "ramp-series";
@@ -19375,6 +19399,42 @@ async function renderStudyRampOverview() {
           y: {type: scale, title: {display: true, text: unit}, ...(unit === "%" ? {min: 0, max: 100} : {})}}}
     });
     charts.push(chart);
+    const panel = growthPanels[slot], select = panel.querySelector("select"), target = panel.querySelector("canvas");
+    function updateGrowth() {
+      const yearly = select.value === "yoy", weekly = slot === 1;
+      const lookup = new Map(dates.map((date, i) => [date, i]));
+      const bases = dates.map(date => rampComparisonDate(date, weekly, yearly));
+      const deltaUnit = unit === "%" ? "%p" : "%";
+      const format = n => n == null ? "—" : (n > 0 ? "+" : "") + n.toLocaleString("ko-KR", {maximumFractionDigits: 2}) + deltaUnit;
+      const datasets = names.map((label, i) => ({label, hidden: hidden.has(label), borderColor: color(i),
+        backgroundColor: color(i), borderWidth: 2, pointRadius: 0, data: series[i].map((v, j) => {
+          const base = series[i][lookup.get(bases[j])];
+          if (!Number.isFinite(v) || !Number.isFinite(base)) return null;
+          return unit === "%" ? v - base : base > 0 ? (v / base - 1) * 100 : null;
+        })}));
+      panel.querySelector("small").textContent = dates.at(-1) + " 기준 · " + bases.at(-1) + " 대비" +
+        (weekly ? (yearly ? " (52주 전)" : " (4주 전)") : "") + (unit === "%" ? " · 점유율 차이" : "");
+      panel.querySelector("dl").replaceChildren(...datasets.filter(d => !d.hidden).map(d => {
+        const item = document.createElement("div"), term = document.createElement("dt"), value = document.createElement("dd");
+        term.textContent = d.label;
+        value.textContent = format(d.data.at(-1));
+        item.append(term, value);
+        return item;
+      }));
+      const oldGrowth = Chart.getChart(target);
+      if (oldGrowth) {
+        charts.splice(charts.indexOf(oldGrowth), 1);
+        oldGrowth.destroy();
+      }
+      charts.push(new Chart(target, {type: "line", data: {labels: dates, datasets},
+        options: {responsive: true, maintainAspectRatio: false, animation: false,
+          interaction: {mode: "index", intersect: false}, plugins: {legend: {display: false},
+            tooltip: {callbacks: {label: ctx => ctx.dataset.label + ": " + format(ctx.parsed.y)}}},
+          scales: {x: {ticks: {maxTicksLimit: 7, maxRotation: 0}, grid: {display: false}},
+            y: {type: "linear", title: {display: true, text: deltaUnit}}}}}));
+    }
+    select.onchange = updateGrowth;
+    updateGrowth();
     selectors[slot].replaceChildren(...names.map((name, i) => {
       const label = document.createElement("label"), box = document.createElement("input");
       box.type = "checkbox";
@@ -19384,6 +19444,7 @@ async function renderStudyRampOverview() {
         if (box.checked) hidden.delete(name); else hidden.add(name);
         chart.setDatasetVisibility(i, box.checked);
         chart.update("none");
+        updateGrowth();
       };
       label.append(box, name);
       return label;
