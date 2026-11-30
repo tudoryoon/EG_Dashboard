@@ -19517,6 +19517,8 @@ async function renderStudyRampOverview() {
     }
     const hidden = rampHiddenSeries[slot];
     const color = i => palette[i % palette.length];
+    const spendGrowthBars = slot === 0;
+    const monthlyAxisWidth = spendGrowthBars ? {afterFit: axis => { axis.width = 70; }} : {};
     const chart = new Chart(canvases[slot], {
       type: "line",
       data: {labels: dates, datasets: names.map((label,i) => ({label, data: series[i],
@@ -19526,8 +19528,8 @@ async function renderStudyRampOverview() {
         plugins: {legend: {display: false},
           tooltip: {callbacks: {label: ctx => ctx.dataset.label + ": " + (unit === "USD" ? money(ctx.parsed.y) :
             ctx.parsed.y.toFixed(2) + (unit === "%" ? "%" : ""))}}},
-        scales: {x: {ticks: {maxTicksLimit: 7, maxRotation: 0}, grid: {display: false}},
-          y: {type: scale, title: {display: true, text: unit}, ...(unit === "%" ? {min: 0, max: 100} : {})}}}
+        scales: {x: {offset: spendGrowthBars, ticks: {maxTicksLimit: 7, maxRotation: 0}, grid: {display: false}},
+          y: {type: scale, ...monthlyAxisWidth, title: {display: true, text: unit}, ...(unit === "%" ? {min: 0, max: 100} : {})}}}
     });
     charts.push(chart);
     const panel = growthPanels[slot], select = panel.querySelector("select"), target = panel.querySelector("canvas");
@@ -19543,6 +19545,13 @@ async function renderStudyRampOverview() {
           if (!Number.isFinite(v) || !Number.isFinite(base)) return null;
           return unit === "%" ? v - base : base > 0 ? (v / base - 1) * 100 : null;
         })}));
+      if (spendGrowthBars) {
+        const up = ["#16734a", "#359968", "#79b99a"], down = ["#b93831", "#d55952", "#ea9893"];
+        datasets.forEach((d, i) => {
+          d.backgroundColor = d.data.map(v => v > 0 ? up[i] : v < 0 ? down[i] : "#89938e");
+          d.borderWidth = 0;
+        });
+      }
       panel.querySelector("small").textContent = dates.at(-1) + " 기준 · " + bases.at(-1) + " 대비" +
         (weekly ? (yearly ? " (52주 전)" : " (4주 전)") : "") + (slot === 3 ? " · 도입률 차이" : unit === "%" ? " · 점유율 차이" : "");
       panel.querySelector("dl").replaceChildren(...datasets.filter(d => !d.hidden).map(d => {
@@ -19557,12 +19566,15 @@ async function renderStudyRampOverview() {
         charts.splice(charts.indexOf(oldGrowth), 1);
         oldGrowth.destroy();
       }
-      charts.push(new Chart(target, {type: "line", data: {labels: dates, datasets},
+      charts.push(new Chart(target, {type: spendGrowthBars ? "bar" : "line", data: {labels: dates, datasets},
         options: {responsive: true, maintainAspectRatio: false, animation: false,
           interaction: {mode: "index", intersect: false}, plugins: {legend: {display: false},
             tooltip: {callbacks: {label: ctx => ctx.dataset.label + ": " + format(ctx.parsed.y)}}},
-          scales: {x: {ticks: {maxTicksLimit: 7, maxRotation: 0}, grid: {display: false}},
-            y: {type: "linear", title: {display: true, text: deltaUnit}}}}}));
+          scales: {x: {offset: spendGrowthBars, ticks: {maxTicksLimit: 7, maxRotation: 0}, grid: {display: false}},
+            y: {type: "linear", ...monthlyAxisWidth, ...(spendGrowthBars ? {beginAtZero: true,
+              grid: {color: ctx => ctx.tick.value === 0 ? "#58635d" : "rgba(70,70,66,0.1)",
+                lineWidth: ctx => ctx.tick.value === 0 ? 1.5 : 1}} : {}),
+              title: {display: true, text: deltaUnit}}}}}));
     }
     select.onchange = updateGrowth;
     updateGrowth();
