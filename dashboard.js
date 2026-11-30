@@ -19435,6 +19435,74 @@ function renderAiTrendPlot(host, {title, route, context, dates, series, format, 
   updateChange();
 }
 
+function rampMakerLabel(key) {
+  const labels = {anthropic:"Anthropic", openai:"OpenAI", google:"Google", xai:"xAI", deepseek:"DeepSeek",
+    minimax:"MiniMax", nvidia:"NVIDIA", "thinking-machines-lab":"Thinking Machines Lab"};
+  return labels[key] ?? key[0].toUpperCase()+key.slice(1);
+}
+
+function renderRampShareMap(host, data, fixedMetric, date) {
+  const metric = fixedMetric || host.querySelector("[data-ms-metric]")?.value || "token_spend";
+  const rows = data.weekly[metric], makers = data.makers;
+  const selected = date || host.querySelector("[data-ms-week]")?.value;
+  const row = rows.find(r=>r[0] === selected) ?? rows.at(-1);
+  if (!row) { host.textContent = "공개된 주간 점유율이 없습니다."; return; }
+  const baseDate = rampComparisonDate(row[0],true,false);
+  const base = rows.find(r=>r[0] === baseDate);
+  const total = r => r?.slice(1).reduce((s,v)=>s+v,0) ?? 0;
+  const sum = total(row), prev = total(base);
+  const items = makers.map((m,i)=>{
+    const share = sum > 0 ? row[i+1]/sum*100 : null;
+    return {name:rampMakerLabel(m),share,delta:share != null && prev > 0 ? share-base[i+1]/prev*100 : null};
+  }).sort((a,b)=>b.share-a.share);
+  const fmt = (v,delta) => {
+    if (v == null) return "—";
+    const abs = Math.abs(v);
+    const magnitude = abs && abs < 0.001 ? "<0.001" : abs.toFixed(abs && abs < 0.01 ? 3 : 2);
+    return (v<0?"−":delta && v>0?"+":"")+magnitude+(delta?"%p":"%");
+  };
+  const tone = v => v == null || Math.abs(v)<0.005 ? "#535d61" : v>0
+    ? v>=1?"#17643e":v>=0.1?"#317a54":"#50755f" : v<=-1?"#943538":v<=-0.1?"#a14b4d":"#805c5e";
+  function tile(nodes,x,y,w,h) {
+    if (!nodes.length) return "";
+    if (nodes.length===1) {
+      const {name,share,delta} = nodes[0], label = escapeHtml(name);
+      const tip = `${label} · ${fmt(share,false)} · MoM ${fmt(delta,true)}`;
+      return `<div class="ms-tile" tabindex="0" role="img" aria-label="${tip}" title="${tip}"
+        style="left:${x}%;top:${y}%;width:${w}%;height:${h}%;background:${tone(delta)}">
+        <div><b>${label}</b><strong>${fmt(share,false)}</strong><small>MoM ${fmt(delta,true)}</small></div></div>`;
+    }
+    // Bisect on the longer edge; splitting by share keeps every tile's true area.
+    const weight = nodes.reduce((s,n)=>s+n.share,0);
+    let k=1, part=nodes[0].share;
+    while (k<nodes.length-1 && Math.abs(part+nodes[k].share-weight/2)<Math.abs(part-weight/2)) part+=nodes[k++].share;
+    const f=part/weight, a=nodes.slice(0,k), b=nodes.slice(k);
+    return w*2>=h ? tile(a,x,y,w*f,h)+tile(b,x+w*f,y,w*(1-f),h)
+      : tile(a,x,y,w,h*f)+tile(b,x,y+h*f,w,h*(1-f));
+  }
+  const tableOpen = host.querySelector("details")?.open ?? true;
+  host.innerHTML = `<div class="ms-head"><h3>RAMP · 업체별 토큰 점유율</h3><div>
+    ${fixedMetric?"":`<label>지표 <select data-ms-metric><option value="token_spend">지출</option><option value="token_volume">사용량</option></select></label>`}
+    <label>주 종료일 <select data-ms-week>${rows.slice().reverse().map(r=>`<option>${escapeHtml(r[0])}</option>`).join("")}</select></label>
+    </div></div><p>면적: ${metric==="token_spend"?"지출":"사용량"} 점유율 · 색: MoM (4주 전 ${baseDate} 대비, %p) · 초록 상승 / 빨강 하락</p>
+    <div class="ms-layout"><div><div class="ms-board" role="group" aria-label="업체별 점유율 맵">${sum>0?tile(items.filter(n=>n.share>0),0,0,100,100):"관측값 없음"}</div>
+    <p class="ms-readout" aria-live="polite"></p></div><details ${tableOpen?"open":""}><summary>전체 업체 수치 (${items.length})</summary>
+    <table><thead><tr><th>업체</th><th>점유율</th><th>MoM (%p)</th></tr></thead><tbody>${items.map(n=>
+      `<tr><th scope="row">${escapeHtml(n.name)}</th><td>${fmt(n.share,false)}</td><td>${fmt(n.delta,true)}</td></tr>`).join("")}</tbody></table></details></div>`;
+  const week = host.querySelector("[data-ms-week]"), choice = host.querySelector("[data-ms-metric]");
+  week.value = row[0];
+  week.onchange = () => renderRampShareMap(host,data,fixedMetric,week.value);
+  if (choice) {
+    choice.value=metric;
+    choice.onchange=()=>renderRampShareMap(host,data,null,week.value);
+  }
+  const readout=host.querySelector(".ms-readout");
+  for (const t of host.querySelectorAll(".ms-tile")) {
+    t.onfocus=t.onpointerenter=t.onclick=()=>{readout.textContent=t.getAttribute("aria-label");};
+  }
+  readout.textContent=host.querySelector(".ms-tile")?.getAttribute("aria-label") ?? "";
+}
+
 async function renderAiMarketOverview() {
   usOverviewRoot.classList.remove("hidden");
   companyGrid.classList.add("hidden");
@@ -19443,10 +19511,14 @@ async function renderAiMarketOverview() {
   const body = usOverviewRoot.lastElementChild.lastElementChild;
   const routes = DASHBOARD_ROUTE_META.Tech.nestedViews.AIData.views;
   const grid = body.previousElementSibling;
+  const shareMap = document.createElement("article");
+  shareMap.className = "ramp-ms";
+  grid.after(shareMap);
   const slots = Array.from({length:6}, () => grid.appendChild(document.createElement("article")));
   const plot = (i, key, spec) => renderAiTrendPlot(slots[i], {route:routes[key], ...spec});
   const usd = (v,digits) => "$" + v.toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits});
   function rampPlots(data) {
+    renderRampShareMap(shareMap,data);
     for (const [i,title,context,rows,format,points] of [
       [0,"기업 AI 도입률","Ramp · 미국 기업 표본 · 월별",data.adoption.rows,v=>v.toFixed(1)+"%",true],
       [1,"직원당 월 AI 지출","Ramp · AI 유료 이용 기업 · 중앙값",data.monthly,v=>usd(v,2),false],
@@ -19544,7 +19616,8 @@ async function renderStudyRampOverview() {
       <p>${latest[0]} · USD / 직원 / 월</p><div class="ramp-plot"><canvas aria-label="월별 직원당 AI 지출" role="img"></canvas></div></section>
     <section><header><div><h3>토큰 사용량 · 지출</h3><p>Ramp 연결 업체의 모델 식별 가능 API 사용 · 주 종료일 기준</p></div>
       <div><label>지표 <select data-metric><option value="token_volume">사용량</option><option value="token_spend">지출</option></select></label>
-      <label>보기 <select data-mode><option value="index">상대지수</option><option value="share">점유율</option></select></label></div></header>
+      <label>보기 <select data-mode><option value="index">상대지수</option><option value="share">점유율 맵</option></select></label></div></header>
+      <article class="ramp-ms" hidden></article>
       <p data-week></p><div class="ramp-plot"><canvas aria-label="주간 토큰 사용량 또는 지출" role="img"></canvas></div></section>
     <section><header><div><h3>토큰 가격</h3><p>일별 실측 단가 · USD / 100만 토큰</p></div>
       <label>가격 <select data-price><option value="all_tokens">혼합 (Blended)</option><option value="uncached_input">비캐시 입력</option><option value="output">출력</option></select></label></header>
@@ -19654,23 +19727,26 @@ async function renderStudyRampOverview() {
   function monthChart() { rowChart(0, monthly, ["중앙값","상위 10%","상위 1%"], axis.value); }
   function weekChart() {
     const rows = weekly[metric.value], share = mode.value === "share";
+    const section = mode.closest("section"), map = section.querySelector(".ramp-ms");
+    section.classList.toggle("is-share-map",share);
+    map.hidden = !share;
+    if (share) {
+      renderRampShareMap(map,window.studyRampData,metric.value);
+      return;
+    }
     const makerOrder = [...new Set(["anthropic","openai","google","xai", ...makers])].filter(m => makers.includes(m));
-    const makerLabels = {anthropic:"Anthropic", openai:"OpenAI", google:"Google", xai:"xAI", deepseek:"DeepSeek",
-      minimax:"MiniMax", nvidia:"NVIDIA", "thinking-machines-lab":"Thinking Machines Lab"};
     const peak = Math.max(...rows.map(row => Math.max(...row.slice(1))));
     const totals = rows.map(row => row.slice(1).reduce((a,b) => a+b, 0));
     const series = makerOrder.map(m => {
       const col = makers.indexOf(m) + 1;
-      return rows.map((row,i) => share && !totals[i] ? null : 100 * row[col] / (share ? totals[i] : peak));
+      return rows.map(row => 100 * row[col] / peak);
     });
-    const labels = makerOrder.map(m => makerLabels[m] ?? (m[0].toUpperCase()+m.slice(1)));
-    if (!share) {
-        labels.unshift("전체");
-        series.unshift(totals.map(total => 100 * total / peak));
-    }
+    const labels = makerOrder.map(rampMakerLabel);
+    labels.unshift("전체");
+    series.unshift(totals.map(total => 100 * total / peak));
     root.querySelector("[data-week]").textContent = rows.at(-1)[0] + " · " +
-      (share ? "해당 주 전체 대비 업체별 비중" : "전체 기간 단일 업체의 주간 최고치 = 100 · 절대 토큰 수나 달러가 아님");
-    draw(1, rows.map(row => row[0]), labels, series, share ? "%" : "Index");
+      "전체 기간 단일 업체의 주간 최고치 = 100 · 절대 토큰 수나 달러가 아님";
+    draw(1, rows.map(row => row[0]), labels, series, "Index");
   }
   function priceChart() {
     const rows = prices[price.value], last = rows.at(-1);

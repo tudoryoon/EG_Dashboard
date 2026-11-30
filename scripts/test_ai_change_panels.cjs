@@ -30,6 +30,27 @@ async function pair(panel) {
       await p.goto("http://dashboard.test/#/tech/ai-data/overview",{waitUntil:"domcontentloaded"});
       await p.waitForFunction(()=>document.querySelectorAll(".ai-trends canvas").length===12);
       const panels = p.locator(".ai-trends article");
+      const overviewMap = p.locator(".ai-market-summary .ramp-ms");
+      const verifyMap = async (map, metric) => {
+        const info = await map.evaluate((el,metric)=>{
+          const board=el.querySelector(".ms-board").getBoundingClientRect(), rows=window.studyRampData.weekly[metric];
+          const week=el.querySelector("[data-ms-week]").value, now=rows.find(r=>r[0]===week);
+          const prev=rows.find(r=>Date.parse(r[0])===Date.parse(week)-28*86400000);
+          const pct=r=>r[window.studyRampData.makers.indexOf("anthropic")+1]/r.slice(1).reduce((a,b)=>a+b,0)*100;
+          const tiles=[...el.querySelectorAll(".ms-tile")], area=t=>{const r=t.getBoundingClientRect();return 100*r.width*r.height/(board.width*board.height);};
+          const top=tiles.find(t=>t.title.startsWith("Anthropic ")), label=top.title;
+          return {area:area(top),share:pct(now),delta:prev?(pct(now)-pct(prev)):null,label,
+            coverage:tiles.reduce((sum,t)=>sum+area(t),0),count:el.querySelectorAll("tbody tr").length,makers:window.studyRampData.makers.length};
+        },metric);
+        assert(Math.abs(info.area-info.share)<0.12 && Math.abs(info.coverage-100)<0.15);
+        assert.equal(info.count,info.makers);
+        assert(info.label.includes(info.share.toFixed(2)+"%"));
+        if(info.delta==null) assert(info.label.includes("MoM —"));
+        else assert(info.label.includes((info.delta>=0?"+":"−")+Math.abs(info.delta).toFixed(2)+"%p"));
+      };
+      await verifyMap(overviewMap,"token_spend");
+      await overviewMap.locator("[data-ms-metric]").selectOption("token_volume");
+      await verifyMap(overviewMap,"token_volume");
       const expected = await p.evaluate(() => {
         const rows = window.studyRampData.adoption.rows, last = rows.at(-1);
         const delta = n => last[1] - rows.at(-1-n)[1];
@@ -83,9 +104,14 @@ async function pair(panel) {
       assert.equal((await pair(weekly)).visible,1);
       await weekly.getByRole("checkbox",{name:"Anthropic",exact:true}).check();
       await weekly.locator("[data-mode]").selectOption("share");
-      await weekly.getByRole("checkbox",{name:"OpenAI",exact:true}).uncheck();
-      assert.equal((await pair(weekly)).visible, await weekly.locator("input:checked").count());
-      assert.match(await weekly.locator(".ramp-growth dl").innerText(), /%p/);
+      const map=weekly.locator(".ramp-ms");
+      assert(await map.isVisible() && !await weekly.locator(".ramp-growth").isVisible());
+      await verifyMap(map,"token_spend");
+      await weekly.locator("[data-metric]").selectOption("token_volume");
+      await verifyMap(map,"token_volume");
+      const weeks=map.locator("[data-ms-week]");
+      await weeks.selectOption({index:await weeks.locator("option").count()-1});
+      await verifyMap(map,"token_volume");
       await weekly.locator("[data-mode]").selectOption("index");
       assert(await total.isChecked());
       assert.equal((await pair(weekly)).visible,2);
