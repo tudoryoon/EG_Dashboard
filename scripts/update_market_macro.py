@@ -18,7 +18,7 @@ from update_daily_yields import fetch_daily_yields
 
 START_DATE = "1965-01-01"
 GDP_START_DATE = "1981-01-01"
-GDP_FRED_IDS = {"A191RL1Q225SBEA", "A191RO1Q156NBEA"}
+GDP_FRED_IDS = {"A191RL1Q225SBEA", "A191RO1Q156NBEA", "GDP"}
 LIQUIDITY_START_DATE = "1981-01-01"
 FX_START_DATE = "1971-01-01"
 FOOD_START_DATE = "2001-01-01"
@@ -127,9 +127,12 @@ def parse_fred_series_or_existing(
     start_date: str,
     panel_key: str,
     series_key: str,
+    transform=None,
 ) -> tuple[list[str], list[float]]:
     try:
         dates, values = parse_fred_series(series_id, start_date)
+        if transform is not None:
+            dates, values = transform(dates, values)
         if not dates:
             raise ValueError(f"Empty FRED series: {series_id}")
         if series_id in GDP_FRED_IDS:
@@ -577,6 +580,27 @@ def build_series_item(
     return item
 
 
+def nominal_gdp_yoy(dates, values):
+    levels = dict(zip(dates, values))
+    result = {}
+    for date, level in sorted(levels.items()):
+        previous = levels.get(f"{int(date[:4]) - 1}{date[4:]}")
+        if date >= GDP_START_DATE and previous and previous > 0 and level > 0:
+            result[date] = round(100 * (level / previous - 1), 4)
+    return list(result), list(result.values())
+
+
+def add_nominal_gdp(panel):
+    dates, values = parse_fred_series_or_existing(
+        "GDP", "1980-01-01", "gdp", "nominal_gdp_yoy", transform=nominal_gdp_yoy
+    )
+    panel["series"]["nominal_gdp_yoy"] = {
+        **build_series_item("Nominal GDP YoY", "#19748d", dates, values), "fillForward": True
+    }
+    panel["subtitle"] = "Quarterly real and nominal GDP YoY, and annualized real GDP QoQ (SAAR), seasonally adjusted, from 1981 Q1."
+    panel["source"] = "BEA via FRED: A191RL1Q225SBEA / A191RO1Q156NBEA / GDP"
+
+
 def build_bloomberg_style_global_m2_series(
     dates: list[str],
     values: list[float | None],
@@ -711,8 +735,6 @@ def main() -> None:
         },
         "gdp": {
             "title": "US GDP",
-            "subtitle": "Quarterly real GDP growth: YoY and annualized QoQ (SAAR), seasonally adjusted, from 1981 Q1.",
-            "source": "FRED A191RL1Q225SBEA / A191RO1Q156NBEA / BEA",
             "mode": "raw",
             "connectGaps": True,
             "fillMissing": "forward",
@@ -907,6 +929,7 @@ def main() -> None:
     }
 
     existing = read_existing_payload()
+    add_nominal_gdp(panels["gdp"])
     # Some FX/commodity sessions are retained only by the dedicated daily updater.
     price_panels = ("fx_dashboard", "energy", "natural_gas", "metals", "strategic", "food")
     for panel_key in price_panels:
@@ -949,6 +972,10 @@ def main() -> None:
         **fetch_daily_yields(existing),
     }
 
+    write_payload(payload)
+
+
+def write_payload(payload):
     output_path = Path(__file__).resolve().parents[1] / "data" / "market-macro-data.js"
     output_path.write_text(
         "window.marketMacroData = " + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n",

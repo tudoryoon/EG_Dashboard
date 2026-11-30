@@ -5,6 +5,21 @@ import update_market_macro as macro
 
 
 class GdpSeriesTests(unittest.TestCase):
+    def test_nominal_growth_requires_same_quarter_last_year(self):
+        dates = ["1980-01-01", "1980-07-01", "1981-01-01", "1981-04-01", "1981-07-01"]
+        self.assertEqual(
+            macro.nominal_gdp_yoy(dates, [100, 200, 110, 140, 190]),
+            (["1981-01-01", "1981-07-01"], [10.0, -5.0]),
+        )
+
+    def test_nominal_cache_is_already_a_percentage(self):
+        panel = {"series": {}}
+        with patch.object(macro, "parse_fred_series", side_effect=OSError()), patch.object(
+            macro, "existing_macro_series", return_value=(["2026-07-01"], [6.0157])
+        ):
+            macro.add_nominal_gdp(panel)
+        self.assertEqual(panel["series"]["nominal_gdp_yoy"]["values"], [6.0157])
+
     def test_fred_date_formats_and_start_filter(self):
         for header, dates in [
             ("observation_date", ["1980-10-01", "1981-01-01", "1981-04-01"]),

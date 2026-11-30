@@ -138,6 +138,13 @@ assert.ok(run(`getTotalDashboardSeriesItems().some(item => item.key === 'macro:g
 const q2 = gdpYoy.releasePoints.findIndex(point => point.reference === '2026-04');
 assert.ok(q2 > 0);
 assert.equal(gdpYoy.dates[q2], '2026-07-30');
+const nominal = run(`getMacroDashboardItems().find(item => item.key === 'gdp:nominal_gdp_yoy')`);
+const totalNominal = run(`getTotalDashboardSeriesItems().find(item => item.key === 'macro:gdp:nominal_gdp_yoy')`);
+assert.equal(nominal.axis, 'percent');
+assert.equal(totalNominal.isRate, true);
+assert.deepEqual(totalNominal.dates, nominal.dates);
+assert.deepEqual(totalNominal.values, nominal.values);
+assert.equal(nominal.dates[nominal.releasePoints.findIndex(point => point.reference === '2026-04')], '2026-07-30');
 assert.equal(run(`alignPublishedMacroSeries({dates:['1900-01-01'],values:[2]}, 'gdp').dates.length`), 0);
 run(`state.macroDashboardSelection = ['market:sp500','gdp:real_gdp_yoy'];
 state.totalDashboardSelection = ['market:sp500','macro:gdp:real_gdp_yoy'];
