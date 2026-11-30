@@ -130,7 +130,7 @@ const primaryTabMeta = {
   Screening: { label: "Screening", className: "is-screening", defaultView: "RS" },
   Market: { label: "Market", className: "is-market", defaultView: "Index" },
   Tech: { label: "Tech & AI Data", className: "is-tech", defaultView: "AIData" },
-  Flows: { label: "Flows", className: "is-flows", defaultView: "EtfStatus" },
+  Flows: { label: "Flows", className: "is-flows", defaultView: "Cds" },
   TradeData: { label: "수출입데이터" },
   Research: { label: "Research", className: "is-research", defaultView: "DataCenter" },
 };
@@ -164,8 +164,8 @@ const techSubtabMeta = {
 };
 
 const flowsSubtabMeta = {
-  EtfStatus: { label: "ETF 현황" },
   Cds: { label: "CDS" },
+  EtfStatus: { label: "ETF 현황" },
 };
 
 const aiMarketSections = {
@@ -417,7 +417,7 @@ const state = {
   techView: "AIData",
   aiMarketView: "Overview",
   cloudHiddenCompanies: {},
-  flowsView: "EtfStatus",
+  flowsView: "Cds",
   researchView: "DataCenter",
   currency: "USD",
   sector: "All",
@@ -655,10 +655,10 @@ const DASHBOARD_ROUTE_META = {
   Flows: {
     slug: "flows",
     viewStateKey: "flowsView",
-    defaultView: "EtfStatus",
+    defaultView: "Cds",
     views: {
-      EtfStatus: "etf-status",
       Cds: "cds",
+      EtfStatus: "etf-status",
     },
   },
   Research: {
