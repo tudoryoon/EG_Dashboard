@@ -19322,6 +19322,24 @@ function loadRampData() {
   }).catch(error => { rampDataRequest = null; throw error; });
 }
 
+function aiChangeValue(value, base, points) {
+  if (!Number.isFinite(value) || !Number.isFinite(base)) return null;
+  return points ? value - base : base > 0 ? (value / base - 1) * 100 : null;
+}
+
+function aiChangeBars(values, i) {
+  const up = ["#16734a", "#359968", "#79b99a"], down = ["#b93831", "#d55952", "#ea9893"];
+  return {borderWidth: 0, backgroundColor: values.map(v =>
+    v > 0 ? up[i % up.length] : v < 0 ? down[i % down.length] : "#89938e")};
+}
+
+function aiZeroAxis() {
+  return {beginAtZero: true, grid: {
+    color: ctx => ctx.tick.value === 0 ? "#58635d" : "rgba(70,70,66,0.1)",
+    lineWidth: ctx => ctx.tick.value === 0 ? 1.5 : 1,
+  }};
+}
+
 function aiTrendChanges(dates, values, end, cadence, points) {
   const date = dates[end], current = values[end];
   const periods = cadence === "week" ? [
@@ -19334,8 +19352,8 @@ function aiTrendChanges(dates, values, end, cadence, points) {
   }
   return periods.flatMap(([label,baseDate]) => {
     const base = values[dates.indexOf(baseDate)];
-    if (!Number.isFinite(base) || (!points && base <= 0)) return [];
-    const delta = points ? current - base : (current / base - 1) * 100;
+    const delta = aiChangeValue(current, base, points);
+    if (delta == null) return [];
     return [`<span title="${baseDate} 대비">${label} <b>${delta > 0 ? "+" : ""}${delta.toFixed(1)}${points ? "%p" : "%"}</b></span>`];
   }).join(" ");
 }
@@ -19360,16 +19378,55 @@ function renderAiTrendPlot(host, {title, route, context, dates, series, format, 
   const monthly = dates[0].length === 7;
   const datesMs = dates.map(d => Date.parse(monthly ? d+"-01" : d));
   const dateLabel = x => new Date(x).toISOString().slice(0, monthly ? 7 : 10);
+  const xScale = () => ({type:"linear", min:datesMs[0], max:datesMs.at(-1), offset:true,
+    grid:{display:false},ticks:{maxTicksLimit:3,maxRotation:0,callback:x=>dateLabel(x)}});
+  const alignY = axis => { axis.width = 62; };
+  const plotLayout = {autoPadding:false, padding:{top:4,right:5,bottom:2}};
   charts.push(new Chart(canvas, {type:"line", data:{datasets:series.map(({label,values},i) => ({
     label, data: datesMs.map((x,j) => ({x,y:values[j] ?? null})),
     borderColor:colors[i], backgroundColor:colors[i], borderWidth:2, pointRadius:cadence === "reports" ? 2 : 0,
     spanGaps:cadence === "reports",
-  }))}, options:{responsive:true, maintainAspectRatio:false, animation:false, parsing:false,
+  }))}, options:{responsive:true, maintainAspectRatio:false, animation:false, parsing:false, layout:plotLayout,
     interaction:{mode:"nearest",axis:"x",intersect:false},
     plugins:{legend:{display:false},tooltip:{callbacks:{title:items=>items.length ? dateLabel(items[0].parsed.x) : "",
       label:c=>c.dataset.label+": "+format(c.parsed.y)}}},
-    scales:{x:{type:"linear",min:datesMs[0],max:datesMs.at(-1),grid:{display:false},ticks:{maxTicksLimit:3,maxRotation:0,callback:x=>dateLabel(x)}},
-      y:{ticks:{maxTicksLimit:4,callback:format}}}}}));
+    scales:{x:xScale(), y:{afterFit:alignY,ticks:{maxTicksLimit:4,callback:format}}}}}));
+
+  const weekly = cadence === "week", unit = points ? "%p" : "%";
+  const control = document.createElement("label");
+  control.className = "ai-change-control";
+  control.innerHTML = `변화 추이 <select aria-label="${escapeHtml(title)} 변화 기간"><option value="mom">MoM${weekly ? " (4주)" : ""}</option>
+    <option value="yoy">YoY${weekly ? " (52주)" : ""}</option></select><small></small>`;
+  const changeFrame = frame.cloneNode(false), changeCanvas = document.createElement("canvas");
+  changeFrame.classList.add("ai-change-frame");
+  changeCanvas.setAttribute("role","img");
+  changeFrame.append(changeCanvas); host.append(control,changeFrame);
+  const select = control.querySelector("select"), note = control.querySelector("small");
+  const lookup = new Map(dates.map((d,i)=>[d,i]));
+  const makeDatasets = yearly => {
+    const bases = dates.map(d=>lookup.get(rampComparisonDate(d, weekly, yearly)));
+    return series.map(({label, values},i) => {
+      const deltas = values.map((v,j)=>aiChangeValue(v,values[bases[j]],points));
+      return {label, ...aiChangeBars(deltas,i), data:datesMs.map((x,j)=>({x,y:deltas[j]}))};
+    });
+  };
+  const change = new Chart(changeCanvas,{type:"bar",data:{datasets:[]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,parsing:false,layout:plotLayout,
+      interaction:{mode:"nearest",axis:"x",intersect:false},
+      plugins:{legend:{display:false},tooltip:{callbacks:{
+        title:items=>items.length ? dateLabel(items[0].parsed.x) : "",
+        label:c=>c.dataset.label+": "+c.parsed.y.toFixed(2)+unit}}},
+      scales:{x:xScale(),y:{afterFit:alignY,...aiZeroAxis(),ticks:{maxTicksLimit:3,callback:v=>v+unit}}}}});
+  charts.push(change);
+  function updateChange() {
+    changeCanvas.setAttribute("aria-label", title+" "+select.selectedOptions[0].text+" 변화 추이");
+    change.data.datasets = makeDatasets(select.value === "yoy");
+    const available = change.data.datasets.some(d=>d.data.some(({y})=>y != null));
+    note.textContent = !available ? "비교 관측값 없음" : cadence === "reports" ? "비교 가능한 관측월만" : "";
+    change.update("none");
+  }
+  select.onchange = updateChange;
+  updateChange();
 }
 
 async function renderAiMarketOverview() {
@@ -19517,8 +19574,7 @@ async function renderStudyRampOverview() {
     }
     const hidden = rampHiddenSeries[slot];
     const color = i => palette[i % palette.length];
-    const spendGrowthBars = slot === 0;
-    const monthlyAxisWidth = spendGrowthBars ? {afterFit: axis => { axis.width = 70; }} : {};
+    const pairedAxisWidth = {afterFit: axis => { axis.width = 70; }};
     const chart = new Chart(canvases[slot], {
       type: "line",
       data: {labels: dates, datasets: names.map((label,i) => ({label, data: series[i],
@@ -19528,8 +19584,8 @@ async function renderStudyRampOverview() {
         plugins: {legend: {display: false},
           tooltip: {callbacks: {label: ctx => ctx.dataset.label + ": " + (unit === "USD" ? money(ctx.parsed.y) :
             ctx.parsed.y.toFixed(2) + (unit === "%" ? "%" : ""))}}},
-        scales: {x: {offset: spendGrowthBars, ticks: {maxTicksLimit: 7, maxRotation: 0}, grid: {display: false}},
-          y: {type: scale, ...monthlyAxisWidth, title: {display: true, text: unit}, ...(unit === "%" ? {min: 0, max: 100} : {})}}}
+        scales: {x: {offset: true, ticks: {maxTicksLimit: 7, maxRotation: 0}, grid: {display: false}},
+          y: {type: scale, ...pairedAxisWidth, title: {display: true, text: unit}, ...(unit === "%" ? {min: 0, max: 100} : {})}}}
     });
     charts.push(chart);
     const panel = growthPanels[slot], select = panel.querySelector("select"), target = panel.querySelector("canvas");
@@ -19539,19 +19595,10 @@ async function renderStudyRampOverview() {
       const bases = dates.map(date => rampComparisonDate(date, weekly, yearly));
       const deltaUnit = unit === "%" ? "%p" : "%";
       const format = n => n == null ? "—" : (n > 0 ? "+" : "") + n.toLocaleString("ko-KR", {maximumFractionDigits: 2}) + deltaUnit;
-      const datasets = names.map((label, i) => ({label, hidden: hidden.has(label), borderColor: color(i),
-        backgroundColor: color(i), borderWidth: 2, pointRadius: 0, data: series[i].map((v, j) => {
-          const base = series[i][lookup.get(bases[j])];
-          if (!Number.isFinite(v) || !Number.isFinite(base)) return null;
-          return unit === "%" ? v - base : base > 0 ? (v / base - 1) * 100 : null;
-        })}));
-      if (spendGrowthBars) {
-        const up = ["#16734a", "#359968", "#79b99a"], down = ["#b93831", "#d55952", "#ea9893"];
-        datasets.forEach((d, i) => {
-          d.backgroundColor = d.data.map(v => v > 0 ? up[i] : v < 0 ? down[i] : "#89938e");
-          d.borderWidth = 0;
-        });
-      }
+      const datasets = names.map((label, i) => {
+        const data = series[i].map((v,j) => aiChangeValue(v, series[i][lookup.get(bases[j])], unit === "%"));
+        return {label, hidden: hidden.has(label), data, ...aiChangeBars(data, i)};
+      });
       panel.querySelector("small").textContent = dates.at(-1) + " 기준 · " + bases.at(-1) + " 대비" +
         (weekly ? (yearly ? " (52주 전)" : " (4주 전)") : "") + (slot === 3 ? " · 도입률 차이" : unit === "%" ? " · 점유율 차이" : "");
       panel.querySelector("dl").replaceChildren(...datasets.filter(d => !d.hidden).map(d => {
@@ -19566,14 +19613,12 @@ async function renderStudyRampOverview() {
         charts.splice(charts.indexOf(oldGrowth), 1);
         oldGrowth.destroy();
       }
-      charts.push(new Chart(target, {type: spendGrowthBars ? "bar" : "line", data: {labels: dates, datasets},
+      charts.push(new Chart(target, {type: "bar", data: {labels: dates, datasets},
         options: {responsive: true, maintainAspectRatio: false, animation: false,
           interaction: {mode: "index", intersect: false}, plugins: {legend: {display: false},
             tooltip: {callbacks: {label: ctx => ctx.dataset.label + ": " + format(ctx.parsed.y)}}},
-          scales: {x: {offset: spendGrowthBars, ticks: {maxTicksLimit: 7, maxRotation: 0}, grid: {display: false}},
-            y: {type: "linear", ...monthlyAxisWidth, ...(spendGrowthBars ? {beginAtZero: true,
-              grid: {color: ctx => ctx.tick.value === 0 ? "#58635d" : "rgba(70,70,66,0.1)",
-                lineWidth: ctx => ctx.tick.value === 0 ? 1.5 : 1}} : {}),
+          scales: {x: {offset: true, ticks: {maxTicksLimit: 7, maxRotation: 0}, grid: {display: false}},
+            y: {type: "linear", ...pairedAxisWidth, ...aiZeroAxis(),
               title: {display: true, text: deltaUnit}}}}}));
     }
     select.onchange = updateGrowth;
