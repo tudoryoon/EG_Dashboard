@@ -12197,6 +12197,9 @@ h1 {
 .ramp-study label { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; margin: 3px; }
 .ramp-study select { font: inherit; padding: 5px 8px; color: inherit; border: 1px solid #cdd7d9; border-radius: 5px; background: white; }
 .ramp-study .ramp-plot { position: relative; height: 280px; min-width: 0; }
+.ramp-series { display: flex; flex-wrap: wrap; gap: 3px 12px; margin: 6px 0; }
+.ramp-series label { cursor: pointer; min-height: 28px; margin: 0; }
+.ramp-series input { accent-color: var(--series-color); margin: 0; }
 .asset-returns-head p { margin: 4px 0 0; font-size: 13px; color: #5e6866; }
 .asset-returns-head label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .asset-returns-head select { padding: 6px 10px; font: inherit; background: white; color: inherit; border: 1px solid #cdd7d9; border-radius: 6px; }

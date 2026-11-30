@@ -19300,6 +19300,7 @@ async function renderMarketScorecard() {
 }
 
 let rampDataRequest;
+const rampHiddenSeries = [new Set(), new Set(), new Set()];
 async function renderStudyRampOverview() {
   destroyCharts();
   usOverviewRoot.classList.remove("hidden");
@@ -19341,8 +19342,17 @@ async function renderStudyRampOverview() {
     <section><header><div><h3>토큰 가격</h3><p>일별 실측 단가 · USD / 100만 토큰</p></div>
       <label>가격 <select data-price><option value="all_tokens">혼합 (Blended)</option><option value="uncached_input">비캐시 입력</option><option value="output">출력</option></select></label></header>
       <p data-day></p><div class="ramp-plot"><canvas aria-label="일별 100만 토큰당 가격" role="img"></canvas></div></section>`;
-  const palette = ["#087b76","#4466aa","#b8511f","#875691","#75834a","#717780"];
+  const palette = ["#087b76","#4466aa","#b8511f","#875691","#75834a","#426879","#a93d66",
+    "#917027","#5259aa","#319053","#79523b","#268b9d","#a1568b","#737785","#252b29"];
   const canvases = root.querySelectorAll("canvas");
+  const selectors = Array.from(canvases, canvas => {
+    const group = document.createElement("div");
+    group.className = "ramp-series";
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", canvas.getAttribute("aria-label") + " 표시 항목");
+    canvas.parentElement.before(group);
+    return group;
+  });
   function draw(slot, dates, names, series, unit, scale = "linear") {
     const old = Chart.getChart(canvases[slot]);
     if (old) {
@@ -19350,17 +19360,33 @@ async function renderStudyRampOverview() {
       if (i >= 0) charts.splice(i, 1);
       old.destroy();
     }
-    charts.push(new Chart(canvases[slot], {
+    const hidden = rampHiddenSeries[slot];
+    const color = i => palette[i % palette.length];
+    const chart = new Chart(canvases[slot], {
       type: "line",
       data: {labels: dates, datasets: names.map((label,i) => ({label, data: series[i],
-        borderColor: palette[i], backgroundColor: palette[i], borderWidth: 2, pointRadius: 0}))},
+        hidden: hidden.has(label), borderColor: color(i), backgroundColor: color(i), borderWidth: 2, pointRadius: 0}))},
       options: {responsive: true, maintainAspectRatio: false, animation: false,
         interaction: {mode: "index", intersect: false},
-        plugins: {legend: {position: "bottom", labels: {boxWidth: 12}},
+        plugins: {legend: {display: false},
           tooltip: {callbacks: {label: ctx => ctx.dataset.label + ": " + (unit === "USD" ? money(ctx.parsed.y) :
             ctx.parsed.y.toFixed(2) + (unit === "%" ? "%" : ""))}}},
         scales: {x: {ticks: {maxTicksLimit: 7, maxRotation: 0}, grid: {display: false}},
           y: {type: scale, title: {display: true, text: unit}, ...(unit === "%" ? {min: 0, max: 100} : {})}}}
+    });
+    charts.push(chart);
+    selectors[slot].replaceChildren(...names.map((name, i) => {
+      const label = document.createElement("label"), box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = !hidden.has(name);
+      label.style.setProperty("--series-color", color(i));
+      box.onchange = () => {
+        if (box.checked) hidden.delete(name); else hidden.add(name);
+        chart.setDatasetVisibility(i, box.checked);
+        chart.update("none");
+      };
+      label.append(box, name);
+      return label;
     }));
   }
   function rowChart(slot, rows, names, scale) {
@@ -19371,17 +19397,16 @@ async function renderStudyRampOverview() {
   function monthChart() { rowChart(0, monthly, ["중앙값","상위 10%","상위 1%"], axis.value); }
   function weekChart() {
     const rows = weekly[metric.value], share = mode.value === "share";
-    const major = ["anthropic","openai","google","xai"];
+    const makerOrder = [...new Set(["anthropic","openai","google","xai", ...makers])].filter(m => makers.includes(m));
+    const makerLabels = {anthropic:"Anthropic", openai:"OpenAI", google:"Google", xai:"xAI", deepseek:"DeepSeek",
+      minimax:"MiniMax", nvidia:"NVIDIA", "thinking-machines-lab":"Thinking Machines Lab"};
     const peak = Math.max(...rows.map(row => Math.max(...row.slice(1))));
     const totals = rows.map(row => row.slice(1).reduce((a,b) => a+b, 0));
-    const series = major.map(m => rows.map((row,i) => {
-      const col = makers.indexOf(m);
-      const value = col < 0 ? 0 : row[col+1];
-      return share && !totals[i] ? null : 100 * value / (share ? totals[i] : peak);
-    }));
-    series.push(totals.map((total,i) => share && !total ? null : Math.max(0,
-      (share ? 100 : 100 * total / peak) - series.reduce((sum,s) => sum+s[i], 0))));
-    const labels = ["Anthropic","OpenAI","Google","xAI","기타"];
+    const series = makerOrder.map(m => {
+      const col = makers.indexOf(m) + 1;
+      return rows.map((row,i) => share && !totals[i] ? null : 100 * row[col] / (share ? totals[i] : peak));
+    });
+    const labels = makerOrder.map(m => makerLabels[m] ?? (m[0].toUpperCase()+m.slice(1)));
     if (!share) {
       labels.push("전체");
       series.push(totals.map(total => 100 * total / peak));
