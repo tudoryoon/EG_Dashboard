@@ -12187,6 +12187,16 @@ h1 {
   margin-bottom: 14px;
 }
 .asset-returns-head h2 { margin: 0; font-size: 22px; }
+.ramp-study { min-width: 0; padding: 12px 0; }
+.ramp-study > section { border-top: 1px solid #d7ddda; padding: 18px 0; }
+.ramp-study header, .ramp-study dl { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 22px; }
+.ramp-study header { justify-content: space-between; margin-bottom: 12px; }
+.ramp-study h3, .ramp-study dd { margin: 0; }
+.ramp-study p, .ramp-study dt { color: #566563; font-size: 13px; margin: 4px 0; }
+.ramp-study dd { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ramp-study label { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; margin: 3px; }
+.ramp-study select { font: inherit; padding: 5px 8px; color: inherit; border: 1px solid #cdd7d9; border-radius: 5px; background: white; }
+.ramp-study .ramp-plot { position: relative; height: 280px; min-width: 0; }
 .asset-returns-head p { margin: 4px 0 0; font-size: 13px; color: #5e6866; }
 .asset-returns-head label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .asset-returns-head select { padding: 6px 10px; font: inherit; background: white; color: inherit; border: 1px solid #cdd7d9; border-radius: 6px; }

@@ -173,6 +173,7 @@ const flowsSubtabMeta = {
 const researchSubtabMeta = {
   DataCenter: { label: "Data Center" },
   MuseAI: { label: "Muse AI 스터디" },
+  Ramp: { label: "RAMP" },
   BriefingPrint: { label: "브리핑 PDF" },
   MemoryCapa: { label: "Memory CAPA" },
   Comparisons: { label: "NVDA vs Memory" },
@@ -657,6 +658,7 @@ const DASHBOARD_ROUTE_META = {
     views: {
       DataCenter: "data-center",
       MuseAI: "muse-ai",
+      Ramp: "ramp",
       BriefingPrint: "briefing-pdf",
       MemoryCapa: "memory-capa",
       Comparisons: "nvda-vs-memory",
@@ -19297,6 +19299,108 @@ async function renderMarketScorecard() {
   }
 }
 
+let rampDataRequest;
+async function renderStudyRampOverview() {
+  destroyCharts();
+  usOverviewRoot.classList.remove("hidden");
+  companyGrid.classList.add("hidden");
+  companyGrid.innerHTML = "";
+  usOverviewRoot.innerHTML = '<section class="ramp-study" aria-label="Ramp AI Index">RAMP 데이터 로딩 중…</section>';
+  const root = usOverviewRoot.firstElementChild;
+  if (!window.studyRampData) {
+    try {
+      rampDataRequest ??= new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "./data/study-ramp.js";
+        script.onload = () => window.studyRampData ? resolve() : reject();
+        script.onerror = reject;
+        document.head.append(script);
+      });
+      await rampDataRequest;
+    } catch {
+      rampDataRequest = null;
+      root.textContent = "RAMP 데이터를 불러오지 못했습니다.";
+      return;
+    }
+  }
+  if (!root.isConnected) return;
+  const { monthly, weekly, prices, makers } = window.studyRampData;
+  const money = n => n.toLocaleString("en-US", { style: "currency", currency: "USD" });
+  const latest = monthly.at(-1);
+  root.innerHTML = `
+    <header class="asset-returns-head"><h2>Ramp AI Index</h2>
+      <a href="https://ramp.com/data/ai-index" target="_blank" rel="noreferrer">Ramp Economics Lab ↗</a></header>
+    <section><header><div><h3>직원 1인당 월 AI 지출</h3><p>AI 유료 이용 기업 기준 · 상위 그룹은 그룹 내 중앙값</p></div>
+      <label>금액 축 <select data-axis><option value="logarithmic">로그</option><option value="linear">선형</option></select></label></header>
+      <dl>${["중앙값", "상위 10%", "상위 1%"].map((s,i) => `<div><dt>${s}</dt><dd>${money(latest[i+1])}</dd></div>`).join("")}</dl>
+      <p>${latest[0]} · USD / 직원 / 월</p><div class="ramp-plot"><canvas aria-label="월별 직원당 AI 지출" role="img"></canvas></div></section>
+    <section><header><div><h3>토큰 사용량 · 지출</h3><p>Ramp 연결 업체의 모델 식별 가능 API 사용 · 주 종료일 기준</p></div>
+      <div><label>지표 <select data-metric><option value="token_volume">사용량</option><option value="token_spend">지출</option></select></label>
+      <label>보기 <select data-mode><option value="index">상대지수</option><option value="share">점유율</option></select></label></div></header>
+      <p data-week></p><div class="ramp-plot"><canvas aria-label="주간 토큰 사용량 또는 지출" role="img"></canvas></div></section>
+    <section><header><div><h3>토큰 가격</h3><p>일별 실측 단가 · USD / 100만 토큰</p></div>
+      <label>가격 <select data-price><option value="all_tokens">혼합 (Blended)</option><option value="uncached_input">비캐시 입력</option><option value="output">출력</option></select></label></header>
+      <p data-day></p><div class="ramp-plot"><canvas aria-label="일별 100만 토큰당 가격" role="img"></canvas></div></section>`;
+  const palette = ["#087b76","#4466aa","#b8511f","#875691","#75834a","#717780"];
+  const canvases = root.querySelectorAll("canvas");
+  function draw(slot, dates, names, series, unit, scale = "linear") {
+    const old = Chart.getChart(canvases[slot]);
+    if (old) {
+      const i = charts.indexOf(old);
+      if (i >= 0) charts.splice(i, 1);
+      old.destroy();
+    }
+    charts.push(new Chart(canvases[slot], {
+      type: "line",
+      data: {labels: dates, datasets: names.map((label,i) => ({label, data: series[i],
+        borderColor: palette[i], backgroundColor: palette[i], borderWidth: 2, pointRadius: 0}))},
+      options: {responsive: true, maintainAspectRatio: false, animation: false,
+        interaction: {mode: "index", intersect: false},
+        plugins: {legend: {position: "bottom", labels: {boxWidth: 12}},
+          tooltip: {callbacks: {label: ctx => ctx.dataset.label + ": " + (unit === "USD" ? money(ctx.parsed.y) :
+            ctx.parsed.y.toFixed(2) + (unit === "%" ? "%" : ""))}}},
+        scales: {x: {ticks: {maxTicksLimit: 7, maxRotation: 0}, grid: {display: false}},
+          y: {type: scale, title: {display: true, text: unit}, ...(unit === "%" ? {min: 0, max: 100} : {})}}}
+    }));
+  }
+  function rowChart(slot, rows, names, scale) {
+    draw(slot, rows.map(row => row[0]), names, names.map((_,i) => rows.map(row => row[i+1])), "USD", scale);
+  }
+  const axis = root.querySelector("[data-axis]"), metric = root.querySelector("[data-metric]");
+  const mode = root.querySelector("[data-mode]"), price = root.querySelector("[data-price]");
+  function monthChart() { rowChart(0, monthly, ["중앙값","상위 10%","상위 1%"], axis.value); }
+  function weekChart() {
+    const rows = weekly[metric.value], share = mode.value === "share";
+    const major = ["anthropic","openai","google","xai"];
+    const peak = Math.max(...rows.map(row => Math.max(...row.slice(1))));
+    const totals = rows.map(row => row.slice(1).reduce((a,b) => a+b, 0));
+    const series = major.map(m => rows.map((row,i) => {
+      const col = makers.indexOf(m);
+      const value = col < 0 ? 0 : row[col+1];
+      return share && !totals[i] ? null : 100 * value / (share ? totals[i] : peak);
+    }));
+    series.push(totals.map((total,i) => share && !total ? null : Math.max(0,
+      (share ? 100 : 100 * total / peak) - series.reduce((sum,s) => sum+s[i], 0))));
+    const labels = ["Anthropic","OpenAI","Google","xAI","기타"];
+    if (!share) {
+      labels.push("전체");
+      series.push(totals.map(total => 100 * total / peak));
+    }
+    root.querySelector("[data-week]").textContent = rows.at(-1)[0] + " · " +
+      (share ? "해당 주 전체 대비 업체별 비중" : "전체 기간 단일 업체의 주간 최고치 = 100 · 절대 토큰 수나 달러가 아님");
+    draw(1, rows.map(row => row[0]), labels, series, share ? "%" : "Index");
+  }
+  function priceChart() {
+    const rows = prices[price.value], last = rows.at(-1);
+    root.querySelector("[data-day]").textContent = last[0] + (last[1] == null ? "" : " · 종합 " + money(last[1]));
+    rowChart(2, rows, ["종합","OpenAI","Anthropic"]);
+  }
+  axis.onchange = monthChart;
+  metric.onchange = mode.onchange = weekChart;
+  price.onchange = priceChart;
+  monthChart(); weekChart(); priceChart();
+}
+
 function renderStudyMuseAIOverview() {
   destroyCharts();
   usOverviewRoot.classList.remove("hidden");
@@ -23668,7 +23772,7 @@ function renderSummary(list) {
   if (state.tab === "Research") {
     if (state.researchView === "DataCenter") {
       summaryText.textContent = "AI data-center deals, power capacity, partners, locations, and construction status";
-    } else if (state.researchView === "MuseAI") {
+    } else if (["MuseAI", "Ramp"].includes(state.researchView)) {
       summaryText.textContent = "";
     } else if (state.researchView === "MemoryCapa") {
       summaryText.textContent = "DRAM, NAND, and HDD capacity roadmap with source-linked expansion milestones";
@@ -24600,6 +24704,10 @@ function render() {
     }
     if (state.researchView === "MuseAI") {
       renderStudyMuseAIOverview();
+      return;
+    }
+    if (state.researchView === "Ramp") {
+      renderStudyRampOverview();
       return;
     }
     if (state.researchView === "DataCenter") {
