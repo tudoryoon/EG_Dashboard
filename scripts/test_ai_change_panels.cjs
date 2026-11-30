@@ -40,6 +40,16 @@ async function pair(panel) {
         const first = await pair(panel);
         assert.deepEqual(first.types,["line","bar"]);
         assert(first.colored && first.offset < 1, JSON.stringify(first));
+        const fits = await panel.evaluate(el => {
+          const [line, bar] = Array.from(el.querySelectorAll("canvas"), c => Chart.getChart(c));
+          const data = line.data.datasets[0].data;
+          return bar.height >= 200 && [line,bar].every(chart => {
+            const x = chart.scales.x, box = chart.chartArea;
+            const margins = [x.getPixelForValue(data[0].x)-box.left,box.right-x.getPixelForValue(data.at(-1).x)];
+            return margins.every(px=>px >= 0 && px < box.width*0.025);
+          });
+        });
+        assert(fits, "Overview plots should fill the date axis and have tall change bars");
         assert.equal(await panel.locator("select").inputValue(),"mom");
         await panel.locator("select").selectOption("yoy");
         assert((await pair(panel)).colored);
@@ -64,10 +74,21 @@ async function pair(panel) {
         }
       }
       const weekly = p.locator(".ramp-study > section").nth(1);
+      const boxes = weekly.getByRole("checkbox"), total = weekly.getByRole("checkbox",{name:"전체",exact:true});
+      assert.equal(await boxes.first().evaluate(e=>e.labels[0].textContent),"전체");
+      assert(await total.isChecked());
+      assert.equal(await weekly.locator("input:checked").count(),1);
+      assert.equal((await pair(weekly)).visible,1);
+      await weekly.locator("[data-metric]").selectOption("token_spend");
+      assert.equal((await pair(weekly)).visible,1);
+      await weekly.getByRole("checkbox",{name:"Anthropic",exact:true}).check();
       await weekly.locator("[data-mode]").selectOption("share");
       await weekly.getByRole("checkbox",{name:"OpenAI",exact:true}).uncheck();
       assert.equal((await pair(weekly)).visible, await weekly.locator("input:checked").count());
       assert.match(await weekly.locator(".ramp-growth dl").innerText(), /%p/);
+      await weekly.locator("[data-mode]").selectOption("index");
+      assert(await total.isChecked());
+      assert.equal((await pair(weekly)).visible,2);
       await p.goBack();
       await p.waitForFunction(()=>document.querySelectorAll(".ai-trends canvas").length===12);
       assert.equal(await p.evaluate(()=>Object.keys(Chart.instances).length),12);

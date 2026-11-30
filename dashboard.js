@@ -19378,8 +19378,13 @@ function renderAiTrendPlot(host, {title, route, context, dates, series, format, 
   const monthly = dates[0].length === 7;
   const datesMs = dates.map(d => Date.parse(monthly ? d+"-01" : d));
   const dateLabel = x => new Date(x).toISOString().slice(0, monthly ? 7 : 10);
-  const xScale = () => ({type:"linear", min:datesMs[0], max:datesMs.at(-1), offset:true,
-    grid:{display:false},ticks:{maxTicksLimit:3,maxRotation:0,callback:x=>dateLabel(x)}});
+  // Pad by half a sample, not half the distance between the three visible ticks.
+  const step = datesMs.slice(1).reduce((min,x,i)=>Math.min(min,x-datesMs[i]),Infinity);
+  const halfStep = Number.isFinite(step) ? step/2 : 43200000;
+  const tickDates = [...new Set([datesMs[0], datesMs[Math.floor(datesMs.length/2)], datesMs.at(-1)])];
+  const xScale = () => ({type:"linear", min:datesMs[0]-halfStep, max:datesMs.at(-1)+halfStep, offset:false,
+    afterBuildTicks:axis=>{ axis.ticks=tickDates.map(value=>({value})); },
+    grid:{display:false},ticks:{align:"inner",maxRotation:0,callback:x=>dateLabel(x)}});
   const alignY = axis => { axis.width = 62; };
   const plotLayout = {autoPadding:false, padding:{top:4,right:5,bottom:2}};
   charts.push(new Chart(canvas, {type:"line", data:{datasets:series.map(({label,values},i) => ({
@@ -19407,7 +19412,8 @@ function renderAiTrendPlot(host, {title, route, context, dates, series, format, 
     const bases = dates.map(d=>lookup.get(rampComparisonDate(d, weekly, yearly)));
     return series.map(({label, values},i) => {
       const deltas = values.map((v,j)=>aiChangeValue(v,values[bases[j]],points));
-      return {label, ...aiChangeBars(deltas,i), data:datesMs.map((x,j)=>({x,y:deltas[j]}))};
+      return {label, ...aiChangeBars(deltas,i), categoryPercentage:0.95, barPercentage:0.95,
+        data:datesMs.map((x,j)=>({x,y:deltas[j]}))};
     });
   };
   const change = new Chart(changeCanvas,{type:"bar",data:{datasets:[]},
@@ -19494,6 +19500,7 @@ async function renderAiMarketOverview() {
   }
 }
 const rampHiddenSeries = [new Set(["상위 10%","상위 1%"]), new Set(), new Set(), new Set()];
+let rampWeeklyIndexHidden;
 
 function rampComparisonDate(date, weekly, yearly) {
   const monthly = date.length === 7;
@@ -19572,8 +19579,9 @@ async function renderStudyRampOverview() {
       if (i >= 0) charts.splice(i, 1);
       old.destroy();
     }
-    const hidden = rampHiddenSeries[slot];
-    const color = i => palette[i % palette.length];
+    const weeklyIndex = slot === 1 && unit === "Index";
+    const hidden = weeklyIndex ? (rampWeeklyIndexHidden ??= new Set(names.filter(n => n !== "전체"))) : rampHiddenSeries[slot];
+    const color = i => palette[(i + (weeklyIndex ? palette.length - 1 : 0)) % palette.length];
     const pairedAxisWidth = {afterFit: axis => { axis.width = 70; }};
     const chart = new Chart(canvases[slot], {
       type: "line",
@@ -19657,8 +19665,8 @@ async function renderStudyRampOverview() {
     });
     const labels = makerOrder.map(m => makerLabels[m] ?? (m[0].toUpperCase()+m.slice(1)));
     if (!share) {
-      labels.push("전체");
-      series.push(totals.map(total => 100 * total / peak));
+        labels.unshift("전체");
+        series.unshift(totals.map(total => 100 * total / peak));
     }
     root.querySelector("[data-week]").textContent = rows.at(-1)[0] + " · " +
       (share ? "해당 주 전체 대비 업체별 비중" : "전체 기간 단일 업체의 주간 최고치 = 100 · 절대 토큰 수나 달러가 아님");
