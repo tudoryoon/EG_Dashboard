@@ -30,20 +30,30 @@ assert.equal(resolve("#/research/market-regime"), "#/research/data-center");
 assert.equal(resolve("#/research/trend-search"), "#/research/data-center");
 assert.equal(resolve("#/tech/cloud"), "#/tech/cloud");
 for (const [key, slug] of [
-  ["LLM", "llm"], ["Cloud", "cloud"], ["BigTech", "capex-fcf"],
-  ["TokenPrice", "token-price-index"], ["OpenRouter", "openrouter"],
+  ["Cloud", "cloud"], ["BigTech", "capex-fcf"],
   ["MemorySpot", "memory-data"], ["GPUCloud", "gpu-rental-price"],
 ]) {
   assert.equal(resolve(`#/tech/${slug}`), `#/tech/${slug}`);
   assert.equal(context.state.tab, "Tech");
   assert.equal(context.state.techView, key);
 }
-for (const slug of ["token-price-index", "openrouter", "memory-data", "gpu-rental-price"]) {
+for (const slug of ["memory-data", "gpu-rental-price"]) {
   assert.equal(resolve(`#/ai-data/${slug}`), `#/tech/${slug}`);
   assert.equal(context.state.tab, "Tech");
 }
-assert.equal(resolve("#/ai-data"), "#/tech/token-price-index");
-assert.equal(resolve("#/tech"), "#/tech/llm");
+for (const [old, key, slug] of [
+  ["#/tech/llm","LLM","llm"], ["#/tech/token-price-index","TokenPrice","token-price-index"],
+  ["#/tech/openrouter","OpenRouter","openrouter"], ["#/research/ramp","Ramp","ramp"],
+  ["#/ai-data/openrouter","OpenRouter","openrouter"], ["#/ai-data","TokenPrice","token-price-index"],
+  ["#/ai-data/token-price-index","TokenPrice","token-price-index"],
+  ["#/tech","Overview","overview"], ["#/tech/ai-data","Overview","overview"],
+]) {
+  const canonical = "#/tech/ai-data/" + slug;
+  assert.equal(resolve(old), canonical);
+  assert.equal(resolve(canonical), canonical);
+  assert.equal(context.state.techView, "AIData");
+  assert.equal(context.state.aiMarketView, key);
+}
 const primary = dashboard.slice(dashboard.indexOf("const primaryTabMeta ="), dashboard.indexOf("const screeningSubtabMeta ="));
 assert.match(primary, /Tech & AI Data/);
 assert.doesNotMatch(primary, /AIData:/);

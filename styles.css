@@ -12188,6 +12188,16 @@ h1 {
 }
 .asset-returns-head h2 { margin: 0; font-size: 22px; }
 .ramp-study { min-width: 0; padding: 12px 0; }
+.ai-market-summary { padding: 12px 0; }
+.ai-market-summary h2 { margin: 0 0 12px; font-size: 22px; }
+.ai-market-summary section { display: grid; grid-template-columns: minmax(130px, 1fr) 4fr; gap: 14px; padding: 14px 0; border-top: 1px solid #d7ddda; }
+.ai-market-summary h3, .ai-market-summary dl, .ai-market-summary dd { margin: 0; }
+.ai-market-summary h3 { font-size: 16px; }
+.ai-market-summary a { color: #146767; }
+.ai-market-summary dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(195px,100%),1fr)); gap: 14px; }
+.ai-market-summary dt, .ai-market-summary small { display: block; font-size: 13px; color: #536361; }
+.ai-market-summary strong { display: block; margin: 4px 0; font-size: 18px; font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) { .ai-market-summary section { grid-template-columns: 1fr; } }
 .ramp-study > section { border-top: 1px solid #d7ddda; padding: 18px 0; }
 .ramp-study header, .ramp-study dl { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 22px; }
 .ramp-study header { justify-content: space-between; margin-bottom: 12px; }

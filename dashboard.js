@@ -129,7 +129,7 @@ const primaryTabMeta = {
   DailyBriefing: { label: "Daily Briefing", className: "is-daily-briefing" },
   Screening: { label: "Screening", className: "is-screening", defaultView: "RS" },
   Market: { label: "Market", className: "is-market", defaultView: "Index" },
-  Tech: { label: "Tech & AI Data", className: "is-tech", defaultView: "LLM" },
+  Tech: { label: "Tech & AI Data", className: "is-tech", defaultView: "AIData" },
   Flows: { label: "Flows", className: "is-flows", defaultView: "EtfStatus" },
   TradeData: { label: "수출입데이터" },
   Research: { label: "Research", className: "is-research", defaultView: "DataCenter" },
@@ -156,11 +156,9 @@ const marketSubtabMeta = {
 };
 
 const techSubtabMeta = {
-  LLM: { label: "LLM" },
+  AIData: { label: "AI Data" },
   Cloud: { label: "Cloud" },
   BigTech: { label: "Capex & FCF" },
-  TokenPrice: { label: "Token Price" },
-  OpenRouter: { label: "OpenRouter" },
   MemorySpot: { label: "Memory Data" },
   GPUCloud: { label: "GPU Rental Price" },
 };
@@ -170,10 +168,17 @@ const flowsSubtabMeta = {
   Cds: { label: "CDS" },
 };
 
+const aiMarketSections = {
+  Overview: { label: "한눈에 보기", render: renderAiMarketOverview },
+  Ramp: { label: "도입·지출 · RAMP", render: renderStudyRampOverview },
+  OpenRouter: { label: "모델 사용량 · OpenRouter", render: renderOpenrouterOverview },
+  TokenPrice: { label: "토큰 가격 · Silicon Data", render: renderTokenPriceOverview },
+  LLM: { label: "랩 매출 · LLM", render: renderLlmOverview },
+};
+
 const researchSubtabMeta = {
   DataCenter: { label: "Data Center" },
   MuseAI: { label: "Muse AI 스터디" },
-  Ramp: { label: "RAMP" },
   BriefingPrint: { label: "브리핑 PDF" },
   MemoryCapa: { label: "Memory CAPA" },
   Comparisons: { label: "NVDA vs Memory" },
@@ -409,7 +414,8 @@ const state = {
   asiaView: "Taiwan",
   marketView: "Index",
   marketIndexView: "Trend",
-  techView: "LLM",
+  techView: "AIData",
+  aiMarketView: "Overview",
   cloudHiddenCompanies: {},
   flowsView: "EtfStatus",
   researchView: "DataCenter",
@@ -631,15 +637,19 @@ const DASHBOARD_ROUTE_META = {
   Tech: {
     slug: "tech",
     viewStateKey: "techView",
-    defaultView: "LLM",
+    defaultView: "AIData",
     views: {
-      LLM: "llm",
+      AIData: "ai-data",
       Cloud: "cloud",
       BigTech: "capex-fcf",
-      TokenPrice: "token-price-index",
-      OpenRouter: "openrouter",
       MemorySpot: "memory-data",
       GPUCloud: "gpu-rental-price",
+    },
+    nestedViews: {
+      AIData: {
+        viewStateKey: "aiMarketView", defaultView: "Overview",
+        views: { Overview: "overview", Ramp: "ramp", OpenRouter: "openrouter", TokenPrice: "token-price-index", LLM: "llm" },
+      },
     },
   },
   Flows: {
@@ -658,7 +668,6 @@ const DASHBOARD_ROUTE_META = {
     views: {
       DataCenter: "data-center",
       MuseAI: "muse-ai",
-      Ramp: "ramp",
       BriefingPrint: "briefing-pdf",
       MemoryCapa: "memory-capa",
       Comparisons: "nvda-vs-memory",
@@ -722,6 +731,8 @@ function applyDashboardRouteFromHash(hash = window.location.hash) {
   if (parts[0] === "tech" && parts[1] === "power-infra") {
     parts[0] = "research";
   }
+  if (parts[0] === "research" && parts[1] === "ramp") parts.splice(0, 2, "tech", "ai-data", "ramp");
+  if (parts[0] === "tech" && ["llm", "openrouter", "token-price-index"].includes(parts[1])) parts.splice(1, 0, "ai-data");
   if (parts[0] === "research" && ["asset-returns", "market-scorecard"].includes(parts[1])) {
     parts[0] = "screening";
   }
@@ -19300,6 +19311,54 @@ async function renderMarketScorecard() {
 }
 
 let rampDataRequest;
+function loadRampData() {
+  if (window.studyRampData) return Promise.resolve(window.studyRampData);
+  return rampDataRequest ??= new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "./data/study-ramp.js?v=adoption-1";
+    script.onload = () => window.studyRampData ? resolve(window.studyRampData) : reject();
+    script.onerror = reject;
+    document.head.append(script);
+  }).catch(error => { rampDataRequest = null; throw error; });
+}
+
+async function renderAiMarketOverview() {
+  usOverviewRoot.classList.remove("hidden");
+  companyGrid.classList.add("hidden");
+  companyGrid.innerHTML = "";
+  usOverviewRoot.innerHTML = '<section class="ai-market-summary"><h2>AI Data</h2><div></div></section>';
+  const body = usOverviewRoot.lastElementChild.lastElementChild;
+  const routes = DASHBOARD_ROUTE_META.Tech.nestedViews.AIData.views;
+  const amount = (v, places, suffix = "") => Number.isFinite(v)
+    ? v.toLocaleString("en-US", {minimumFractionDigits: places, maximumFractionDigits: places}) + suffix : "—";
+  const group = (key, heading, rows) => `<section><h3><a href="#/tech/ai-data/${routes[key]}">${heading} ›</a></h3><dl>
+    ${rows.map(([label, value, date]) => `<div><dt>${escapeHtml(label)}</dt><dd><strong>${escapeHtml(value)}</strong>
+      <small>${escapeHtml(date || "기준일 미확인")}</small></dd></div>`).join("")}</dl></section>`;
+  function paint(ramp, status) {
+    const usage = openrouterRankingsData.weeklyUsage, index = tokenPriceIndexData.latest?.overall;
+    const adoption = ramp?.adoption?.rows?.at(-1), monthly = ramp?.monthly?.at(-1);
+    const price = ramp?.prices?.all_tokens?.at(-1);
+    body.innerHTML = group("Ramp", "기업 도입·지출", [
+      ["Ramp 기업 AI 도입률", amount(adoption?.[1], 1, "%"), adoption?.[0] || status],
+      ["직원당 월 지출 중앙값", amount(monthly?.[1], 2, " USD"), monthly?.[0] || status],
+      ["Ramp 혼합 단가 · 100만 토큰당", amount(price?.[1], 4, " USD"), price?.[0] || status],
+    ]) + group("OpenRouter", "모델 사용량", [
+      ["OpenRouter 공개 트래픽 · 최근 7일", usage?.totalTokens != null ? formatOpenrouterCount(usage.totalTokens) : "—",
+        usage?.asOf && `${usage.windowStart} ~ ${usage.asOf} UTC${usage.stale ? " · 이전 수집값" : ""}`],
+    ]) + group("TokenPrice", "토큰 가격", [
+      ["Silicon Data 전체 지수 · 100만 토큰당", amount(index?.value, 4, " USD"), index?.date],
+    ]) + group("LLM", "랩 매출", (llmDashboardData.snapshots ?? []).map(item =>
+      [`${item.provider} · ${item.metric}`, item.value, item.asOf]));
+  }
+  paint(window.studyRampData, "불러오는 중");
+  if (window.studyRampData) return;
+  try {
+    const data = await loadRampData();
+    if (body.isConnected) paint(data, "");
+  } catch {
+    if (body.isConnected) paint(null, "Ramp 데이터 로드 실패");
+  }
+}
 const rampHiddenSeries = [new Set(["상위 10%","상위 1%"]), new Set(), new Set(), new Set()];
 
 function rampComparisonDate(date, weekly, yearly) {
@@ -19325,16 +19384,8 @@ async function renderStudyRampOverview() {
   const root = usOverviewRoot.firstElementChild;
   if (!window.studyRampData) {
     try {
-      rampDataRequest ??= new Promise((resolve, reject) => {
-        const script = document.createElement("script");
-        script.src = "./data/study-ramp.js?v=adoption-1";
-        script.onload = () => window.studyRampData ? resolve() : reject();
-        script.onerror = reject;
-        document.head.append(script);
-      });
-      await rampDataRequest;
+      await loadRampData();
     } catch {
-      rampDataRequest = null;
       root.textContent = "RAMP 데이터를 불러오지 못했습니다.";
       return;
     }
@@ -23632,6 +23683,7 @@ function renderCountries() {
         state.marketIndexView = "Trend";
       } else if (tabKey === "Tech") {
         state.techView = meta.defaultView;
+        state.aiMarketView = "Overview";
       } else if (tabKey === "Flows") {
         state.flowsView = meta.defaultView;
       } else if (tabKey === "Research") {
@@ -23676,6 +23728,7 @@ function renderSubtabs() {
     activeKey = state.techView;
     setActive = (viewKey) => {
       state.techView = viewKey;
+      if (viewKey === "AIData") state.aiMarketView = "Overview";
     };
   } else if (state.tab === "Flows") {
     entries = Object.entries(flowsSubtabMeta);
@@ -23724,6 +23777,10 @@ function renderNestedSubtabs() {
     setActive = (viewKey) => {
       state.marketIndexView = viewKey;
     };
+  } else if (state.tab === "Tech" && state.techView === "AIData") {
+    entries = Object.entries(aiMarketSections);
+    activeKey = state.aiMarketView;
+    setActive = (key) => { state.aiMarketView = key; };
   }
 
   if (!entries.length) {
@@ -23836,14 +23893,10 @@ function renderSummary(list) {
   if (state.tab === "Tech") {
     if (state.techView === "Cloud") {
       summaryText.textContent = "Cloud revenue, growth, margin, RPO, ARR, and hyperscaler GPU pricing";
-    } else if (state.techView === "LLM") {
-      summaryText.textContent = "OpenAI와 Anthropic의 ARR: 회사 발표·보도와 TickerTrends 추정치";
+    } else if (state.techView === "AIData") {
+      summaryText.textContent = "";
     } else if (state.techView === "BigTech") {
       summaryText.textContent = "Big tech capex & cash flow dashboard";
-    } else if (state.techView === "TokenPrice") {
-      summaryText.textContent = "Silicon Data의 시장 지출 가중 LLM token price index";
-    } else if (state.techView === "OpenRouter") {
-      summaryText.textContent = "OpenRouter AI model rankings, token usage, market share, and leaderboard";
     } else {
       summaryText.textContent = state.techView === "MemorySpot" ? "Memory data dashboard workspace" : "GPU rental price dashboard workspace";
     }
@@ -23866,7 +23919,7 @@ function renderSummary(list) {
   if (state.tab === "Research") {
     if (state.researchView === "DataCenter") {
       summaryText.textContent = "AI data-center deals, power capacity, partners, locations, and construction status";
-    } else if (["MuseAI", "Ramp"].includes(state.researchView)) {
+    } else if (state.researchView === "MuseAI") {
       summaryText.textContent = "";
     } else if (state.researchView === "MemoryCapa") {
       summaryText.textContent = "DRAM, NAND, and HDD capacity roadmap with source-linked expansion milestones";
@@ -24768,17 +24821,15 @@ function render() {
       renderCloudOverview();
       return;
     }
-    if (state.techView === "LLM") {
-      renderLlmOverview();
+    if (state.techView === "AIData") {
+      aiMarketSections[state.aiMarketView].render();
       return;
     }
     if (state.techView === "BigTech") {
       renderCapexOverview();
       return;
     }
-    if (state.techView === "TokenPrice") renderTokenPriceOverview();
-    else if (state.techView === "OpenRouter") renderOpenrouterOverview();
-    else if (state.techView === "GPUCloud") renderGpuCloudOverview();
+    if (state.techView === "GPUCloud") renderGpuCloudOverview();
     else renderMemorySpotOverview();
     return;
   }
@@ -24798,10 +24849,6 @@ function render() {
     }
     if (state.researchView === "MuseAI") {
       renderStudyMuseAIOverview();
-      return;
-    }
-    if (state.researchView === "Ramp") {
-      renderStudyRampOverview();
       return;
     }
     if (state.researchView === "DataCenter") {
