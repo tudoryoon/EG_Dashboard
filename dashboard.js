@@ -19967,8 +19967,13 @@ async function renderCybersecurityOverview() {
     section.querySelectorAll("button").forEach(b => { b.onclick = () => {
       if (b.getAttribute("aria-pressed") === "true") return;
       if (b.dataset.cyberMode) mode = b.dataset.cyberMode;
-      else unit = b.dataset.cyberUnit;
-      for (const peer of b.parentElement.querySelectorAll("button")) peer.setAttribute("aria-pressed", String(peer === b));
+      else {
+        unit = b.dataset.cyberUnit;
+        mode = unit === "month" ? "MoM" : "WoW";
+      }
+      for (const peer of section.querySelectorAll("[data-cyber-unit], [data-cyber-mode]")) {
+        peer.setAttribute("aria-pressed", String(peer.dataset.cyberUnit === unit || peer.dataset.cyberMode === mode));
+      }
       draw();
     }; });
     draw();
