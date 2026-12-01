@@ -153,10 +153,11 @@ SECTOR_GROUPS = [
     {
         "key": "memory",
         "label": "메모리&스토리지",
-        "scoreTickers": ["MU", "SNDK", "WDC", "STX"],
+        "scoreTickers": ["MU", "SNDK", "WDC", "STX", "SKHY"],
         "items": [
             {"ticker": "005930.KS", "label": "삼성전자 KR", "name": "Samsung Electronics", "query": "삼성전자 주가"},
             {"ticker": "000660.KS", "label": "SK하이닉스 KR", "name": "SK hynix", "query": "SK하이닉스 주가"},
+            {"ticker": "SKHY", "label": "SKHY US", "name": "SK hynix ADR", "query": "SK hynix ADR stock"},
             {"ticker": "DRAM", "label": "DRAM US", "name": "Roundhill Memory ETF", "query": "Roundhill Memory ETF stock"},
             {"ticker": "MU", "label": "MU US", "name": "Micron", "query": "Micron stock"},
             {"ticker": "SNDK", "label": "SNDK US", "name": "Sandisk", "query": "Sandisk stock"},
