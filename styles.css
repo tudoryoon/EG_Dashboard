@@ -12304,6 +12304,7 @@ h1 {
   height: clamp(300px, 43vh, 500px);
   margin-top: 16px;
 }
+.cyber-raw-chart { position: relative; height: 190px; min-width: 0; }
 .cyber-weekly .study-deal-table {
   min-width: 600px;
   width: 100%;

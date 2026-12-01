@@ -1,0 +1,56 @@
+import json
+import tempfile
+import unittest
+from datetime import date
+from pathlib import Path
+from unittest.mock import patch
+
+import update_cyber_weekly as c
+
+
+class WeeklyTest(unittest.TestCase):
+    def test_claim_identity_and_incomplete_week(self):
+        def claim(group, day):
+            return {"group_name": group, "post_title": " example ", "discovered": day + " 13:30:20"}
+        data = c.ransomware([claim("A", "2026-11-22"), claim("a", "2026-11-23"),
+                             claim("B", "2026-11-29"), claim("C", "2026-12-01")], date(2026, 12, 1))
+        self.assertEqual([data["weeks"][d] for d in ("2026-11-09", "2026-11-16", "2026-11-23")], [0, 1, 1])
+        self.assertNotIn("2026-11-30", data["weeks"])
+
+    def test_ai_grades_disclosure_and_missing_day(self):
+        row = {"id": "1", "confidence": "STRONG", "date": "2026-11-01", "sources": [
+            {"date": "2026-11"}, {"date": "2026-11-22"}, {"date": "2026-11-20"}]}
+        raw = {"updated": "2026-11-24", "incidents": [row, row, {**row, "id": "2", "confidence": "SUSPECTED"},
+               {**row, "id": "3", "sources": []}, {**row, "id": "4", "disclosed": "2026-11-15"}]}
+        item = c.ai_incidents(raw, date(2026, 12, 1))
+        self.assertEqual(item["weeks"]["2026-11-09"], 1)
+        self.assertEqual(item["weeks"]["2026-11-16"], 1)
+        self.assertNotIn("2026-11-23", item["weeks"])
+        self.assertEqual(item["excludedNoDay"], 1)
+
+    def test_nvd_all_pages_and_duplicates(self):
+        def page(i, id_):
+            return {"startIndex": i, "totalResults": 2, "vulnerabilities": [
+                {"cve": {"id": id_, "published": "2026-11-29T23:59:59.999"}}]}
+        for last in ("B", "A"):
+            with patch.object(c, "fetch", side_effect=[page(0, "A"), page(1, last)]), patch.object(c.time, "sleep"):
+                if last == "B":
+                    self.assertEqual(c.nvd_week(date(2026, 11, 23)), 2)
+                else:
+                    with self.assertRaises(ValueError):
+                        c.nvd_week(date(2026, 11, 23))
+
+    def test_failed_source_preserves_existing_series(self):
+        old = {"weeks": {"2026-11-16": 17}, "sourceThrough": "2026-11-22"}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(c, "PATH", Path(tmp) / "weekly.js"), patch.object(
+            c, "fetch", side_effect=RuntimeError("unavailable")
+        ), patch.object(c, "nvd_week", return_value=3), patch.object(c.time, "sleep"):
+            c.PATH.write_text(c.PREFIX + json.dumps({"ransom": old}) + ";", encoding="utf-8")
+            self.assertTrue(c.collect(["ransom", "nvd"], date(2026, 12, 1), 0))
+            result = json.loads(c.PATH.read_text(encoding="utf-8").removeprefix(c.PREFIX).strip().removesuffix(";"))
+            self.assertEqual(result["ransom"], old)
+            self.assertEqual(result["nvd"]["weeks"]["2026-11-23"], 3)
+
+
+if __name__ == "__main__":
+    unittest.main()

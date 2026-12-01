@@ -19795,7 +19795,94 @@ const cyberIncidentWeeks = [
   ["2026-11-23", "2026-11-27", 368, 356, 12, 9008],
 ];
 
-function renderCybersecurityOverview() {
+let cyberDataRequest;
+function loadCyberWeekly() {
+  if (window.cyberWeeklyData) return Promise.resolve(window.cyberWeeklyData);
+  return cyberDataRequest ??= new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "./data/research-cyber-weekly.js?v=" + new Date().toISOString().slice(0, 13);
+    script.onload = () => window.cyberWeeklyData ? resolve(window.cyberWeeklyData) : reject();
+    script.onerror = reject;
+    document.head.append(script);
+  }).catch(error => { cyberDataRequest = null; throw error; });
+}
+
+const cyberRawMetrics = [
+  {key: "ransom", name: "랜섬웨어 피해 주장", color: "#365fb0", url: "https://data.ransomware.live/posts.json",
+    source: "Ransomware.live", basis: "발견일 기준. 같은 그룹·게시 제목은 최초 1건으로 집계하며, 실제 침해 확인 건수와 다릅니다."},
+  {key: "ai", name: "AI 활용 공격 보고", color: "#af4833", url: "https://hackingincidents.ai/data/",
+    source: "AI Hacking Incidents · Unsupervised Learning", basis: "CONFIRMED·STRONG 등급만 사건 ID별 1건. 공개일, 없으면 날짜가 명확한 가장 이른 출처 보도일 기준입니다. SUSPECTED와 일자 미상은 제외합니다."},
+  {key: "nvd", name: "신규 CVE 공개", color: "#16745c", url: "https://nvd.nist.gov/developers/vulnerabilities",
+    source: "NIST NVD · CVE API 2.0", basis: "NVD 공개일 기준으로 전체 페이지의 CVE ID를 중복 제거합니다. 거부된 레코드는 제외하며, 실제 공격 건수가 아닙니다."},
+];
+
+async function renderCybersecurityOverview() {
+  destroyCharts();
+  usOverviewRoot.classList.remove("hidden");
+  companyGrid.classList.add("hidden");
+  companyGrid.innerHTML = "";
+  const host = document.createElement("section");
+  host.className = "market-overview study-overview cyber-weekly";
+  host.textContent = "자체 집계 불러오는 중…";
+  usOverviewRoot.replaceChildren(host);
+  let data;
+  try { data = await loadCyberWeekly(); }
+  catch {
+    if (!host.isConnected) return;
+    host.innerHTML = '<p>자체 집계 데이터를 불러오지 못했습니다.</p><button type="button" class="chip">다시 시도</button>';
+    host.querySelector("button").onclick = renderCybersecurityOverview;
+    return;
+  }
+  if (!host.isConnected) return;
+  const keys = cyberRawMetrics.map(m => m.key);
+  const allDates = [...new Set(keys.flatMap(k => Object.keys(data[k]?.weeks ?? {})))].sort();
+  const counts = (k, d) => data[k]?.weeks?.[d] ?? null;
+  const display = n => n === null ? "N/A" : n.toLocaleString("ko-KR") + "건";
+  const csv = [["week_start_utc", ...keys], ...allDates.map(d => [d, ...keys.map(k => counts(k, d))])]
+    .map(r => r.join(",")).join("\r\n");
+  const kpis = cyberRawMetrics.map(m => {
+    const last = allDates.findLast(d => counts(m.key, d) !== null);
+    const val = counts(m.key, last), prev = counts(m.key, allDates[allDates.indexOf(last) - 1]);
+    const wow = prev > 0 ? ((val / prev - 1) * 100) : null;
+    return `<div class="study-kpi-card"><span>${m.name}</span><strong>${display(val)}</strong>
+      <small>${last || "미확보"} 주 · WoW ${wow === null ? "N/A" : (wow >= 0 ? "+" : "") + wow.toFixed(1) + "%"}</small></div>`;
+  }).join("");
+  host.innerHTML = `<section class="us-panel study-panel"><div class="us-section-head"><div><h2>주간 사이버보안 · 자체 집계</h2>
+    <p>UTC 월요일~일요일 완료 주차 · 원천별 마지막 확보 주 기준. 피해 주장, AI 공격 보고, 취약점은 합산하지 않습니다.</p></div>
+    <button type="button" class="chip" data-cyber-archive>Bad Onion 참고 집계</button></div>
+    <div class="study-kpi-grid">${kpis}</div></section>
+    <section class="us-panel study-panel"><div class="us-section-head"><h2>주간 추이</h2>
+    <label>기간 <select data-cyber-range><option value="13">13주</option><option value="52">52주</option><option value="all">전체</option></select></label></div>
+    ${cyberRawMetrics.map(m => `<h3>${m.name}</h3><div class="cyber-raw-chart"><canvas aria-label="${m.name} 주간 추이" role="img"></canvas></div>`).join("")}
+    </section><section class="us-panel study-panel"><div class="us-section-head"><h2>주차별 원천 집계</h2>
+    <a download="cyber-weekly-raw-counts.csv" href="data:text/csv;charset=utf-8,%EF%BB%BF${encodeURIComponent(csv)}">전체 CSV ↓</a></div>
+    <p>0은 해당 원장에 집계된 기록이 없는 주, N/A는 미수집 또는 원장 갱신이 주말까지 도달하지 않은 주입니다.</p>
+    <div class="study-deal-table-wrap"><table class="study-deal-table"><thead><tr><th>주 시작일</th>${cyberRawMetrics.map(m => "<th>" + m.name + "</th>").join("")}</tr></thead><tbody></tbody></table></div>
+    <h3>원천 및 산식</h3>${cyberRawMetrics.map(m => `<p><a href="${m.url}" target="_blank" rel="noopener noreferrer">${m.source}</a> · ${m.basis}
+      <small>자료 기준 ${data[m.key]?.sourceThrough ?? "미확보"} · 수집 ${data[m.key]?.checked ?? "—"}</small></p>`).join("")}
+    ${data.ransom?.sourceUrl === "https://ransom.privtools.eu/assets/victims.json" ? '<p>랜섬웨어 초기 원장: <a href="https://ransom.privtools.eu/assets/victims.json">RansomPosts 공개 재배포본</a> (Ransomware.live 기반).</p>' : ""}
+    <p>AI 공개일 미상 등 주간 배정 제외: ${data.ai?.excludedNoDay ?? "—"}건. NVD 자료를 사용하며 NVD의 인증·보증을 의미하지 않습니다.</p></section>`;
+  host.querySelector("[data-cyber-archive]").onclick = renderCyberArchive;
+  function draw() {
+    destroyCharts();
+    const range = host.querySelector("select").value;
+    const dates = range === "all" ? allDates : allDates.slice(-Number(range));
+    host.querySelector("tbody").innerHTML = dates.slice().reverse().map(d =>
+      `<tr><td>${d}</td>${keys.map(k => "<td>" + display(counts(k, d)) + "</td>").join("")}</tr>`).join("");
+    if (typeof Chart !== "function") return;
+    host.querySelectorAll("canvas").forEach((canvas, i) => {
+      const m = cyberRawMetrics[i];
+      charts.push(new Chart(canvas, {type: "bar", data: {labels: dates, datasets: [{
+        label: m.name, data: dates.map(d => counts(m.key, d)), backgroundColor: m.color}]},
+        options: {responsive: true, maintainAspectRatio: false, plugins: {legend: {display: false}},
+          scales: {x: {grid: {display: false}, ticks: {maxTicksLimit: 12}}, y: {beginAtZero: true, ticks: {precision: 0}}}}}));
+    });
+  }
+  host.querySelector("select").onchange = draw;
+  draw();
+}
+
+function renderCyberArchive() {
   destroyCharts();
   usOverviewRoot.classList.remove("hidden");
   companyGrid.classList.add("hidden");
@@ -19819,7 +19906,7 @@ function renderCybersecurityOverview() {
     <td>${status(row)}</td><td>${row[5] ? `<a href="${url(row[5])}" target="_blank" rel="noopener noreferrer">${row[6] ? "역산 근거" : "원문"} ↗</a>` : "—"}</td></tr>`).join("");
   usOverviewRoot.innerHTML = `<section class="market-overview study-overview cyber-weekly">
     <section class="us-panel study-panel">
-      <div class="us-section-head"><div><h2>주간 보안사고</h2><p>Bad Onion 집계 · 최근 기준일 ${latest[1]} · ${weeks.filter(r => r[1]).length}/${weeks.length}주 확보</p></div></div>
+      <div class="us-section-head"><div><h2>Bad Onion · 참고 집계</h2><p>최근 기준일 ${latest[1]} · ${weeks.filter(r => r[1]).length}/${weeks.length}주 확보</p></div><button type="button" class="chip" data-cyber-return>자체 집계로</button></div>
       <div class="study-kpi-grid">${kpis}</div>
       <div class="cyber-week-chart"><canvas aria-label="주간 랜섬웨어(왼쪽 축) 및 AI 사건(오른쪽 축). 상세 수치는 아래 표 참조." role="img"></canvas></div>
       <p>실색은 게시 수치, 빗금은 다음 게시물의 WoW 역산값입니다. N/A는 미확보로, 0건과 다릅니다.</p>
@@ -19830,6 +19917,7 @@ function renderCybersecurityOverview() {
       <a download="weekly-security-incidents.csv" href="data:text/csv;charset=utf-8,%EF%BB%BF${encodeURIComponent(csv)}">집계 CSV ↓</a></div>
       <div class="study-deal-table-wrap"><table class="study-deal-table"><thead><tr><th>주차 (월)</th><th>기준일</th><th>전체</th><th>랜섬웨어</th><th>AI 사건</th><th>자료 구분</th><th>출처</th></tr></thead><tbody>${rows}</tbody></table></div>
     </section></section>`;
+  usOverviewRoot.querySelector("[data-cyber-return]").onclick = renderCybersecurityOverview;
   if (typeof Chart !== "function") return;
   const colors = ["#365fb0", "#b64c37"];
   const datasets = colors.map((color, i) => {
