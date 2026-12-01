@@ -37,6 +37,13 @@ function workForScheduledTime(timestamp) {
   const seoulTime = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
   }).format(new Date(timestamp));
+  if (seoulTime === "11:08") {
+    return {
+      workflow: "update-openrouter-rankings.yml",
+      label: "ai-data-daily-follow-up",
+      inputs: { dispatch_source: "cloudflare" },
+    };
+  }
   if (seoulTime === "12:28") {
     return {
       workflow: "update-dram-spot.yml",

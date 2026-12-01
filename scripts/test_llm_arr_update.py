@@ -199,10 +199,12 @@ class IndependentBatchTests(unittest.TestCase):
                 {'name': 'B', 'status': 'updated', 'changed': ['data/b.js']},
                 {'name': 'C', 'status': 'unchanged', 'changed': []},
                 {'name': 'D', 'status': 'updated', 'changed': ['data/d.js']},
+                {'name': 'E', 'status': 'unchanged', 'changed': []},
             ]
             with patch.object(batch, 'run_task', side_effect=results) as run, patch.dict(batch.os.environ, {'GITHUB_OUTPUT': str(output), 'GITHUB_STEP_SUMMARY': ''}):
                 batch.main()
-            self.assertEqual(run.call_count, 4)
+            self.assertIn('update_ramp_ai.py', [task[1] for task in batch.TASKS])
+            self.assertEqual(run.call_count, len(batch.TASKS))
             self.assertEqual(output.read_text(), 'changed_files=data/b.js data/d.js\nfailed_count=1\n')
 
     def test_failure_restores_output_and_later_task_still_updates(self):

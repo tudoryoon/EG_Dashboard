@@ -39,6 +39,17 @@ test("DRAM follows fixed 12:28 KST including weekends and both US DST seasons", 
   }
 });
 
+test("AI refresh runs only at 11:08 KST, including weekends in both DST seasons", () => {
+  for (const day of ["2026-08-29", "2026-12-01", "2026-12-06"]) {
+    assert.deepEqual(workForScheduledTime(Date.parse(day + "T02:08:00Z")), {
+      workflow: "update-openrouter-rankings.yml", label: "ai-data-daily-follow-up",
+      inputs: {dispatch_source: "cloudflare"},
+    });
+    for (const minute of ["07", "09"])
+      assert.equal(workForScheduledTime(Date.parse(day + "T02:" + minute + ":00Z")), null);
+  }
+});
+
 test("DRAM dispatch sends only inputs supported by its dedicated workflow", async (t) => {
   let request;
   t.mock.method(globalThis, "fetch", async (url, options) => {

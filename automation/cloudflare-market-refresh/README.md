@@ -1,7 +1,7 @@
 # EG Dashboard Market Refresh Dispatcher
 
 This Cloudflare Worker dispatches the market-critical GitHub workflows after
-the New York close, plus the DRAM Spot workflow at 12:28 KST daily. It is a scheduler only: generation,
+the New York close, plus the AI Data workflow at 11:08 KST and DRAM Spot at 12:28 KST daily. It is a scheduler only: generation,
 validation, commits, and pushes remain in GitHub Actions.
 
 ## Worker configuration

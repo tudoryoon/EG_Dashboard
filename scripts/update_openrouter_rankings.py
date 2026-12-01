@@ -348,12 +348,47 @@ def build_weekly_usage(rows: list[dict[str, Any]], author_raw: dict[str, Any],
     }
 
 
-def build_daily_usage_payload(existing_daily: dict[str, Any] | None = None) -> dict[str, Any]:
+def public_day_snapshot(rows, existing, observed):
+    totals = {"open": 0, "closed": 0, "unknown": 0}
+    seen = set()
+    for row in rows:
+        variant, n = row["variantId"], row["tokens"]
+        if not variant and not n:
+            continue
+        if not variant or variant in seen or n < 0:
+            raise ValueError("Invalid Day leaderboard variant or token count")
+        seen.add(variant)
+        totals[row["openness"]] += n
+    if not sum(totals.values()):
+        raise ValueError("Empty public Day leaderboard")
+    prev = existing if existing and existing.get("sourceMode") == "publicDaySnapshot" else {}
+    dates = sorted(set(prev.get("dates", [])) | {observed})
+    series = []
+    for key, total in totals.items():
+        old = next((s["values"] for s in prev.get("series", []) if s["key"] == key), [])
+        values = dict(zip(prev.get("dates", []), old))
+        values[observed] = total
+        series.append({"key": key, "label": openness_label(key), "values": [values.get(d) for d in dates]})
+    return {"available": True, "sourceMode": "publicDaySnapshot", "dates": dates, "asOf": observed,
+            "title": "Daily Usage: Open vs Closed", "subtitle": "공개 Day 랭킹 · 수집일(UTC) 기준 스냅샷",
+            "coverage": f"Source: OpenRouter (openrouter.ai/rankings), as of {observed}. "
+                        "공개 Day 랭킹 전체 변형의 입력+출력 토큰. UTC 하루 확정치나 공식 Top 50 데이터셋과 다릅니다.",
+            "unit": "tokens", "series": series}
+
+
+def build_daily_usage_payload(existing_daily: dict[str, Any] | None = None, public_rows=()) -> dict[str, Any]:
     fallback = existing_daily if isinstance(existing_daily, dict) else None
     try:
         raw = fetch_json(DAILY_USAGE_ENDPOINT, require_api_key=True)
+        if not raw.get("data"):
+            raise ValueError("Empty official daily dataset")
     except Exception as error:
         print(f"Unable to fetch OpenRouter daily usage dataset: {error}")
+        if public_rows and (not fallback or not fallback.get("dates") or fallback.get("sourceMode") == "publicDaySnapshot"):
+            try:
+                return public_day_snapshot(public_rows, fallback, datetime.now(timezone.utc).date().isoformat())
+            except ValueError as problem:
+                print(f"::warning::Public Day snapshot unavailable: {problem}")
         if fallback and fallback.get("dates"):
             fallback["stale"] = True
             fallback["status"] = "Using the latest stored daily dataset."
@@ -412,6 +447,7 @@ def build_payload() -> dict[str, Any]:
 
     leaderboards = {}
     weekly_rows = []
+    daily_rows = []
     for view in LEADERBOARD_VIEWS:
         data = fetch_json(f"{RANKINGS_API_BASE}/models", {"view": view}).get("data", [])
         rows = [normalize_leaderboard_row(row, index + 1, model_names) for index, row in enumerate(data)]
@@ -420,6 +456,8 @@ def build_payload() -> dict[str, Any]:
             row["rank"] = index
         if view == "week":
             weekly_rows = rows
+        elif view == "day":
+            daily_rows = rows
         leaderboards[view] = rows[:100]
 
     try:
@@ -456,7 +494,7 @@ def build_payload() -> dict[str, Any]:
         ],
         "charts": charts,
         "weeklyUsage": weekly_usage,
-        "dailyUsage": build_daily_usage_payload(existing_payload.get("dailyUsage")),
+        "dailyUsage": build_daily_usage_payload(existing_payload.get("dailyUsage"), daily_rows),
         "leaderboards": leaderboards,
     }
 

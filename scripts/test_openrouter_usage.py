@@ -116,6 +116,12 @@ class WeeklyUsageTests(unittest.TestCase):
             data = usage.build_payload()
         self.assertEqual(len(data["leaderboards"]["week"]), 100)
         self.assertEqual(data["weeklyUsage"]["companies"][0]["tokens"], 10500)
+        snapshot = data["dailyUsage"]
+        self.assertEqual(snapshot["sourceMode"], "publicDaySnapshot")
+        self.assertEqual(sum(s["values"][0] for s in snapshot["series"]), 10500)
+        repeated = usage.public_day_snapshot([usage.normalize_leaderboard_row(raw[0], 1, {})], snapshot, snapshot["asOf"])
+        self.assertEqual(repeated["dates"], snapshot["dates"])
+        self.assertEqual(sum(s["values"][0] for s in repeated["series"]), 100)
 
     def test_weekly_endpoint_failure_preserves_last_good_usage(self):
         previous = {"asOf": "2026-10-26", "companies": [{"key": "openai", "tokens": 123}]}

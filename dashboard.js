@@ -19328,7 +19328,7 @@ function loadRampData() {
   if (window.studyRampData) return Promise.resolve(window.studyRampData);
   return rampDataRequest ??= new Promise((resolve, reject) => {
     const script = document.createElement("script");
-    script.src = "./data/study-ramp.js?v=adoption-1";
+    script.src = "./data/study-ramp.js?v=" + new Date().toISOString().slice(0, 13);
     script.onload = () => window.studyRampData ? resolve(window.studyRampData) : reject();
     script.onerror = reject;
     document.head.append(script);
