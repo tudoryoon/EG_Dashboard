@@ -19810,9 +19810,9 @@ function loadCyberWeekly() {
 const cyberRawMetrics = [
   {key: "ransom", name: "랜섬웨어 피해 주장", color: "#365fb0", url: "https://data.ransomware.live/posts.json",
     source: "Ransomware.live", basis: "발견일 기준. 같은 그룹·게시 제목은 최초 1건으로 집계하며, 실제 침해 확인 건수와 다릅니다."},
-  {key: "ai", name: "AI 활용 공격 보고", color: "#af4833", url: "https://hackingincidents.ai/data/",
+  {key: "ai", name: "AI 활용 공격 보고", color: "#7854a6", url: "https://hackingincidents.ai/data/",
     source: "AI Hacking Incidents · Unsupervised Learning", basis: "CONFIRMED·STRONG 등급만 사건 ID별 1건. 공개일, 없으면 날짜가 명확한 가장 이른 출처 보도일 기준입니다. SUSPECTED와 일자 미상은 제외합니다."},
-  {key: "nvd", name: "신규 CVE 공개", color: "#16745c", url: "https://nvd.nist.gov/developers/vulnerabilities",
+  {key: "nvd", name: "신규 CVE 공개", color: "#596675", url: "https://nvd.nist.gov/developers/vulnerabilities",
     source: "NIST NVD · CVE API 2.0", basis: "NVD 공개일 기준으로 전체 페이지의 CVE ID를 중복 제거합니다. 거부된 레코드는 제외하며, 실제 공격 건수가 아닙니다."},
 ];
 
@@ -19880,13 +19880,13 @@ async function renderCybersecurityOverview() {
       <div class="cyber-controls"><div role="group" aria-label="${m.name} 집계 단위">
         <button type="button" class="chip" data-cyber-unit="week" aria-pressed="true">주간</button>
         <button type="button" class="chip" data-cyber-unit="month" aria-pressed="false">월간</button></div>
-      <label>기간 <select data-cyber-range><option value="short">13주</option><option value="year">52주</option><option value="all">전체</option></select></label></div></div>
+      <label>기간 <select data-cyber-range><option value="short">13주</option><option value="year" selected>52주</option><option value="all">전체</option></select></label></div></div>
       <div class="cyber-raw-chart"><canvas aria-label="${m.name} 건수" role="img"></canvas></div>
       <div class="cyber-controls"><h4 data-change-label></h4><div role="group" aria-label="${m.name} 변화율 기준">${["WoW","MoM","YoY"].map(mode => `<button type="button" class="chip" data-cyber-mode="${mode}" aria-pressed="${mode === "WoW"}">${mode}</button>`).join("")}</div></div>
       <div class="cyber-change-chart"><canvas aria-label="${m.name} 변화율" role="img"></canvas></div>
       ${m.key === "ai" ? '<small>원장 집계 전 보도 사례: <a href="https://incidentdatabase.ai/cite/200/">2019년 경영진 음성 사칭</a> · <a href="https://incidentdatabase.ai/cite/147/">2021년 은행 송금 사기 보도</a> · <a href="https://incidentdatabase.ai/cite/422/">2022년 FTX 사칭</a>. 별도 출처의 개별 사례로, 주간 합계와 변화율에는 포함하지 않습니다.</small>' : ""}</section>`).join("")}
     </section><section class="us-panel study-panel"><div class="us-section-head"><h2>주차별 원천 집계</h2>
-    <div class="cyber-controls"><label>표 기간 <select data-table-range><option value="13">13주</option><option value="52">52주</option><option value="all">전체</option></select></label>
+    <div class="cyber-controls"><label>표 기간 <select data-table-range><option value="13">13주</option><option value="52" selected>52주</option><option value="all">전체</option></select></label>
     <a download="cyber-weekly-raw-counts.csv" href="data:text/csv;charset=utf-8,%EF%BB%BF${encodeURIComponent(csv)}">전체 CSV ↓</a></div></div>
     <p>0은 해당 원장에 집계된 기록이 없는 주, N/A는 미수집 또는 원장 갱신이 주말까지 도달하지 않은 주입니다.</p>
     <div class="study-deal-table-wrap"><table class="study-deal-table"><thead><tr><th>주 시작일</th>${cyberRawMetrics.map(m => "<th>" + m.name + "</th>").join("")}</tr></thead><tbody></tbody></table></div>
@@ -19958,7 +19958,7 @@ async function renderCybersecurityOverview() {
       changeCanvas.parentElement.hidden = !hasData;
       if (!hasData) return;
       charts.push(new Chart(changeCanvas, {type: "bar", data: {labels: weekly ? periods : periods.map(shortMonth), datasets: [{
-        label: mode, data: changes, backgroundColor: changes.map(n => n > 0 ? "#bf403b" : n < 0 ? "#168061" : "#778188")}]},
+        label: mode, data: changes, backgroundColor: changes.map(n => n > 0 ? "#168061" : n < 0 ? "#bf403b" : "#778188")}]},
         options: {responsive: true, maintainAspectRatio: false, animation: false,
           plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => mode + ": " + (c.parsed.y > 0 ? "+" : "") + c.parsed.y.toFixed(1) + "% · " + series[periods[c.dataIndex]].toLocaleString() + "건"}}},
           scales: {x: {grid: {display: false}, ticks: {maxTicksLimit: 12}}, y: {beginAtZero: true, ticks: {callback: n => n + "%"}}}}}));
@@ -20012,7 +20012,7 @@ function renderCyberArchive() {
     </section></section>`;
   usOverviewRoot.querySelector("[data-cyber-return]").onclick = renderCybersecurityOverview;
   if (typeof Chart !== "function") return;
-  const colors = ["#365fb0", "#b64c37"];
+  const colors = cyberRawMetrics.slice(0, 2).map(m => m.color);
   const datasets = colors.map((color, i) => {
     const tile = document.createElement("canvas");
     tile.width = tile.height = 8;
