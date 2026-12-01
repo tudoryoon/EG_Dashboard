@@ -148,6 +148,12 @@ SYMBOL_ALIASES = {
     "MOGA": "MOG-A",
 }
 TERMINAL_SKIP_TICKERS = {
+    # OCC #60311, Nasdaq ECA #2026-880/#2026-870, NYSE Form 25:
+    # These completed mergers ended regular trading before the 2026-12-01 open.
+    "DSGR",
+    "HZO",
+    "PSNL",
+    "VAL",
     # SEC 8-Ks 0001104659-26-132642 and 0001628280-26-076185:
     # DV and BOW closed cash mergers and were suspended before the
     # 2026-11-30 NYSE open. Their last regular session was Nov 27.
