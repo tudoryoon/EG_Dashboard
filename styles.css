@@ -12287,3 +12287,24 @@ h1 {
 .asset-move-flat { color: #5b6767; }
 .asset-returns-method { margin-top: 10px; font-size: 12px; line-height: 1.7; color: #4f6267; }
 .asset-returns-method summary { cursor: pointer; width: fit-content; }
+.cyber-weekly {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.cyber-weekly > section, .cyber-week-chart {
+  min-width: 0;
+}
+.cyber-weekly .study-kpi-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+}
+.cyber-week-chart {
+  position: relative;
+  height: clamp(300px, 43vh, 500px);
+  margin-top: 16px;
+}
+.cyber-weekly .study-deal-table {
+  min-width: 600px;
+  width: 100%;
+}

@@ -178,6 +178,7 @@ const aiMarketSections = {
 
 const researchSubtabMeta = {
   DataCenter: { label: "Data Center" },
+  Cybersecurity: { label: "사이버보안 Data" },
   MuseAI: { label: "Muse AI 스터디" },
   BriefingPrint: { label: "브리핑 PDF" },
   MemoryCapa: { label: "Memory CAPA" },
@@ -668,6 +669,7 @@ const DASHBOARD_ROUTE_META = {
     defaultView: "DataCenter",
     views: {
       DataCenter: "data-center",
+      Cybersecurity: "cybersecurity",
       MuseAI: "muse-ai",
       BriefingPrint: "briefing-pdf",
       MemoryCapa: "memory-capa",
@@ -19775,6 +19777,97 @@ async function renderStudyRampOverview() {
     adoption.labels.map((_, i) => adoption.rows.map(row => row[i + 1])), "%");
 }
 
+// One reference snapshot per Monday-labelled week, not a sum of Telegram posts.
+// Columns: week, report reference date, total, ransomware, AI, Telegram post ID, inferred.
+const cyberIncidentWeeks = [
+  ["2026-08-31", "2026-09-03", 275, 262, 13, 7105],
+  ["2026-09-07", "2026-09-09", 199, 178, 21, 7226],
+  ["2026-09-14", "2026-09-19", 220, 220, 0, 7423],
+  ["2026-09-21", "2026-09-21", 207, 207, 0, 7459],
+  ["2026-09-28", "2026-09-28", 245, 245, 0, 7539],
+  ["2026-10-05", "2026-10-07", 248, 248, 0, 7712],
+  ["2026-10-12", "2026-10-18", 321, 321, 0, 7898],
+  ["2026-10-19"],
+  ["2026-10-26", "2026-11-01", 263, 256, 7, 8322],
+  ["2026-11-02", "2026-11-04", 264, 256, 8, 8426],
+  ["2026-11-09"],
+  ["2026-11-16", "2026-11-20", 345, 335, 10, 9008, true],
+  ["2026-11-23", "2026-11-27", 368, 356, 12, 9008],
+];
+
+function renderCybersecurityOverview() {
+  destroyCharts();
+  usOverviewRoot.classList.remove("hidden");
+  companyGrid.classList.add("hidden");
+  companyGrid.innerHTML = "";
+  const weeks = cyberIncidentWeeks;
+  const latestIndex = weeks.findLastIndex(row => row[1]);
+  const latest = weeks[latestIndex], previous = weeks[latestIndex - 1];
+  const metrics = ["전체 보안사고", "랜섬웨어", "AI 사건"];
+  const url = id => "https://t.me/Badonions/" + id;
+  const status = row => !row[1] ? "미확보" : row[6] ? "WoW 역산" : "원문 게시";
+  const csv = [["week_monday", "reference_date", "total", "ransomware", "ai", "status", "source_url"],
+    ...weeks.map(row => [row[0], row[1], row[2], row[3], row[4], status(row), row[5] ? url(row[5]) : ""])]
+    .map(fields => fields.join(",")).join("\r\n");
+  const kpis = metrics.map((label, i) => {
+    const current = latest[i + 2], prior = previous?.[i + 2];
+    const change = prior > 0 ? (current / prior - 1) * 100 : null;
+    return `<div class="study-kpi-card"><span>${label}</span><strong>${current}건</strong><small>WoW ${change === null ? "N/A" : (change >= 0 ? "+" : "") + change.toFixed(2) + "%"}</small></div>`;
+  }).join("");
+  const rows = weeks.slice().reverse().map(row => `<tr><td>${row[0]}</td><td>${row[1] ?? "—"}</td>
+    ${[2, 3, 4].map(i => "<td>" + (row[i] ?? "N/A") + "</td>").join("")}
+    <td>${status(row)}</td><td>${row[5] ? `<a href="${url(row[5])}" target="_blank" rel="noopener noreferrer">${row[6] ? "역산 근거" : "원문"} ↗</a>` : "—"}</td></tr>`).join("");
+  usOverviewRoot.innerHTML = `<section class="market-overview study-overview cyber-weekly">
+    <section class="us-panel study-panel">
+      <div class="us-section-head"><div><h2>주간 보안사고</h2><p>Bad Onion 집계 · 최근 기준일 ${latest[1]} · ${weeks.filter(r => r[1]).length}/${weeks.length}주 확보</p></div></div>
+      <div class="study-kpi-grid">${kpis}</div>
+      <div class="cyber-week-chart"><canvas aria-label="주간 랜섬웨어(왼쪽 축) 및 AI 사건(오른쪽 축). 상세 수치는 아래 표 참조." role="img"></canvas></div>
+      <p>실색은 게시 수치, 빗금은 다음 게시물의 WoW 역산값입니다. N/A는 미확보로, 0건과 다릅니다.</p>
+    </section>
+    <section class="us-panel study-panel"><div class="us-section-head"><div><h2>주차별 집계와 원출처</h2>
+      <p>출처: <a href="https://t.me/s/Badonions" target="_blank" rel="noopener noreferrer">Bad Onion 공개 텔레그램</a>. 사건별 원자료가 아닌 게시 집계로, 개별 침해 여부와 사건 간 중복은 검증되지 않았습니다.</p>
+      <p>월요일은 게시 기준일을 묶는 주차 라벨입니다. 실제 집계 시작·종료일은 미확인으로, 한 주의 게시물을 합산하지 않습니다.</p></div>
+      <a download="weekly-security-incidents.csv" href="data:text/csv;charset=utf-8,%EF%BB%BF${encodeURIComponent(csv)}">집계 CSV ↓</a></div>
+      <div class="study-deal-table-wrap"><table class="study-deal-table"><thead><tr><th>주차 (월)</th><th>기준일</th><th>전체</th><th>랜섬웨어</th><th>AI 사건</th><th>자료 구분</th><th>출처</th></tr></thead><tbody>${rows}</tbody></table></div>
+    </section></section>`;
+  if (typeof Chart !== "function") return;
+  const colors = ["#365fb0", "#b64c37"];
+  const datasets = colors.map((color, i) => {
+    const tile = document.createElement("canvas");
+    tile.width = tile.height = 8;
+    const ctx = tile.getContext("2d");
+    ctx.strokeStyle = color;
+    ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(8, 0); ctx.stroke();
+    const hatch = ctx.createPattern(tile, "repeat");
+    return {label: metrics[i + 1] + (i ? " (우축)" : " (좌축)"), data: weeks.map(row => row[i + 3] ?? null),
+      yAxisID: i ? "ai" : "ransomware", borderColor: color, borderWidth: 1,
+      backgroundColor: weeks.map(row => row[6] ? hatch : color)};
+  });
+  charts.push(new Chart(usOverviewRoot.querySelector("canvas"), {
+    type: "bar", data: {labels: weeks.map(r => r[1] ? r[0].slice(5) : [r[0].slice(5), "N/A"]), datasets},
+    plugins: [{id: "cyberZeroCounts", afterDatasetsDraw(chart) {
+      chart.data.datasets.forEach((dataset, i) => {
+        if (!chart.isDatasetVisible(i)) return;
+        const ctx = chart.ctx;
+        ctx.save();
+        ctx.fillStyle = colors[i];
+        chart.getDatasetMeta(i).data.forEach((bar, j) => {
+          if (dataset.data[j] !== 0) return;
+          ctx.beginPath(); ctx.arc(bar.x, bar.y, 3, 0, 2 * Math.PI); ctx.fill();
+        });
+        ctx.restore();
+      });
+    }}],
+    options: {responsive: true, maintainAspectRatio: false, interaction: {mode: "index", intersect: false},
+      plugins: {tooltip: {callbacks: {title: items => {
+        const row = weeks[items[0].dataIndex];
+        return row[1] + " · " + status(row) + " · 전체 " + row[2] + "건";
+      }}}},
+      scales: {x: {grid: {display: false}}, ransomware: {beginAtZero: true, position: "left", title: {display: true, text: "랜섬웨어 (건)"}},
+        ai: {beginAtZero: true, position: "right", grid: {drawOnChartArea: false}, title: {display: true, text: "AI 사건 (건)"}}}}
+  }));
+}
+
 function renderStudyMuseAIOverview() {
   destroyCharts();
   usOverviewRoot.classList.remove("hidden");
@@ -24148,7 +24241,7 @@ function renderSummary(list) {
   if (state.tab === "Research") {
     if (state.researchView === "DataCenter") {
       summaryText.textContent = "AI data-center deals, power capacity, partners, locations, and construction status";
-    } else if (state.researchView === "MuseAI") {
+    } else if (state.researchView === "MuseAI" || state.researchView === "Cybersecurity") {
       summaryText.textContent = "";
     } else if (state.researchView === "MemoryCapa") {
       summaryText.textContent = "DRAM, NAND, and HDD capacity roadmap with source-linked expansion milestones";
@@ -25074,6 +25167,10 @@ function render() {
     renderSummary([]);
     if (state.researchView === "BriefingPrint") {
       renderStudyBriefingPrintOverview();
+      return;
+    }
+    if (state.researchView === "Cybersecurity") {
+      renderCybersecurityOverview();
       return;
     }
     if (state.researchView === "MuseAI") {

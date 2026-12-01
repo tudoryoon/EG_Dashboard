@@ -25,6 +25,8 @@ function resolve(hash) {
 assert.equal(resolve("#/research/power-infra"), "#/research/power-infra");
 assert.equal(context.state.tab, "Research");
 assert.equal(context.state.researchView, "PowerInfra");
+assert.equal(resolve("#/research/cybersecurity"), "#/research/cybersecurity");
+assert.equal(context.state.researchView, "Cybersecurity");
 assert.equal(resolve("#/tech/power-infra"), "#/research/power-infra");
 assert.equal(resolve("#/research/market-regime"), "#/research/data-center");
 assert.equal(resolve("#/research/trend-search"), "#/research/data-center");
