@@ -76,6 +76,26 @@ class TrendHistoryTests(unittest.TestCase):
         self.assertEqual(qndx["historySessions"], 72)
         self.assertIsNone(next(row["score"] for row in rows if row["ticker"] == "IPO"))
 
+    def test_skhy_uses_available_history_from_100_until_200_sessions(self):
+        for sessions in (100, 199, 200, 201):
+            with self.subTest(sessions=sessions):
+                source, market = fixture(sessions=sessions, tickers=("SKHY",))
+                rows, histories = build(source, market)
+                scores = histories["SKHY"]["score"]
+                self.assertEqual(scores[:99], [None] * 99)
+                self.assertEqual(scores[99], 10)
+                self.assertEqual(rows[0]["score"], scores[-1])
+                if sessions < 200:
+                    self.assertEqual(rows[0]["scoreBasis"], "available-history-provisional")
+                    self.assertEqual(rows[0]["historySessions"], sessions)
+                    self.assertIsNone(rows[0]["sma200"])
+                else:
+                    self.assertNotIn("scoreBasis", rows[0])
+                    dates = source["historyDates"]
+                    price = trend.as_numeric_series(source["histories"]["SKHY"]["price"], dates)
+                    standard = trend.build_score_frame(price, price / trend.build_benchmark_series(market, "sp500"))
+                    self.assertEqual(scores[199:], trend.serialize_series(standard["score"], 0)[199:])
+
     def test_qndx_provisional_converges_to_standard_after_200_sessions(self):
         source, market = fixture(sessions=260, tickers=("QNDX",))
         rows, histories = build(source, market)
