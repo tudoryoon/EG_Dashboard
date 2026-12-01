@@ -20,6 +20,9 @@ RANSOM = "https://data.ransomware.live/posts.json"
 MIRROR = "https://ransom.privtools.eu/assets/victims.json"
 AI = "https://hackingincidents.ai/incidents.json"
 NVD = "https://services.nvd.nist.gov/rest/json/cves/2.0"
+VERIFIED_REPORT_DAYS = {
+    "https://www.thestar.com.my/tech/tech-news/2023/05/22/deepfake-scam-in-china-fans-worries-over-ai-driven-fraud": "2023-05-22",
+}
 
 
 def monday(d):
@@ -67,7 +70,13 @@ def week_counts(records, through, today):
         d += WEEK
     if not weeks or not sum(weeks.values()):
         raise ValueError("No usable weekly history")
-    return {"weeks": weeks, "sourceThrough": through.isoformat(), "checked": today.isoformat()}
+    daily = Counter(records.values())
+    days = {}
+    d = START
+    while d <= min(today - DAY, through):
+        days[d.isoformat()] = daily[d]
+        d += DAY
+    return {"weeks": weeks, "days": days, "sourceThrough": through.isoformat(), "checked": today.isoformat()}
 
 
 def ransomware(raw, today):
@@ -96,7 +105,15 @@ def ai_incidents(raw, today):
         d = exact_day(r.get("disclosed"))
         if not d:
             # Activity date is not a disclosure date; use earliest dated source instead.
-            d = min((x for s in r["sources"] if (x := exact_day(s.get("date")))), default=None)
+            dated = []
+            for s in r["sources"]:
+                reported = s.get("date")
+                verified = VERIFIED_REPORT_DAYS.get(s.get("url"))
+                if verified and reported == verified[:7]:
+                    reported = verified
+                if day := exact_day(reported):
+                    dated.append(day)
+            d = min(dated, default=None)
         if d and d <= through:
             seen[key] = min(d, seen.get(key, d))
         else:
@@ -104,7 +121,7 @@ def ai_incidents(raw, today):
     return {**week_counts(seen, through, today), "excludedNoDay": len(undated - seen.keys())}
 
 
-def nvd_week(start):
+def nvd_week(start, daily=None):
     params = {"pubStartDate": start.isoformat() + "T00:00:00.000Z",
               "pubEndDate": (start + WEEK - DAY).isoformat() + "T23:59:59.999Z",
               "noRejected": "", "resultsPerPage": 2000, "startIndex": 0}
@@ -119,6 +136,8 @@ def nvd_week(start):
             d = exact_day(cve["published"][:10])
             if not d or not start <= d < start + WEEK or cve.get("vulnStatus") == "Rejected":
                 raise ValueError("Unexpected NVD publication window/status")
+            if cve["id"] not in ids and daily is not None:
+                daily[d.isoformat()] += 1
             ids.add(cve["id"])
         params["startIndex"] += len(rows)
         if params["startIndex"] >= page["totalResults"]:
@@ -138,17 +157,22 @@ def collect(keys, today, backfill, bootstrap_mirror=False):
         try:
             if key == "nvd":
                 weeks = dict(old.get(key, {}).get("weeks", {}))
+                days = dict(old.get(key, {}).get("days", {}))
                 end = monday(today) - WEEK
                 candidates = [end - i * WEEK for i in range((end - START).days // 7 + 1)]
-                missing = [d for d in candidates[2:] if d.isoformat() not in weeks]
+                missing = [d for d in candidates[2:] if d.isoformat() not in weeks or d.isoformat() not in days]
                 work = candidates[:2] + missing[:backfill]
                 # Revisit older counts as well: CVEs can later be rejected.
                 older = [d for d in candidates[2:] if d.isoformat() in weeks]
                 if older:
                     work.append(older[today.toordinal() % len(older)])
                 for d in work:
-                    weeks[d.isoformat()] = nvd_week(d)
-                    out[key] = {"weeks": dict(sorted(weeks.items())), "checked": today.isoformat(),
+                    daily = Counter()
+                    weeks[d.isoformat()] = nvd_week(d, daily)
+                    for i in range(7):
+                        day = (d + i * DAY).isoformat()
+                        days[day] = daily[day]
+                    out[key] = {**old.get(key, {}), "weeks": dict(sorted(weeks.items())), "days": dict(sorted(days.items())), "checked": today.isoformat(),
                                 "sourceThrough": (date.fromisoformat(max(weeks)) + WEEK - DAY).isoformat()}
                     print(key, d, weeks[d.isoformat()], flush=True)
                     time.sleep(6.2)

@@ -19816,6 +19816,30 @@ const cyberRawMetrics = [
     source: "NIST NVD · CVE API 2.0", basis: "NVD 공개일 기준으로 전체 페이지의 CVE ID를 중복 제거합니다. 거부된 레코드는 제외하며, 실제 공격 건수가 아닙니다."},
 ];
 
+function cyberMonths(days) {
+  const sums = {}, coverage = {};
+  for (const [day, n] of Object.entries(days ?? {})) {
+    if (!Number.isInteger(n) || n < 0) continue;
+    const month = day.slice(0, 7);
+    sums[month] = (sums[month] ?? 0) + n;
+    coverage[month] = (coverage[month] ?? 0) + 1;
+  }
+  for (const month of Object.keys(sums)) {
+    const [y, m] = month.split("-").map(Number);
+    if (coverage[month] !== new Date(Date.UTC(y, m, 0)).getUTCDate()) delete sums[month];
+  }
+  return sums;
+}
+
+function cyberChange(series, label, mode) {
+  const weekly = mode === "WoW";
+  const date = new Date((weekly ? label : label + "-01") + "T00:00:00Z");
+  if (weekly) date.setUTCDate(date.getUTCDate() - 7);
+  else date.setUTCMonth(date.getUTCMonth() - (mode === "MoM" ? 1 : 12));
+  const prev = series[date.toISOString().slice(0, weekly ? 10 : 7)], now = series[label];
+  return Number.isFinite(now) && prev > 0 ? 100 * (now - prev) / prev : null;
+}
+
 async function renderCybersecurityOverview() {
   destroyCharts();
   usOverviewRoot.classList.remove("hidden");
@@ -19842,8 +19866,8 @@ async function renderCybersecurityOverview() {
     .map(r => r.join(",")).join("\r\n");
   const kpis = cyberRawMetrics.map(m => {
     const last = allDates.findLast(d => counts(m.key, d) !== null);
-    const val = counts(m.key, last), prev = counts(m.key, allDates[allDates.indexOf(last) - 1]);
-    const wow = prev > 0 ? ((val / prev - 1) * 100) : null;
+    const val = counts(m.key, last);
+    const wow = last ? cyberChange(data[m.key].weeks, last, "WoW") : null;
     return `<div class="study-kpi-card"><span>${m.name}</span><strong>${display(val)}</strong>
       <small>${last || "미확보"} 주 · WoW ${wow === null ? "N/A" : (wow >= 0 ? "+" : "") + wow.toFixed(1) + "%"}</small></div>`;
   }).join("");
@@ -19852,8 +19876,11 @@ async function renderCybersecurityOverview() {
     <button type="button" class="chip" data-cyber-archive>Bad Onion 참고 집계</button></div>
     <div class="study-kpi-grid">${kpis}</div></section>
     <section class="us-panel study-panel"><div class="us-section-head"><h2>주간 추이</h2>
-    <label>기간 <select data-cyber-range><option value="13">13주</option><option value="52">52주</option><option value="all">전체</option></select></label></div>
-    ${cyberRawMetrics.map(m => `<h3>${m.name}</h3><div class="cyber-raw-chart"><canvas aria-label="${m.name} 주간 추이" role="img"></canvas></div>`).join("")}
+    <div class="cyber-controls"><div role="group" aria-label="변화율 비교 기준">${["WoW","MoM","YoY"].map(mode => `<button type="button" class="chip" data-cyber-mode="${mode}" aria-pressed="${mode === "WoW"}">${mode}</button>`).join("")}</div>
+    <label>기간 <select data-cyber-range><option value="13">13주</option><option value="52">52주</option><option value="all">전체</option></select></label></div></div>
+    ${cyberRawMetrics.map(m => `<section data-cyber-key="${m.key}"><h3>${m.name} ${m.key === "nvd" ? "<small>공개된 보안 취약점에 붙는 식별번호(CVE)의 수입니다. 실제 공격 건수가 아닙니다.</small>" : ""}</h3><div class="cyber-raw-chart"><canvas aria-label="${m.name} 주간 건수" role="img"></canvas></div>
+      <h4 data-change-label></h4><div class="cyber-change-chart"><canvas aria-label="${m.name} 변화율" role="img"></canvas></div>
+      ${m.key === "ai" ? '<small>원장 집계 전 보도 사례: <a href="https://incidentdatabase.ai/cite/200/">2019년 경영진 음성 사칭</a> · <a href="https://incidentdatabase.ai/cite/147/">2021년 은행 송금 사기 보도</a> · <a href="https://incidentdatabase.ai/cite/422/">2022년 FTX 사칭</a>. 별도 출처의 개별 사례로, 주간 합계와 변화율에는 포함하지 않습니다.</small>' : ""}</section>`).join("")}
     </section><section class="us-panel study-panel"><div class="us-section-head"><h2>주차별 원천 집계</h2>
     <a download="cyber-weekly-raw-counts.csv" href="data:text/csv;charset=utf-8,%EF%BB%BF${encodeURIComponent(csv)}">전체 CSV ↓</a></div>
     <p>0은 해당 원장에 집계된 기록이 없는 주, N/A는 미수집 또는 원장 갱신이 주말까지 도달하지 않은 주입니다.</p>
@@ -19861,8 +19888,10 @@ async function renderCybersecurityOverview() {
     <h3>원천 및 산식</h3>${cyberRawMetrics.map(m => `<p><a href="${m.url}" target="_blank" rel="noopener noreferrer">${m.source}</a> · ${m.basis}
       <small>자료 기준 ${data[m.key]?.sourceThrough ?? "미확보"} · 수집 ${data[m.key]?.checked ?? "—"}</small></p>`).join("")}
     ${data.ransom?.sourceUrl === "https://ransom.privtools.eu/assets/victims.json" ? '<p>랜섬웨어 초기 원장: <a href="https://ransom.privtools.eu/assets/victims.json">RansomPosts 공개 재배포본</a> (Ransomware.live 기반).</p>' : ""}
-    <p>AI 공개일 미상 등 주간 배정 제외: ${data.ai?.excludedNoDay ?? "—"}건. NVD 자료를 사용하며 NVD의 인증·보증을 의미하지 않습니다.</p></section>`;
+    <p>AI 공개일 미상 등 주간 배정 제외: ${data.ai?.excludedNoDay ?? "—"}건. 과거 CVE는 <a href="https://nvd.nist.gov/vuln/data-feeds">NVD 연도별 공개 파일</a> 기준입니다. NVD의 인증·보증을 의미하지 않습니다.</p></section>`;
   host.querySelector("[data-cyber-archive]").onclick = renderCyberArchive;
+  const monthly = Object.fromEntries(keys.map(k => [k, cyberMonths(data[k]?.days)]));
+  let mode = "WoW";
   function draw() {
     destroyCharts();
     const range = host.querySelector("select").value;
@@ -19870,15 +19899,54 @@ async function renderCybersecurityOverview() {
     host.querySelector("tbody").innerHTML = dates.slice().reverse().map(d =>
       `<tr><td>${d}</td>${keys.map(k => "<td>" + display(counts(k, d)) + "</td>").join("")}</tr>`).join("");
     if (typeof Chart !== "function") return;
-    host.querySelectorAll("canvas").forEach((canvas, i) => {
-      const m = cyberRawMetrics[i];
-      charts.push(new Chart(canvas, {type: "bar", data: {labels: dates, datasets: [{
-        label: m.name, data: dates.map(d => counts(m.key, d)), backgroundColor: m.color}]},
+    for (const button of host.querySelectorAll("[data-cyber-mode]")) {
+      const active = button.dataset.cyberMode === mode;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    }
+    cyberRawMetrics.forEach(m => {
+      const section = host.querySelector(`[data-cyber-key="${m.key}"]`);
+      const [canvas, changeCanvas] = section.querySelectorAll("canvas");
+      const weeks = data[m.key]?.weeks ?? {};
+      const labels = range === "all" ? Object.keys(weeks).sort() : dates;
+      charts.push(new Chart(canvas, {type: "bar", data: {labels, datasets: [{
+        label: m.name, data: labels.map(d => counts(m.key, d)), backgroundColor: m.color}]},
         options: {responsive: true, maintainAspectRatio: false, plugins: {legend: {display: false}},
           scales: {x: {grid: {display: false}, ticks: {maxTicksLimit: 12}}, y: {beginAtZero: true, ticks: {precision: 0}}}}}));
+      const weekly = mode === "WoW", series = weekly ? weeks : monthly[m.key];
+      const periods = weekly ? labels : [];
+      if (!weekly) {
+        const days = Object.keys(data[m.key]?.days ?? {}).sort();
+        const first = (range === "all" ? days[0] : dates[0])?.slice(0, 7);
+        const last = days.at(-1);
+        if (first && last) {
+          const cursor = new Date(first + "-01T00:00:00Z");
+          while (true) {
+            const month = cursor.toISOString().slice(0, 7);
+            cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+            if (new Date(+cursor - 86400000).toISOString().slice(0, 10) > last) break;
+            periods.push(month);
+          }
+        }
+      }
+      const changes = periods.map(p => cyberChange(series, p, mode));
+      const hasData = changes.some(Number.isFinite);
+      section.querySelector("[data-change-label]").textContent = mode + " · " +
+        ({WoW:"전주 대비", MoM:"완료 월의 전월 대비", YoY:"완료 월의 전년 동월 대비"}[mode]) +
+        (hasData ? " (%)" : " · 비교 가능한 자료 없음");
+      changeCanvas.parentElement.hidden = !hasData;
+      if (!hasData) return;
+      charts.push(new Chart(changeCanvas, {type: "bar", data: {labels: periods, datasets: [{
+        label: mode, data: changes, backgroundColor: changes.map(n => n > 0 ? "#bf403b" : n < 0 ? "#168061" : "#778188")}]},
+        options: {responsive: true, maintainAspectRatio: false, animation: false,
+          plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => mode + ": " + (c.parsed.y > 0 ? "+" : "") + c.parsed.y.toFixed(1) + "% · " + series[periods[c.dataIndex]].toLocaleString() + "건"}}},
+          scales: {x: {grid: {display: false}, ticks: {maxTicksLimit: 12}}, y: {beginAtZero: true, ticks: {callback: n => n + "%"}}}}}));
     });
   }
   host.querySelector("select").onchange = draw;
+  host.querySelectorAll("[data-cyber-mode]").forEach(b => { b.onclick = () => {
+    if (mode !== b.dataset.cyberMode) { mode = b.dataset.cyberMode; draw(); }
+  }; });
   draw();
 }
 

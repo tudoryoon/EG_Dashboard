@@ -12305,6 +12305,12 @@ h1 {
   margin-top: 16px;
 }
 .cyber-raw-chart { position: relative; height: 190px; min-width: 0; }
+.cyber-change-chart { position: relative; height: 150px; min-width: 0; }
+.cyber-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.cyber-controls [aria-pressed="true"] { color: white; background: #292a29; }
+.cyber-weekly [data-cyber-key] { margin-top: 1rem; padding-bottom: 1rem; border-bottom: 1px solid #ddd; }
+.cyber-weekly [data-cyber-key] small { font-size: .85rem; font-weight: 400; color: #575e62; }
+.cyber-weekly [data-change-label] { margin: .5rem 0 .25rem; font-size: .85rem; }
 .cyber-weekly .study-deal-table {
   min-width: 600px;
   width: 100%;

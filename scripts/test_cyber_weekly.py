@@ -16,6 +16,9 @@ class WeeklyTest(unittest.TestCase):
                              claim("B", "2026-11-29"), claim("C", "2026-12-01")], date(2026, 12, 1))
         self.assertEqual([data["weeks"][d] for d in ("2026-11-09", "2026-11-16", "2026-11-23")], [0, 1, 1])
         self.assertNotIn("2026-11-30", data["weeks"])
+        self.assertEqual(data["days"]["2026-11-22"], 1)
+        self.assertEqual(data["days"]["2026-11-23"], 0)
+        self.assertNotIn("2026-12-01", data["days"])
 
     def test_ai_grades_disclosure_and_missing_day(self):
         row = {"id": "1", "confidence": "STRONG", "date": "2026-11-01", "sources": [
@@ -44,12 +47,13 @@ class WeeklyTest(unittest.TestCase):
         old = {"weeks": {"2026-11-16": 17}, "sourceThrough": "2026-11-22"}
         with tempfile.TemporaryDirectory() as tmp, patch.object(c, "PATH", Path(tmp) / "weekly.js"), patch.object(
             c, "fetch", side_effect=RuntimeError("unavailable")
-        ), patch.object(c, "nvd_week", return_value=3), patch.object(c.time, "sleep"):
+        ), patch.object(c, "nvd_week", side_effect=lambda d, daily: daily.update({d.isoformat(): 3}) or 3), patch.object(c.time, "sleep"):
             c.PATH.write_text(c.PREFIX + json.dumps({"ransom": old}) + ";", encoding="utf-8")
             self.assertTrue(c.collect(["ransom", "nvd"], date(2026, 12, 1), 0))
             result = json.loads(c.PATH.read_text(encoding="utf-8").removeprefix(c.PREFIX).strip().removesuffix(";"))
             self.assertEqual(result["ransom"], old)
             self.assertEqual(result["nvd"]["weeks"]["2026-11-23"], 3)
+            self.assertEqual(result["nvd"]["days"]["2026-11-23"], 3)
 
 
 if __name__ == "__main__":
