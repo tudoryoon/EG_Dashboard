@@ -67,6 +67,17 @@
       "sharesOutstanding": 247872518
     },
     {
+      "ticker": "ANT",
+      "name": "Anthropic, PBC",
+      "memberships": {
+        "sp500": false,
+        "nasdaq100": false,
+        "dowjones": false,
+        "russell2000": false
+      },
+      "sharesOutstanding": 13366642274
+    },
+    {
       "ticker": "APLD",
       "name": "Applied Digital Corporation",
       "memberships": {
@@ -1013,6 +1024,17 @@
         "russell2000": false
       },
       "sharesOutstanding": 15155475
+    },
+    {
+      "ticker": "QUAL",
+      "name": "iShares MSCI USA Quality Factor ETF",
+      "memberships": {
+        "sp500": false,
+        "nasdaq100": false,
+        "dowjones": false,
+        "russell2000": false
+      },
+      "sharesOutstanding": 120600000
     },
     {
       "ticker": "RBLX",
