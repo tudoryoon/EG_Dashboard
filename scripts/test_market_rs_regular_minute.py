@@ -105,5 +105,27 @@ class RegularMinuteRangeTests(unittest.TestCase):
 
 
 
+
+class HoldingsShareClassTests(unittest.TestCase):
+    @patch.object(rs, "fetch_price_frames")
+    def test_normalizes_holdings_classes_and_backfills_only_missing_history(self, fetch):
+        expected = {"BH A": "BH-A", "CRD A": "CRD-A", "GEF B": "GEF-B", "MOG A": "MOG-A"}
+        self.assertEqual({key: rs.normalize_ticker(key) for key in expected}, expected)
+        self.assertEqual(rs.normalize_ticker("BH"), "BH")
+        self.assertEqual(rs.normalize_ticker("GEF"), "GEF")
+        dates = pd.bdate_range("2025-11-01", "2026-12-02")
+        base = pd.DataFrame({"GEF-B": [95.0], "MOG-A": [347.49]}, index=dates[-1:])
+        full = pd.DataFrame({"MOG-A": [340.0] * len(dates)}, index=dates)
+        fetch.return_value = (full,) * 6
+        repaired = rs.backfill_new_share_class_history(["GEF-B", "MOG-A"], {"GEF-B": {}}, (base,) * 6)
+        fetch.assert_called_once_with(["MOG-A"], period="2y")
+        self.assertEqual(repaired[1]["MOG-A"].count(), len(dates))
+        self.assertEqual(repaired[0].iloc[-1].to_dict(), {"GEF-B": 95.0, "MOG-A": 347.49})
+        fetch.return_value = (full.iloc[:-1],) * 6
+        with self.assertRaisesRegex(RuntimeError, "Incomplete Yahoo share-class history: MOG-A"):
+            rs.backfill_new_share_class_history(["MOG-A"], {}, (base,) * 6)
+
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -133,7 +133,14 @@ MANUAL_CONFIG_PATH = Path(__file__).resolve().parents[1] / "data" / "market-rs-m
 # Isolate yfinance's SQLite cache from any concurrently running local updater.
 yf.set_tz_cache_location(str(OUTPUT_PATH.parent.parent / ".yfinance-cache"))
 NASDAQ100_SNAPSHOT_PATH = Path(__file__).resolve().parents[1] / "data" / "market-rs-nasdaq100-snapshot.json"
+HOLDINGS_SHARE_CLASS_ALIASES = {
+    "BH A": "BH-A",
+    "CRD A": "CRD-A",
+    "GEF B": "GEF-B",
+    "MOG A": "MOG-A",
+}
 SYMBOL_ALIASES = {
+    **HOLDINGS_SHARE_CLASS_ALIASES,
     # Same Class B security transferred to NYSE on 2026-10-06.
     "PSKY": "SKYD",
     # AchieveRx issuer release: unchanged CUSIP, ACHV -> QUIT on 2026-11-10.
@@ -788,6 +795,23 @@ def fetch_price_frames(
     low_frame = pd.concat(low_map.values(), axis=1).sort_index()
     volume_frame = pd.concat(volume_map.values(), axis=1).sort_index()
     return raw_close_frame, adjusted_close_frame, open_frame, high_frame, low_frame, volume_frame
+
+
+def backfill_new_share_class_history(symbols, existing_rows, daily_frames):
+    """Seed newly recognized BlackRock share classes from their real Yahoo histories."""
+    candidates = set(HOLDINGS_SHARE_CLASS_ALIASES.values()).intersection(symbols)
+    missing = sorted(candidates.difference(existing_rows))
+    if not missing:
+        return daily_frames
+
+    history = fetch_price_frames(missing, period="2y")
+    last_session = daily_frames[0].index.max()
+    adjusted = history[1].reindex(index=history[1].index.union([last_session]), columns=missing).loc[:last_session]
+    incomplete = [symbol for symbol in missing if pd.isna(adjusted.at[last_session, symbol])
+                  or adjusted[symbol].count() <= LOOKBACKS["12m"]]
+    if incomplete:
+        raise RuntimeError(f"Incomplete Yahoo share-class history: {', '.join(incomplete)}")
+    return tuple(current.combine_first(full.loc[:last_session]) for current, full in zip(daily_frames, history))
 
 
 def fill_closed_session_close_gaps_from_spark(
@@ -2364,7 +2388,11 @@ def main() -> None:
 
     universe = fetch_universe_frame()
     symbols = sorted(symbol for symbol in universe["ticker"].tolist() if not is_terminal_symbol(str(symbol)))
-    raw_close_frame, adjusted_close_frame, open_frame, high_frame, low_frame, volume_frame = fetch_price_frames(symbols + [BENCHMARK_SYMBOL])
+    existing_rows = load_existing_rows()
+    daily_frames = fetch_price_frames(symbols + [BENCHMARK_SYMBOL])
+    raw_close_frame, adjusted_close_frame, open_frame, high_frame, low_frame, volume_frame = (
+        backfill_new_share_class_history(symbols, existing_rows, daily_frames)
+    )
     raw_close_frame, adjusted_close_frame, open_frame, high_frame, low_frame, volume_frame = merge_existing_history_window(
         raw_close_frame,
         adjusted_close_frame,
@@ -2408,7 +2436,6 @@ def main() -> None:
         high_frame,
         low_frame,
     )
-    existing_rows = load_existing_rows()
     refresh_symbols = detect_share_refresh_symbols(symbols, existing_rows, raw_close_frame)
     shares_cache = build_shares_cache(symbols, existing_rows, refresh_symbols)
     payload = build_payload(
