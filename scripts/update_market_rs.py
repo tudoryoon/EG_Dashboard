@@ -1597,9 +1597,11 @@ def build_shares_cache(
             continue
 
     refresh_set = set(refresh_symbols or [])
+    share_classes = set(HOLDINGS_SHARE_CLASS_ALIASES.values())
     fetch_symbols = list(
         dict.fromkeys(
             [symbol for symbol in symbols if symbol in refresh_set]
+            + [symbol for symbol in symbols if symbol in share_classes and symbol not in cache]
             + [symbol for symbol in symbols if symbol not in cache]
         )
     )[:MAX_SHARES_FETCH]

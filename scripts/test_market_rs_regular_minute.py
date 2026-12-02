@@ -127,5 +127,16 @@ class HoldingsShareClassTests(unittest.TestCase):
 
 
 
+    @patch.object(rs, "MAX_SHARES_FETCH", 3)
+    @patch.object(rs, "fetch_shares_outstanding_for_symbol", side_effect=lambda symbol: (symbol, 300_000_000))
+    def test_new_holdings_classes_use_existing_share_lookup_budget(self, fetch):
+        symbols = ["AAA", "AAB", "GEF-B", "MOG-A", "OLD"]
+        cache = rs.build_shares_cache(symbols, {"OLD": {"sharesOutstanding": 6}}, ["OLD"])
+        self.assertEqual({call.args[0] for call in fetch.call_args_list}, {"OLD", "GEF-B", "MOG-A"})
+        self.assertEqual(fetch.call_count, 3)
+        self.assertEqual(cache["GEF-B"], cache["MOG-A"])
+
+
+
 if __name__ == "__main__":
     unittest.main()
