@@ -12809,6 +12809,39 @@ function matchesTrendScoreClimaxRange(row) {
 
 const RS_SMALL_CAP_LIMITS = [1, 10, 20, 50];
 
+const rsMoverPeriods = {briefing: "1d", small: "1d"};
+
+function rankRsMovers(rows, histories, end, period) {
+  const base = end - ({ "1d": 1, "1w": 5, "1m": 21 })[period];
+  const ranked = [];
+  for (const row of rows) {
+    const h = histories[row.ticker];
+    if (!(h?.volume?.[end] > 0 && h.volume[base] > 0 && h.price?.[base] > 0 && h.price[end] > 0)) continue;
+    const value = period === "1d" ? (h.price[end] / h.price[base] - 1) * 100 : row.returns?.[period];
+    if (Number.isFinite(value)) ranked.push({row, value});
+  }
+  const byTicker = (a,b) => a.row.ticker.localeCompare(b.row.ticker);
+  return [
+    ranked.filter(x=>x.value > 0).sort((a,b)=>b.value-a.value || byTicker(a,b)).slice(0,20),
+    ranked.filter(x=>x.value < 0).sort((a,b)=>a.value-b.value || byTicker(a,b)).slice(0,20),
+  ];
+}
+
+function renderRsMovers(scope, rows) {
+  const period = rsMoverPeriods[scope];
+  const dates = marketRsData.historyDates;
+  const lists = rankRsMovers(rows, marketRsData.histories, dates.length-1, period);
+  return `<div class="market-rs-new-high-board-head"><div><h2>수익률 등락 순위</h2>
+    <p>${scope === "small" ? "스몰캡 전체 · $50B 미만" : "Daily Briefing"} · ${rows.length.toLocaleString()}종목 · ${escapeHtml(dates.at(-1) ?? "")} 종가</p></div>
+    <div class="market-rs-chip-row" role="group" aria-label="등락 순위 기간">${["1d","1w","1m"].map(key=>
+      `<button type="button" class="market-rs-chip${key === period ? " active" : ""}" data-rs-mover-period="${key}" aria-pressed="${key === period}">${key.toUpperCase()}</button>`).join("")}</div></div>
+    <div class="rs-movers-grid">${lists.map((list,i)=>`<article class="market-rs-period-panel rs-movers-panel ${i ? "loss" : "gain"}">
+      <h3>${i ? "하락" : "상승"} 상위</h3><div class="market-rs-period-list rs-movers-list">
+      ${list.map(({row,value},rank)=>`<button type="button" class="market-rs-period-item" data-rs-ticker="${escapeHtml(row.ticker)}" data-rs-monitor-item>
+        <span class="market-rs-period-rank">${rank+1}</span><span class="market-rs-period-identity"><strong>${escapeHtml(row.ticker)}</strong><small>${escapeHtml(row.name ?? "")}</small></span>
+        <b>${value>0?"+":""}${value.toFixed(2)}%</b></button>`).join("") || '<p class="market-rs-empty">해당 종목이 없습니다.</p>'}</div></article>`).join("")}</div>`;
+}
+
 function getMarketRsScopeRows() {
   const rows = marketRsData.rows ?? [];
   if (screeningContext !== "us-small") return rows;
@@ -14435,7 +14468,7 @@ function renderMarketRsOverview() {
   const monitoringBaseRows = getMarketRsScopeRows();
   const selected =
     state.rsMonitorSelectedTicker === state.rsSelectedTicker
-      ? monitoringBaseRows.find((row) => row.ticker === state.rsMonitorSelectedTicker) ?? getSelectedMarketRsRow(rows)
+      ? marketRsData.rows.find((row) => row.ticker === state.rsMonitorSelectedTicker) ?? getSelectedMarketRsRow(rows)
       : getSelectedMarketRsRow(rows);
   if (selected) {
     state.rsSelectedTicker = selected.ticker;
@@ -14531,6 +14564,10 @@ function renderMarketRsOverview() {
   const activeNewHighWindow = getMarketRsFilterNewHighWindow() ?? "1y";
   const activeNewHighLabel = getMarketRsNewHighLabel(activeNewHighWindow, activeNewHighKind);
   const briefingTickerSet = new Set(briefingSectorData.allTickers);
+  const moverScope = smallCap ? "small" : "briefing";
+  const moverRows = marketRsData.rows.filter(row => smallCap
+    ? row.marketCap > 0 && row.marketCap < 50e9
+    : briefingTickerSet.has(row.ticker));
   const newHighMonitorRows = monitoringBaseRows
     .filter((row) => !state.rsNewHighBriefingOnly || briefingTickerSet.has(row.ticker))
     .filter((row) => !state.rsNewHighLargeCapOnly || Number(row.marketCap) > 10_000_000_000);
@@ -14729,6 +14766,7 @@ function renderMarketRsOverview() {
 
   usOverviewRoot.innerHTML = `
     <section class="market-rs-overview">
+      <section class="market-rs-new-high-board" data-rs-movers>${renderRsMovers(moverScope,moverRows)}</section>
       ${smallCap ? `<section class="us-panel"><div class="market-rs-control-block">
         <span class="market-rs-control-label">시가총액 상한</span>
         <div class="market-rs-chip-row" role="group" aria-label="시가총액 상한">
@@ -15198,6 +15236,17 @@ function renderMarketRsOverview() {
     });
   }
   usOverviewRoot.querySelector(".market-rs-overview").addEventListener("click", event => {
+      const periodButton = event.target.closest("[data-rs-mover-period]");
+      if (periodButton) {
+        const period = periodButton.dataset.rsMoverPeriod;
+        if (rsMoverPeriods[moverScope] !== period) {
+          rsMoverPeriods[moverScope] = period;
+          const board = periodButton.closest("[data-rs-movers]");
+          board.innerHTML = renderRsMovers(moverScope,moverRows);
+          board.querySelector(`[data-rs-mover-period="${period}"]`).focus({preventScroll:true});
+        }
+        return;
+      }
       const element = event.target.closest("[data-rs-ticker]");
       if (!element) return;
       if (element.hasAttribute("data-rs-monitor-item")) {

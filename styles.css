@@ -9658,6 +9658,15 @@ h1 {
   text-align: right;
 }
 
+.rs-movers-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.rs-movers-panel { --tone: #157452; border-top-color: var(--tone); }
+.rs-movers-panel.loss { --tone: #ae3835; }
+.rs-movers-panel h3 { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.rs-movers-list { max-height: 240px; }
+.rs-movers-list .market-rs-period-item { height: 48px; grid-template-columns: 24px minmax(0,1fr) max-content; }
+.rs-movers-list .market-rs-period-item > b { color: var(--tone); }
+@media (max-width: 620px) { .rs-movers-grid { grid-template-columns: 1fr; } }
+
 .trend-score-overview,
 .trend-score-overview .us-panel,
 .trend-score-overview .market-rs-layout > * {
