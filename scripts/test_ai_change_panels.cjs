@@ -30,6 +30,21 @@ async function pair(panel) {
       await p.goto("http://dashboard.test/#/tech/ai-data/overview",{waitUntil:"domcontentloaded"});
       await p.waitForFunction(()=>document.querySelectorAll(".ai-trends canvas").length===12);
       const panels = p.locator(".ai-trends article");
+      const prices = panels.nth(4);
+      const activePrices = () => prices.evaluate(el => [...el.querySelectorAll("canvas")].map(c => {
+        const chart = Chart.getChart(c);
+        return chart.data.datasets.filter((_, i) => chart.isDatasetVisible(i)).map(d => d.label);
+      }));
+      const trio = ["전체","Closed","Open"];
+      assert.deepEqual(await activePrices(), [trio,trio]);
+      const closed = prices.getByRole("button",{name:"Closed",exact:true});
+      await closed.click();
+      await prices.locator("select").selectOption("yoy");
+      assert.deepEqual(await activePrices(), [["전체","Open"],["전체","Open"]]);
+      assert.equal(await closed.getAttribute("aria-pressed"), "false");
+      await closed.click();
+      await prices.locator("select").selectOption("mom");
+      assert.deepEqual(await activePrices(), [trio,trio]);
       const overviewMap = p.locator(".ai-market-summary .ramp-ms");
       const verifyMap = async (map, metric) => {
         const info = await map.evaluate((el,metric)=>{

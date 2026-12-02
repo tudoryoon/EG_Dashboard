@@ -19371,18 +19371,22 @@ function aiTrendChanges(dates, values, end, cadence, points) {
   }).join(" ");
 }
 
-function renderAiTrendPlot(host, {title, route, context, dates, series, format, cadence, points}) {
-  const colors = ["#136e74", "#b65029"];
+function renderAiTrendPlot(host, {title, route, context, dates, series, format, cadence, points, selectable = false}) {
+  const colors = series.map((s,i)=>s.color ?? ["#136e74", "#b65029"][i % 2]);
+  const visible = series.map(()=>true);
   const summaries = series.map(({label, values}, i) => {
     const end = cadence === "reports" ? values.findLastIndex(Number.isFinite) : dates.length - 1;
     if (!Number.isFinite(values[end])) return "";
-    return `<div><small>${escapeHtml(label)} · ${escapeHtml(dates[end])}</small>
+    return `<div data-summary-index="${i}"><small>${escapeHtml(label)} · ${escapeHtml(dates[end])}</small>
       <strong style="color:${colors[i]}">${escapeHtml(format(values[end]))}</strong>
       <div class="ai-trend-changes">${aiTrendChanges(dates, values, end, cadence, points) || "비교값 없음"}</div></div>`;
   }).join("");
   host.innerHTML = `<h3><a href="#/tech/ai-data/${route}">${escapeHtml(title)} ›</a></h3>
     <small>${escapeHtml(context)}</small><div class="ai-trend-values">${summaries}</div>`;
   if (!series.some(s => s.values.some(Number.isFinite)) || typeof Chart === "undefined") return;
+  if (selectable) host.querySelector(".ai-trend-values").insertAdjacentHTML("beforebegin",
+    `<div class="token-price-chart-controls token-price-chart-legend" role="group" aria-label="${escapeHtml(title)} 표시 항목">
+      ${series.map(({label},i)=>`<button type="button" data-series-index="${i}" aria-pressed="true"><i aria-hidden="true" style="--token-series-color:${colors[i]}"></i>${escapeHtml(label)}</button>`).join("")}</div>`);
   const frame = document.createElement("div"), canvas = document.createElement("canvas");
   frame.className = "ai-trend-frame";
   canvas.setAttribute("aria-label", title + " 추이");
@@ -19400,7 +19404,7 @@ function renderAiTrendPlot(host, {title, route, context, dates, series, format, 
     grid:{display:false},ticks:{align:"inner",maxRotation:0,callback:x=>dateLabel(x)}});
   const alignY = axis => { axis.width = 62; };
   const plotLayout = {autoPadding:false, padding:{top:4,right:5,bottom:2}};
-  charts.push(new Chart(canvas, {type:"line", data:{datasets:series.map(({label,values},i) => ({
+  const line = new Chart(canvas, {type:"line", data:{datasets:series.map(({label,values},i) => ({
     label, data: datesMs.map((x,j) => ({x,y:values[j] ?? null})),
     borderColor:colors[i], backgroundColor:colors[i], borderWidth:2, pointRadius:cadence === "reports" ? 2 : 0,
     spanGaps:cadence === "reports",
@@ -19408,7 +19412,8 @@ function renderAiTrendPlot(host, {title, route, context, dates, series, format, 
     interaction:{mode:"nearest",axis:"x",intersect:false},
     plugins:{legend:{display:false},tooltip:{callbacks:{title:items=>items.length ? dateLabel(items[0].parsed.x) : "",
       label:c=>c.dataset.label+": "+format(c.parsed.y)}}},
-    scales:{x:xScale(), y:{afterFit:alignY,ticks:{maxTicksLimit:4,callback:format}}}}}));
+    scales:{x:xScale(), y:{afterFit:alignY,ticks:{maxTicksLimit:4,callback:format}}}}});
+  charts.push(line);
 
   const weekly = cadence === "week", unit = points ? "%p" : "%";
   const control = document.createElement("label");
@@ -19425,7 +19430,7 @@ function renderAiTrendPlot(host, {title, route, context, dates, series, format, 
     const bases = dates.map(d=>lookup.get(rampComparisonDate(d, weekly, yearly)));
     return series.map(({label, values},i) => {
       const deltas = values.map((v,j)=>aiChangeValue(v,values[bases[j]],points));
-      return {label, ...aiChangeBars(deltas,i), categoryPercentage:0.95, barPercentage:0.95,
+      return {label, hidden:!visible[i], ...aiChangeBars(deltas,i), categoryPercentage:0.95, barPercentage:0.95,
         data:datesMs.map((x,j)=>({x,y:deltas[j]}))};
     });
   };
@@ -19440,11 +19445,21 @@ function renderAiTrendPlot(host, {title, route, context, dates, series, format, 
   function updateChange() {
     changeCanvas.setAttribute("aria-label", title+" "+select.selectedOptions[0].text+" 변화 추이");
     change.data.datasets = makeDatasets(select.value === "yoy");
-    const available = change.data.datasets.some(d=>d.data.some(({y})=>y != null));
-    note.textContent = !available ? "비교 관측값 없음" : cadence === "reports" ? "비교 가능한 관측월만" : "";
+    const available = change.data.datasets.some(d=>!d.hidden && d.data.some(({y})=>y != null));
+    note.textContent = !visible.some(Boolean) ? "선택된 지수 없음" : !available ? "비교 관측값 없음" : cadence === "reports" ? "비교 가능한 관측월만" : "";
     change.update("none");
   }
   select.onchange = updateChange;
+  for (const button of host.querySelectorAll("[data-series-index]")) button.onclick = () => {
+    const i = Number(button.dataset.seriesIndex);
+    visible[i] = !visible[i];
+    button.setAttribute("aria-pressed", String(visible[i]));
+    const summary = host.querySelector(`[data-summary-index="${i}"]`);
+    if (summary) summary.hidden = !visible[i];
+    line.setDatasetVisibility(i,visible[i]);
+    line.update("none");
+    updateChange();
+  };
   updateChange();
 }
 
@@ -19544,9 +19559,9 @@ async function renderAiMarketOverview() {
   plot(2,"OpenRouter",{title:"주간 토큰 사용량",context:"OpenRouter · 완료 주 · 주 시작일",dates:weeks,
     series:["OpenAI","Anthropic"].map(label=>({label,values:weeks.map(d=>history.series?.[label.toLowerCase()]?.[history.dates.indexOf(d)])})),
     format:v=>formatOpenrouterCount(v,"short"),cadence:"week"});
-  const prices = buildTokenPriceChartData({overall:tokenPriceIndexData.series?.overall},null);
+  const prices = buildTokenPriceChartData(tokenPriceIndexData.series ?? {},null);
   plot(4,"TokenPrice",{title:"시장 토큰 가격 지수",context:"Silicon Data · 100만 토큰당 USD · 일별",dates:prices.labels,
-    series:[{label:"전체 지수",values:prices.datasets[0].data}],format:v=>usd(v,3)});
+    series:prices.datasets.map(d=>({label:d.label,values:d.data,color:d.borderColor})),selectable:true,format:v=>usd(v,3)});
   const revenue = llmDashboardData.revenue;
   plot(5,"LLM",{title:"랩 매출 런레이트",context:"회사 발표·언론 보도 · 관측월 기준",dates:revenue?.labels ?? [],
     series:(revenue?.series ?? []).filter(s=>s.mode==="actual").map(s=>({label:s.name.split(" ")[0],values:s.values})),
