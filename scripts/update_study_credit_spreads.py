@@ -12,8 +12,8 @@ import update_study_crwv_bond as bonds
 DATA_PATH = bonds.ROOT / "data/study-credit-spreads-data.js"
 EXPORT = "window.studyCreditSpreadsData = "
 SOURCE_URL = "https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics"
-XML_URL = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml"
-           "?data=daily_treasury_yield_curve&field_tdr_date_value={year}")
+XML_URL = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/"
+           "daily-treasury-rate-archives/par-yield-curve-rates-{year}.xml")
 TENORS = [(1 / 12, "BC_1MONTH"), (2 / 12, "BC_2MONTH"), (3 / 12, "BC_3MONTH"),
           (4 / 12, "BC_4MONTH"), (0.5, "BC_6MONTH"), (1, "BC_1YEAR"),
           (2, "BC_2YEAR"), (3, "BC_3YEAR"), (5, "BC_5YEAR"), (7, "BC_7YEAR"),
