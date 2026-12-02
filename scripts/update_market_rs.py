@@ -17,6 +17,7 @@ from xml.etree import ElementTree as ET
 import pandas as pd
 import requests
 import yfinance as yf
+from curl_cffi import requests as curl_requests
 
 
 WIKI_HEADERS = {"User-Agent": "Mozilla/5.0"}
@@ -1161,6 +1162,28 @@ def repair_hzn_first_session(
     print("Restored HZN Nov 16 NYSE OHLCV with verified BKH prior close.", flush=True)
 
 
+def corroborate_tci_regular_range(day: pd.Timestamp, prices: dict[str, float]) -> bool:
+    """Check sparse TCI minute bars against an independent, dated daily OHLC row."""
+    response = curl_requests.get(
+        "https://stockanalysis.com/stocks/tci/history/",
+        params={"p": "custom", "start": day.date().isoformat(), "end": day.date().isoformat()},
+        impersonate="chrome", timeout=15,
+    )
+    response.raise_for_status()
+    columns = ["Open", "High", "Low", "Close"]
+    table = next(table for table in pd.read_html(StringIO(response.text))
+                 if {"Date", *columns}.issubset(table.columns))
+    dates = pd.to_datetime(table["Date"], format="%b %d, %Y", errors="coerce")
+    rows = table.loc[dates == day, columns]
+    if len(rows) != 1:
+        return False
+    for column, value in rows.iloc[0].items():
+        published = safe_float(value)
+        if published is None or round(published, 2) != round(prices[column.lower()], 2):
+            return False
+    return True
+
+
 def fetch_regular_minute_ohlc(symbol: str, target_date: pd.Timestamp, daily_close: float) -> tuple[str, dict[str, float]] | None:
     """Recover a malformed Yahoo daily range from its completed regular-session bars."""
     day = pd.Timestamp(target_date).normalize()
@@ -1178,11 +1201,17 @@ def fetch_regular_minute_ohlc(symbol: str, target_date: pd.Timestamp, daily_clos
         )
         response.raise_for_status()
         result = (response.json().get("chart", {}).get("result") or [None])[0]
-        if not result or (result.get("meta") or {}).get("exchangeTimezoneName") != "America/New_York":
+        meta = (result or {}).get("meta") or {}
+        if meta.get("exchangeTimezoneName") != "America/New_York":
             return None
         stamps = result.get("timestamp") or []
         quotes = ((result.get("indicators") or {}).get("quote") or [{}])[0]
-        if len(stamps) < 100:
+        sparse = len(stamps) < 100
+        if not stamps or (sparse and (
+            symbol != "TCI" or meta.get("symbol") != symbol
+            or meta.get("exchangeName") != "NYQ" or meta.get("currency") != "USD"
+            or meta.get("instrumentType") != "EQUITY"
+        )):
             return None
         local_times = pd.to_datetime(stamps, unit="s", utc=True).tz_convert("America/New_York")
         # Thinly traded securities may have no 09:30 print and may finish
@@ -1205,6 +1234,10 @@ def fetch_regular_minute_ohlc(symbol: str, target_date: pd.Timestamp, daily_clos
             return None
         high, low = max(highs), min(lows)
         if not (0 < low <= min(first_open, final_close) <= max(first_open, final_close) <= high):
+            return None
+        if sparse and (round(daily_close, 2) != round(final_close, 2) or not corroborate_tci_regular_range(
+            day, {"open": first_open, "high": high, "low": low, "close": final_close}
+        )):
             return None
         return symbol, {"open": first_open, "high": high, "low": low}
     except Exception:

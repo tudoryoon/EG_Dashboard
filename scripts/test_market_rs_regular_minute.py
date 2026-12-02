@@ -73,5 +73,37 @@ class RegularMinuteRangeTests(unittest.TestCase):
         fetch.assert_called_once()
 
 
+    @patch.object(rs.curl_requests, "get")
+    @patch.object(rs.requests, "get")
+    def test_sparse_tci_requires_matching_dated_regular_ohlc(self, get, corroboration):
+        yahoo = self.chart_response()
+        result = yahoo.json.return_value["chart"]["result"][0]
+        result["meta"].update(symbol="TCI", instrumentType="EQUITY", exchangeName="NYQ", currency="USD")
+        result["timestamp"] = result["timestamp"][-2:]
+        result["indicators"]["quote"] = [{
+            "open": [45.86, 45.78], "high": [45.86, 45.78],
+            "low": [45.86, 45.78], "close": [45.86, 45.78],
+        }]
+        historical = Mock()
+        historical.text = """<table><tr><th>Date</th><th>Open</th><th>High</th><th>Low</th><th>Close</th></tr>
+            <tr><td>Nov 12, 2026</td><td>45.86</td><td>45.86</td><td>45.78</td><td>45.78</td></tr></table>"""
+        get.return_value = yahoo
+        corroboration.return_value = historical
+        day = pd.Timestamp("2026-11-12")
+        self.assertEqual(rs.fetch_regular_minute_ohlc("TCI", day, 45.78),
+                         ("TCI", {"open": 45.86, "high": 45.86, "low": 45.78}))
+        self.assertEqual(corroboration.call_args.kwargs["params"]["start"], "2026-11-12")
+        valid = historical.text
+        for wrong_html in (valid.replace("Nov 12", "Nov 11"), valid.replace("<td>45.86</td>", "<td>46.07</td>", 1)):
+            historical.text = wrong_html
+            self.assertIsNone(rs.fetch_regular_minute_ohlc("TCI", day, 45.78))
+        get.reset_mock()
+        corroboration.reset_mock()
+        self.assertIsNone(rs.fetch_regular_minute_ohlc("BRT", day, 45.78))
+        get.assert_called_once()
+        corroboration.assert_not_called()
+
+
+
 if __name__ == "__main__":
     unittest.main()
