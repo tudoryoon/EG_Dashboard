@@ -1,6 +1,28 @@
 {
   "policy": "Remove only separately quantified, non-recurring operating items. Keep reported results when no defensible bridge is available.",
   "quarterOverrides": {
+    "LAES": [
+      {
+        "period": "FY2026 Q3", "periodStart": "2026-07-01", "periodEnd": "2026-09-30",
+        "filed": "2026-10-15", "currency": "USD", "appendIfMissing": true,
+        "source": "https://www.sealsq.com/investors/news-releases/sealsq-corp-announces-9m-2026-preliminary-revenue-of-16.3-million-up-65-year-on-year",
+        "values": {"revenue": 5100000},
+        "metricBasis": {"revenue": "Approximate, derived from preliminary 9M revenue less reported H1 revenue"},
+        "note": "Rounded 9M USD 16.3M less H1 USD 11.2M. H1 source: https://www.sealsq.com/investors/news-releases/sealsq-reports-h1-2026-financial-and-operational-results-revenue-increases-131-to-11.2-million-fy2026-guidance-reaffirmed"
+      },
+      {
+        "period": "FY2026 Q2", "periodStart": "2026-04-01", "periodEnd": "2026-06-30",
+        "filed": "2026-07-06", "currency": "USD", "appendIfMissing": true,
+        "source": "https://www.sealsq.com/investors/news-releases/sealsq-corp-reports-preliminary-h1-2026-results-revenue-up-120-fy-2026-guidance-reaffirmed",
+        "values": {"revenue": 7000000}, "metricBasis": {"revenue": "Approximate preliminary quarter revenue"}
+      },
+      {
+        "period": "FY2026 Q1", "periodStart": "2026-01-01", "periodEnd": "2026-03-31",
+        "filed": "2026-07-06", "currency": "USD", "appendIfMissing": true,
+        "source": "https://www.sealsq.com/investors/news-releases/sealsq-corp-reports-preliminary-h1-2026-results-revenue-up-120-fy-2026-guidance-reaffirmed",
+        "values": {"revenue": 4000000}, "metricBasis": {"revenue": "Approximate preliminary quarter revenue"}
+      }
+    ],
     "BAC": [
       {
         "period": "FY2026 Q3", "periodStart": "2026-07-01", "periodEnd": "2026-09-30",

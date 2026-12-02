@@ -1766,18 +1766,28 @@ def main() -> None:
         if not mapping:
             return ticker, None, None, True
         try:
+            # BTQ reports in CAD; use currency-tagged statements, not the USD SEC parser.
+            statement_only = ticker == "BTQ"
             profile = build_company_financials(
                 ticker,
                 str(row.get("name") or mapping["title"]),
                 mapping["cik"],
                 adjustments_by_ticker,
+                facts_payload={} if statement_only else None,
+                # LAES's interim exhibits cover half years; they are not quarterly statements.
+                ir_releases=[] if statement_only or ticker == "LAES" else None,
             )
-            if ticker in briefing_tickers or ticker in extra_tickers:
+            if statement_only or ticker in briefing_tickers or ticker in extra_tickers:
                 from financial_statement_overlay import load_statements, overlay, apply_verified_quarters
                 try:
                     profile = overlay(profile, load_statements(ticker))
                 except Exception as statement_error:
                     profile["statementError"] = str(statement_error)
+                if statement_only:
+                    if not profile.get("quarters") or not profile.get("statementSourceUrl"):
+                        raise ValueError(f"No currency-tagged quarterly statements for {ticker}")
+                    profile["source"] = "Yahoo Finance quarterly financial statements"
+                    profile["basis"] = f"Reported quarterly statements in {profile['currency']}; no FX conversion."
                 profile = apply_verified_quarters(profile, verified_quarters.get(ticker, []))
                 recompute_quarterly_changes(profile["quarters"])
                 profile["quarters"] = profile["quarters"][:8]

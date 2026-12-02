@@ -288,6 +288,17 @@
       "sharesOutstanding": 569576819
     },
     {
+      "ticker": "BTQ",
+      "name": "BTQ Technologies Corp.",
+      "memberships": {
+        "sp500": false,
+        "nasdaq100": false,
+        "dowjones": false,
+        "russell2000": false
+      },
+      "sharesOutstanding": 149996222
+    },
+    {
       "ticker": "BWXT",
       "name": "BWX Technologies, Inc.",
       "memberships": {
@@ -792,6 +803,17 @@
         "russell2000": false
       },
       "sharesOutstanding": 187519984
+    },
+    {
+      "ticker": "LAES",
+      "name": "SEALSQ Corp",
+      "memberships": {
+        "sp500": false,
+        "nasdaq100": false,
+        "dowjones": false,
+        "russell2000": false
+      },
+      "sharesOutstanding": 224930564
     },
     {
       "ticker": "MAGS",
