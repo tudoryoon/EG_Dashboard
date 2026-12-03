@@ -11,8 +11,8 @@ window.studyNvdaBondData = {
     "maturityDate": "2031-06-15",
     "name": "NVIDIA 2.000% Senior Unsecured Notes 2031"
   },
-  "updatedAt": "2026-12-01",
-  "checkedAt": "2026-12-02T16:53:03+00:00",
+  "updatedAt": "2026-12-02",
+  "checkedAt": "2026-12-03T21:02:31+00:00",
   "defaultRange": "3m",
   "source": {
     "name": "iShares LQD official holdings",
@@ -26,7 +26,7 @@ window.studyNvdaBondData = {
   },
   "coverage": {
     "startDate": "2025-07-25",
-    "endDate": "2026-12-01",
+    "endDate": "2026-12-03",
     "missingWeekdays": [
       "2025-09-01",
       "2025-11-27",
@@ -38,7 +38,8 @@ window.studyNvdaBondData = {
       "2026-05-25",
       "2026-07-03",
       "2026-09-07",
-      "2026-11-26"
+      "2026-11-26",
+      "2026-12-03"
     ],
     "unavailableDates": [
       "2025-09-01",
@@ -51,7 +52,8 @@ window.studyNvdaBondData = {
       "2026-05-25",
       "2026-07-03",
       "2026-09-07",
-      "2026-11-26"
+      "2026-11-26",
+      "2026-12-03"
     ],
     "notHeldDates": [],
     "errors": [],
@@ -3481,6 +3483,16 @@ window.studyNvdaBondData = {
       "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239566&userType=individual&component=holdings&asOfDate=20261201",
       "firstCollectedAt": "2026-12-02T16:53:03+00:00",
       "lastCollectedAt": "2026-12-02T16:53:03+00:00"
+    },
+    {
+      "date": "2026-12-02",
+      "ytmPct": 5.59,
+      "pricePer100": 85.78,
+      "sourceSha256": "446fcd890b991b3503247d99694f260634ce6b88a6ca65b92d74096344be4622",
+      "yieldToWorstPct": 5.59,
+      "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239566&userType=individual&component=holdings&asOfDate=20261202",
+      "firstCollectedAt": "2026-12-03T21:02:31+00:00",
+      "lastCollectedAt": "2026-12-03T21:02:31+00:00"
     }
   ]
 };
