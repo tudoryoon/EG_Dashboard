@@ -1,8 +1,8 @@
 window.studyCalendarData = {
-  "updatedAt": "2026-12-02",
+  "updatedAt": "2026-12-03",
   "timezone": "America/New_York",
   "displayTimezone": "Asia/Seoul",
-  "calendarToday": "2026-12-01",
+  "calendarToday": "2026-12-02",
   "coverage": {
     "dailyBriefingUniverse": 226,
     "matchedEarnings": 23,
@@ -275,11 +275,11 @@ window.studyCalendarData = {
       {
         "ticker": "BHP",
         "name": "BHP",
-        "date": "2026-12-01",
+        "date": "2026-12-08",
         "status": "single-source",
         "verificationStatus": "single-source",
         "candidateDates": [
-          "2026-12-01"
+          "2026-12-08"
         ]
       },
       {
@@ -436,8 +436,8 @@ window.studyCalendarData = {
         "ticker": "CRDO",
         "name": "Credo",
         "date": "2026-12-01",
-        "status": "cross-checked",
-        "verificationStatus": "cross-checked",
+        "status": "single-source",
+        "verificationStatus": "single-source",
         "candidateDates": [
           "2026-12-01"
         ]
@@ -1047,8 +1047,8 @@ window.studyCalendarData = {
         "ticker": "MDB",
         "name": "MongoDB",
         "date": "2026-12-01",
-        "status": "cross-checked",
-        "verificationStatus": "cross-checked",
+        "status": "single-source",
+        "verificationStatus": "single-source",
         "candidateDates": [
           "2026-12-01"
         ]
@@ -1105,8 +1105,8 @@ window.studyCalendarData = {
         "ticker": "MRVL",
         "name": "Marvell",
         "date": "2026-12-01",
-        "status": "cross-checked",
-        "verificationStatus": "cross-checked",
+        "status": "single-source",
+        "verificationStatus": "single-source",
         "candidateDates": [
           "2026-12-01"
         ]
@@ -1220,8 +1220,8 @@ window.studyCalendarData = {
         "ticker": "NTAP",
         "name": "NetApp",
         "date": "2026-12-01",
-        "status": "cross-checked",
-        "verificationStatus": "cross-checked",
+        "status": "single-source",
+        "verificationStatus": "single-source",
         "candidateDates": [
           "2026-12-01"
         ]
@@ -1308,8 +1308,8 @@ window.studyCalendarData = {
         "ticker": "OKTA",
         "name": "Okta",
         "date": "2026-12-01",
-        "status": "cross-checked",
-        "verificationStatus": "cross-checked",
+        "status": "single-source",
+        "verificationStatus": "single-source",
         "candidateDates": [
           "2026-12-01"
         ]
@@ -1922,31 +1922,30 @@ window.studyCalendarData = {
     ],
     "sources": {
       "Nasdaq": {
-        "successfulChecks": 33,
-        "failedChecks": 7,
-        "lastSuccessAt": "2026-12-02T11:10:13+09:00",
+        "successfulChecks": 34,
+        "failedChecks": 6,
+        "lastSuccessAt": "2026-12-03T11:10:02+09:00",
         "warnings": [
           "2026-12-23: RuntimeError: Nasdaq earnings request failed for 2026-12-23: Nasdaq missing rows; not a verified empty day",
           "2026-12-24: RuntimeError: Nasdaq earnings request failed for 2026-12-24: Nasdaq missing rows; not a verified empty day",
           "2026-12-25: RuntimeError: Nasdaq earnings request failed for 2026-12-25: Nasdaq missing rows; not a verified empty day",
           "2026-12-29: RuntimeError: Nasdaq earnings request failed for 2026-12-29: Nasdaq missing rows; not a verified empty day",
           "2026-12-31: RuntimeError: Nasdaq earnings request failed for 2026-12-31: Nasdaq missing rows; not a verified empty day",
-          "2027-01-01: RuntimeError: Nasdaq earnings request failed for 2027-01-01: Nasdaq missing rows; not a verified empty day",
-          "2027-01-07: RuntimeError: Nasdaq earnings request failed for 2027-01-07: Nasdaq missing rows; not a verified empty day"
+          "2027-01-01: RuntimeError: Nasdaq earnings request failed for 2027-01-01: Nasdaq missing rows; not a verified empty day"
         ]
       },
       "Yahoo": {
         "successfulChecks": 225,
         "failedChecks": 0,
-        "lastSuccessAt": "2026-12-02T11:10:13+09:00",
+        "lastSuccessAt": "2026-12-03T11:10:02+09:00",
         "warnings": []
       }
     },
-    "checkedAt": "2026-12-02T11:10:13+09:00",
+    "checkedAt": "2026-12-03T11:10:02+09:00",
     "counts": {
       "outside-window": 202,
-      "cross-checked": 18,
-      "single-source": 2,
+      "cross-checked": 13,
+      "single-source": 7,
       "excluded-etf": 1,
       "confirmed": 1,
       "conflict": 2
@@ -1989,7 +1988,7 @@ window.studyCalendarData = {
               "date": "2026-11-30",
               "session": "",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-11-30",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": null,
               "dateRange": null
             }
@@ -2021,36 +2020,27 @@ window.studyCalendarData = {
           "ticker": "CRDO",
           "date": "2026-12-01",
           "usDate": "2026-12-01",
-          "kstDate": "2026-12-02",
-          "time": "06:00 이후",
-          "session": "A",
+          "kstDate": "2026-12-01",
+          "time": "시간 미정",
+          "session": "",
           "kind": "earnings",
           "confirmed": false,
           "title": "Credo (CRDO) 실적 발표",
           "sector": "통신 인프라",
-          "sourceLabel": "Nasdaq + Yahoo",
+          "sourceLabel": "Nasdaq",
           "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-01",
-          "verificationStatus": "cross-checked",
-          "verificationLabel": "예상·교차 확인",
+          "verificationStatus": "single-source",
+          "verificationLabel": "예상·단일 출처",
           "stale": false,
-          "note": "예상·교차 확인 · Nasdaq + Yahoo · 회계분기 종료 Oct/2026 · EPS 컨센서스 $1.03",
+          "note": "예상·단일 출처 · Nasdaq · 회계분기 종료 Oct/2026 · EPS 컨센서스 $1.03",
           "evidence": [
             {
               "source": "Nasdaq",
               "date": "2026-12-01",
-              "session": "A",
-              "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-01",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
-              "providerEstimate": null,
-              "dateRange": null
-            },
-            {
-              "source": "Yahoo",
-              "date": "2026-12-01",
               "session": "",
-              "url": "https://finance.yahoo.com/quote/CRDO/",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
-              "providerEstimate": false,
+              "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-01",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
+              "providerEstimate": null,
               "dateRange": null
             }
           ]
@@ -2059,36 +2049,27 @@ window.studyCalendarData = {
           "ticker": "MDB",
           "date": "2026-12-01",
           "usDate": "2026-12-01",
-          "kstDate": "2026-12-02",
-          "time": "06:00 이후",
-          "session": "A",
+          "kstDate": "2026-12-01",
+          "time": "시간 미정",
+          "session": "",
           "kind": "earnings",
           "confirmed": false,
           "title": "MongoDB (MDB) 실적 발표",
           "sector": "S/W & 플랫폼",
-          "sourceLabel": "Nasdaq + Yahoo",
+          "sourceLabel": "Nasdaq",
           "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-01",
-          "verificationStatus": "cross-checked",
-          "verificationLabel": "예상·교차 확인",
+          "verificationStatus": "single-source",
+          "verificationLabel": "예상·단일 출처",
           "stale": false,
-          "note": "예상·교차 확인 · Nasdaq + Yahoo · 회계분기 종료 Oct/2026 · EPS 컨센서스 $0.08",
+          "note": "예상·단일 출처 · Nasdaq · 회계분기 종료 Oct/2026 · EPS 컨센서스 $0.08",
           "evidence": [
             {
               "source": "Nasdaq",
               "date": "2026-12-01",
-              "session": "A",
-              "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-01",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
-              "providerEstimate": null,
-              "dateRange": null
-            },
-            {
-              "source": "Yahoo",
-              "date": "2026-12-01",
               "session": "",
-              "url": "https://finance.yahoo.com/quote/MDB/",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
-              "providerEstimate": false,
+              "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-01",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
+              "providerEstimate": null,
               "dateRange": null
             }
           ]
@@ -2097,36 +2078,27 @@ window.studyCalendarData = {
           "ticker": "MRVL",
           "date": "2026-12-01",
           "usDate": "2026-12-01",
-          "kstDate": "2026-12-02",
-          "time": "06:00 이후",
-          "session": "A",
+          "kstDate": "2026-12-01",
+          "time": "시간 미정",
+          "session": "",
           "kind": "earnings",
           "confirmed": false,
           "title": "Marvell (MRVL) 실적 발표",
           "sector": "반도체(대형주)",
-          "sourceLabel": "Nasdaq + Yahoo",
+          "sourceLabel": "Nasdaq",
           "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-01",
-          "verificationStatus": "cross-checked",
-          "verificationLabel": "예상·교차 확인",
+          "verificationStatus": "single-source",
+          "verificationLabel": "예상·단일 출처",
           "stale": false,
-          "note": "예상·교차 확인 · Nasdaq + Yahoo · 회계분기 종료 Oct/2026 · EPS 컨센서스 $0.79",
+          "note": "예상·단일 출처 · Nasdaq · 회계분기 종료 Oct/2026 · EPS 컨센서스 $0.79",
           "evidence": [
             {
               "source": "Nasdaq",
               "date": "2026-12-01",
-              "session": "A",
-              "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-01",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
-              "providerEstimate": null,
-              "dateRange": null
-            },
-            {
-              "source": "Yahoo",
-              "date": "2026-12-01",
               "session": "",
-              "url": "https://finance.yahoo.com/quote/MRVL/",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
-              "providerEstimate": false,
+              "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-01",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
+              "providerEstimate": null,
               "dateRange": null
             }
           ]
@@ -2135,36 +2107,27 @@ window.studyCalendarData = {
           "ticker": "NTAP",
           "date": "2026-12-01",
           "usDate": "2026-12-01",
-          "kstDate": "2026-12-02",
-          "time": "06:00 이후",
-          "session": "A",
+          "kstDate": "2026-12-01",
+          "time": "시간 미정",
+          "session": "",
           "kind": "earnings",
           "confirmed": false,
           "title": "NetApp (NTAP) 실적 발표",
           "sector": "S/W & 플랫폼",
-          "sourceLabel": "Nasdaq + Yahoo",
+          "sourceLabel": "Nasdaq",
           "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-01",
-          "verificationStatus": "cross-checked",
-          "verificationLabel": "예상·교차 확인",
+          "verificationStatus": "single-source",
+          "verificationLabel": "예상·단일 출처",
           "stale": false,
-          "note": "예상·교차 확인 · Nasdaq + Yahoo · 회계분기 종료 Oct/2026 · EPS 컨센서스 $2.14",
+          "note": "예상·단일 출처 · Nasdaq · 회계분기 종료 Oct/2026 · EPS 컨센서스 $2.14",
           "evidence": [
             {
               "source": "Nasdaq",
               "date": "2026-12-01",
-              "session": "A",
-              "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-01",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
-              "providerEstimate": null,
-              "dateRange": null
-            },
-            {
-              "source": "Yahoo",
-              "date": "2026-12-01",
               "session": "",
-              "url": "https://finance.yahoo.com/quote/NTAP/",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
-              "providerEstimate": false,
+              "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-01",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
+              "providerEstimate": null,
               "dateRange": null
             }
           ]
@@ -2173,64 +2136,26 @@ window.studyCalendarData = {
           "ticker": "OKTA",
           "date": "2026-12-01",
           "usDate": "2026-12-01",
-          "kstDate": "2026-12-02",
-          "time": "06:00 이후",
-          "session": "A",
-          "kind": "earnings",
-          "confirmed": false,
-          "title": "Okta (OKTA) 실적 발표",
-          "sector": "사이버보안",
-          "sourceLabel": "Nasdaq + Yahoo",
-          "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-01",
-          "verificationStatus": "cross-checked",
-          "verificationLabel": "예상·교차 확인",
-          "stale": false,
-          "note": "예상·교차 확인 · Nasdaq + Yahoo · 회계분기 종료 Oct/2026 · EPS 컨센서스 $0.43",
-          "evidence": [
-            {
-              "source": "Nasdaq",
-              "date": "2026-12-01",
-              "session": "A",
-              "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-01",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
-              "providerEstimate": null,
-              "dateRange": null
-            },
-            {
-              "source": "Yahoo",
-              "date": "2026-12-01",
-              "session": "",
-              "url": "https://finance.yahoo.com/quote/OKTA/",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
-              "providerEstimate": false,
-              "dateRange": null
-            }
-          ]
-        },
-        {
-          "ticker": "BHP",
-          "date": "2026-12-01",
-          "usDate": "2026-12-01",
           "kstDate": "2026-12-01",
           "time": "시간 미정",
           "session": "",
           "kind": "earnings",
           "confirmed": false,
-          "title": "BHP (BHP) 실적 발표",
-          "sector": "원자재",
+          "title": "Okta (OKTA) 실적 발표",
+          "sector": "사이버보안",
           "sourceLabel": "Nasdaq",
           "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-01",
           "verificationStatus": "single-source",
           "verificationLabel": "예상·단일 출처",
           "stale": false,
-          "note": "예상·단일 출처 · Nasdaq · 회계분기 종료 Sep/2026",
+          "note": "예상·단일 출처 · Nasdaq · 회계분기 종료 Oct/2026 · EPS 컨센서스 $0.43",
           "evidence": [
             {
               "source": "Nasdaq",
               "date": "2026-12-01",
               "session": "",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-01",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": null,
               "dateRange": null
             }
@@ -2259,7 +2184,7 @@ window.studyCalendarData = {
               "date": "2026-12-02",
               "session": "A",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-02",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": null,
               "dateRange": null
             },
@@ -2268,7 +2193,7 @@ window.studyCalendarData = {
               "date": "2026-12-02",
               "session": "",
               "url": "https://finance.yahoo.com/quote/CRM/",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2324,7 +2249,7 @@ window.studyCalendarData = {
               "date": "2026-12-02",
               "session": "A",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-02",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": null,
               "dateRange": null
             },
@@ -2333,7 +2258,7 @@ window.studyCalendarData = {
               "date": "2026-12-02",
               "session": "",
               "url": "https://finance.yahoo.com/quote/SNOW/",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2366,14 +2291,14 @@ window.studyCalendarData = {
           "verificationStatus": "cross-checked",
           "verificationLabel": "예상·교차 확인",
           "stale": false,
-          "note": "예상·교차 확인 · Nasdaq + Yahoo · 회계분기 종료 Oct/2026 · EPS 컨센서스 $5.65",
+          "note": "예상·교차 확인 · Nasdaq + Yahoo · 회계분기 종료 Oct/2026 · EPS 컨센서스 $5.71",
           "evidence": [
             {
               "source": "Nasdaq",
               "date": "2026-12-03",
               "session": "A",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-03",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": null,
               "dateRange": null
             },
@@ -2382,7 +2307,7 @@ window.studyCalendarData = {
               "date": "2026-12-03",
               "session": "",
               "url": "https://finance.yahoo.com/quote/ULTA/",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2430,7 +2355,7 @@ window.studyCalendarData = {
               "date": "2026-12-07",
               "session": "",
               "url": "https://finance.yahoo.com/quote/RR/",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": true,
               "dateRange": null
             },
@@ -2439,7 +2364,7 @@ window.studyCalendarData = {
               "date": "2027-01-19",
               "session": "",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-19",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": null,
               "dateRange": null
             }
@@ -2468,7 +2393,7 @@ window.studyCalendarData = {
               "date": "2026-12-08",
               "session": "A",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-08",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": null,
               "dateRange": null
             },
@@ -2477,8 +2402,37 @@ window.studyCalendarData = {
               "date": "2026-12-08",
               "session": "",
               "url": "https://finance.yahoo.com/quote/SNPS/",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": false,
+              "dateRange": null
+            }
+          ]
+        },
+        {
+          "ticker": "BHP",
+          "date": "2026-12-08",
+          "usDate": "2026-12-08",
+          "kstDate": "2026-12-08",
+          "time": "시간 미정",
+          "session": "",
+          "kind": "earnings",
+          "confirmed": false,
+          "title": "BHP (BHP) 실적 발표",
+          "sector": "원자재",
+          "sourceLabel": "Nasdaq",
+          "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-08",
+          "verificationStatus": "single-source",
+          "verificationLabel": "예상·단일 출처",
+          "stale": false,
+          "note": "예상·단일 출처 · Nasdaq · 회계분기 종료 Sep/2026",
+          "evidence": [
+            {
+              "source": "Nasdaq",
+              "date": "2026-12-08",
+              "session": "",
+              "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-08",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
+              "providerEstimate": null,
               "dateRange": null
             }
           ]
@@ -2506,7 +2460,7 @@ window.studyCalendarData = {
               "date": "2026-12-08",
               "session": "",
               "url": "https://finance.yahoo.com/quote/UEC/",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": false,
               "dateRange": null
             },
@@ -2515,7 +2469,7 @@ window.studyCalendarData = {
               "date": "2026-12-09",
               "session": "",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-09",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": null,
               "dateRange": null
             }
@@ -2557,7 +2511,7 @@ window.studyCalendarData = {
               "date": "2026-12-09",
               "session": "A",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-09",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": null,
               "dateRange": null
             },
@@ -2566,7 +2520,7 @@ window.studyCalendarData = {
               "date": "2026-12-09",
               "session": "",
               "url": "https://finance.yahoo.com/quote/AVGO/",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2595,7 +2549,7 @@ window.studyCalendarData = {
               "date": "2026-12-10",
               "session": "A",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-10",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": null,
               "dateRange": null
             },
@@ -2604,7 +2558,7 @@ window.studyCalendarData = {
               "date": "2026-12-10",
               "session": "",
               "url": "https://finance.yahoo.com/quote/COST/",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2633,7 +2587,7 @@ window.studyCalendarData = {
               "date": "2026-12-10",
               "session": "A",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-10",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": null,
               "dateRange": null
             },
@@ -2642,7 +2596,7 @@ window.studyCalendarData = {
               "date": "2026-12-10",
               "session": "",
               "url": "https://finance.yahoo.com/quote/PL/",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2682,7 +2636,7 @@ window.studyCalendarData = {
               "date": "2026-12-10",
               "session": "B",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-10",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": null,
               "dateRange": null
             },
@@ -2691,7 +2645,7 @@ window.studyCalendarData = {
               "date": "2026-12-10",
               "session": "",
               "url": "https://finance.yahoo.com/quote/CIEN/",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2728,7 +2682,7 @@ window.studyCalendarData = {
               "date": "2026-12-14",
               "session": "A",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-14",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": null,
               "dateRange": null
             },
@@ -2737,7 +2691,7 @@ window.studyCalendarData = {
               "date": "2026-12-14",
               "session": "",
               "url": "https://finance.yahoo.com/quote/ORCL/",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2777,7 +2731,7 @@ window.studyCalendarData = {
               "date": "2026-12-17",
               "session": "A",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-17",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": null,
               "dateRange": null
             },
@@ -2786,7 +2740,7 @@ window.studyCalendarData = {
               "date": "2026-12-17",
               "session": "",
               "url": "https://finance.yahoo.com/quote/MU/",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2815,7 +2769,7 @@ window.studyCalendarData = {
               "date": "2026-12-17",
               "session": "A",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-17",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": null,
               "dateRange": null
             },
@@ -2824,7 +2778,7 @@ window.studyCalendarData = {
               "date": "2026-12-17",
               "session": "",
               "url": "https://finance.yahoo.com/quote/NKE/",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2853,7 +2807,7 @@ window.studyCalendarData = {
               "date": "2026-12-17",
               "session": "B",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-17",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": null,
               "dateRange": null
             },
@@ -2862,7 +2816,7 @@ window.studyCalendarData = {
               "date": "2026-12-17",
               "session": "",
               "url": "https://finance.yahoo.com/quote/ACN/",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2903,7 +2857,7 @@ window.studyCalendarData = {
               "date": "2026-12-18",
               "session": "",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-18",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": null,
               "dateRange": null
             },
@@ -2912,7 +2866,7 @@ window.studyCalendarData = {
               "date": "2026-12-18",
               "session": "",
               "url": "https://finance.yahoo.com/quote/CCL/",
-              "fetchedAt": "2026-12-02T11:10:13+09:00",
+              "fetchedAt": "2026-12-03T11:10:02+09:00",
               "providerEstimate": true,
               "dateRange": null
             }
