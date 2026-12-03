@@ -19613,7 +19613,7 @@ function mountOpenrouterShare(host, detail=false) {
   host.innerHTML=`<label class="ai-change-control">집계 기준 <select aria-label="OpenRouter 점유율 집계 기준">
     <option value="models"${modelWeeks?"":" disabled"}>전체 모델 합산</option><option value="authors">작성자별 장기 추이</option></select></label><div></div>`;
   const picker=host.querySelector("select"), plot=host.lastElementChild;
-  picker.value=modelWeeks?"models":"authors";
+  picker.value=usage?.companyHistory?.dates?.length || !modelWeeks ? "authors" : "models";
   function draw() {
     for (const c of plot.querySelectorAll("canvas")) {
       const chart=Chart.getChart(c), i=charts.indexOf(chart);
@@ -19640,36 +19640,44 @@ async function renderAiMarketOverview() {
   usOverviewRoot.classList.remove("hidden");
   companyGrid.classList.add("hidden");
   companyGrid.innerHTML = "";
-  usOverviewRoot.innerHTML = '<section class="ai-market-summary"><h2>AI Data</h2><div class="ai-trends"></div><div></div></section>';
-  const body = usOverviewRoot.lastElementChild.lastElementChild;
+  usOverviewRoot.innerHTML = `<section class="ai-market-summary"><h2>AI Data</h2>
+    <div class="ai-trends" aria-label="Ramp"><article data-slot="adoption"></article><article data-slot="spend"></article><article data-slot="price"></article></div>
+    <div class="ai-trends" aria-label="OpenRouter"><article data-slot="usage"></article><article data-slot="share"></article><article data-slot="implementation"></article></div>
+    <div class="ai-trends"><article data-slot="index"></article><article data-slot="revenue"></article></div>
+    <article class="ramp-ms"></article><div data-ai-summary></div></section>`;
+  const body = usOverviewRoot.querySelector("[data-ai-summary]");
   const routes = DASHBOARD_ROUTE_META.Tech.nestedViews.AIData.views;
-  const grid = body.previousElementSibling;
-  const shareMap = document.createElement("article");
-  shareMap.className = "ramp-ms";
-  grid.after(shareMap);
-  const slots = Array.from({length:7}, () => grid.appendChild(document.createElement("article")));
-  mountOpenrouterShare(slots[6]);
+  const shareMap = usOverviewRoot.querySelector(".ramp-ms");
+  const slots = Object.fromEntries(Array.from(usOverviewRoot.querySelectorAll("[data-slot]"), el=>[el.dataset.slot,el]));
+  mountOpenrouterShare(slots.share);
+  const impl = openrouterRankingsData.implementationSpend;
+  slots.implementation.innerHTML = `<h3><a href="#/tech/ai-data/${routes.OpenRouter}">Implementation 지출 비중 ›</a></h3>` +
+    (impl?.models?.length ? `<small>OpenRouter · 최근 ${impl.windowDays}일 · ${escapeHtml(impl.observed)} UTC${impl.stale ? " · 이전 수집값" : ""}</small>
+      <strong>${(100*impl.share).toFixed(1)}%</strong><small>전체 지출 중 소프트웨어 구현</small>
+      <h4>구현 지출 내 모델별 비중</h4><ol class="ai-implementation-models">${impl.models.map(m=>`<li>
+        <span>${escapeHtml(m.name)}</span><span>${(100*m.share).toFixed(1)}%</span>
+        <meter aria-hidden="true" min="0" max="1" value="${m.share}"></meter></li>`).join("")}</ol>` : '<p>공개 수치 수집 대기 중</p>');
   const plot = (i, key, spec) => renderAiTrendPlot(slots[i], {route:routes[key], ...spec});
   const usd = (v,digits) => "$" + v.toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits});
   function rampPlots(data) {
     renderRampShareMap(shareMap,data);
     for (const [i,title,context,rows,format,points] of [
-      [0,"기업 AI 도입률","Ramp · 미국 기업 표본 · 월별",data.adoption.rows,v=>v.toFixed(1)+"%",true],
-      [1,"직원당 월 AI 지출","Ramp · AI 유료 이용 기업 · 중앙값",data.monthly,v=>usd(v,2),false],
-      [3,"기업 토큰 혼합 단가","Ramp · 100만 토큰당 USD · 일별",data.prices.all_tokens,v=>usd(v,3),false],
-    ]) plot(i,"Ramp",{title,context,dates:rows.map(r=>r[0]),series:[{label:i===1?"중앙값":"전체",values:rows.map(r=>r[1])}],format,points});
+      ["adoption","기업 AI 도입률","Ramp · 미국 기업 표본 · 월별",data.adoption.rows,v=>v.toFixed(1)+"%",true],
+      ["spend","직원당 월 AI 지출","Ramp · AI 유료 이용 기업 · 중앙값",data.monthly,v=>usd(v,2),false],
+      ["price","기업 토큰 혼합 단가","Ramp · 100만 토큰당 USD · 일별",data.prices.all_tokens,v=>usd(v,3),false],
+    ]) plot(i,"Ramp",{title,context,dates:rows.map(r=>r[0]),series:[{label:i==="spend"?"중앙값":"전체",values:rows.map(r=>r[1])}],format,points});
   }
   const usage = openrouterRankingsData.weeklyUsage;
   const history = usage?.companyHistory;
   const weeks = (history?.dates ?? []).filter(d=>Date.parse(d)+6*86400000<=Date.parse(usage.asOf));
-  plot(2,"OpenRouter",{title:"주간 토큰 사용량",context:"OpenRouter · 완료 주 · 주 시작일",dates:weeks,
+  plot("usage","OpenRouter",{title:"주간 토큰 사용량",context:"OpenRouter · 완료 주 · 주 시작일",dates:weeks,
     series:["OpenAI","Anthropic"].map(label=>({label,values:weeks.map(d=>history.series?.[label.toLowerCase()]?.[history.dates.indexOf(d)])})),
     format:v=>formatOpenrouterCount(v,"short"),cadence:"week"});
   const prices = buildTokenPriceChartData(tokenPriceIndexData.series ?? {},null);
-  plot(4,"TokenPrice",{title:"시장 토큰 가격 지수",context:"Silicon Data · 100만 토큰당 USD · 일별",dates:prices.labels,
+  plot("index","TokenPrice",{title:"시장 토큰 가격 지수",context:"Silicon Data · 100만 토큰당 USD · 일별",dates:prices.labels,
     series:prices.datasets.map(d=>({label:d.label,values:d.data,color:d.borderColor})),selectable:true,format:v=>usd(v,3)});
   const revenue = llmDashboardData.revenue;
-  plot(5,"LLM",{title:"랩 매출 런레이트",context:"회사 발표·언론 보도 · 관측월 기준",dates:revenue?.labels ?? [],
+  plot("revenue","LLM",{title:"랩 매출 런레이트",context:"회사 발표·언론 보도 · 관측월 기준",dates:revenue?.labels ?? [],
     series:(revenue?.series ?? []).filter(s=>s.mode==="actual").map(s=>({label:s.name.split(" ")[0],values:s.values})),
     format:v=>usd(v,1)+"B",cadence:"reports"});
   const amount = (v, places, suffix = "") => Number.isFinite(v)
@@ -19701,7 +19709,7 @@ async function renderAiMarketOverview() {
   } catch {
     if (body.isConnected) {
       paint(null, "Ramp 데이터 로드 실패");
-      [0,1,3].forEach(i=>{slots[i].hidden=true;});
+      ["adoption","spend","price"].forEach(i=>{slots[i].hidden=true;});
     }
   }
 }

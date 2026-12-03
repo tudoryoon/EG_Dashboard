@@ -12234,6 +12234,9 @@ h1 {
 .ai-market-summary a { color: #146767; }
 .ai-trends { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px 20px; margin: 14px 0 20px; }
 .ai-trends article { border-top: 2px solid #cdd9d7; padding: 10px 0 0; min-width: 0; }
+.ai-implementation-models { list-style: none; padding: 0; margin: 0; }
+.ai-implementation-models li { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: baseline; gap: 0 8px; margin-bottom: 6px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ai-implementation-models meter { grid-column: 1 / -1; width: 100%; height: 7px; }
 .ai-trend-values { display: flex; flex-wrap: wrap; gap: 5px 14px; margin: 7px 0; }
 .ai-trend-changes { font-size: 12px; font-variant-numeric: tabular-nums; }
 .ai-trend-changes span { display: inline-block; margin-right: 5px; }

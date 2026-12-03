@@ -29,9 +29,15 @@ async function pair(panel) {
       });
       await p.goto("http://dashboard.test/#/tech/ai-data/overview",{waitUntil:"domcontentloaded"});
       await p.waitForFunction(()=>document.querySelectorAll(".ai-trends canvas").length===14);
-      const panels = p.locator(".ai-trends article");
-      const shares = panels.nth(6);
+      const panels = p.locator(".ai-trends article:has(canvas)");
+      const shares = p.locator('[data-slot="share"]');
+      const routerRow = p.locator(".ai-trends").nth(1);
+      assert.deepEqual(await routerRow.locator("article").evaluateAll(els=>els.map(el=>el.dataset.slot)),["usage","share","implementation"]);
+      assert.equal(await routerRow.locator("meter").count(),await p.evaluate(()=>window.openrouterRankingsData.implementationSpend.models.length));
       const verifyShares = async panel => {
+        const picker=panel.getByLabel("OpenRouter 점유율 집계 기준");
+        assert.equal(await picker.inputValue(),"authors");
+        await picker.selectOption("models");
         const result=await panel.evaluate(el=>{
           const u=window.openrouterRankingsData.weeklyUsage, w=Object.values(u.completedCompanyWeeks).at(-1);
           const l=Chart.getChart(el.querySelector("canvas"));
@@ -48,7 +54,7 @@ async function pair(panel) {
       assert.equal((await pair(detail)).visible,4);
       await p.goBack();
       await shares.getByLabel("OpenRouter 점유율 집계 기준").selectOption("authors");
-      const prices = panels.nth(4);
+      const prices = p.locator('[data-slot="index"]');
       const activePrices = () => prices.evaluate(el => [...el.querySelectorAll("canvas")].map(c => {
         const chart = Chart.getChart(c);
         return chart.data.datasets.filter((_, i) => chart.isDatasetVisible(i)).map(d => d.label);
@@ -110,7 +116,7 @@ async function pair(panel) {
         assert((await pair(panel)).colored);
       }
       assert(Math.abs((await pair(panels.first())).current[0]-expected[1])<1e-8);
-      const weeklyPanel = panels.nth(2);
+      const weeklyPanel = p.locator('[data-slot="usage"]');
       await weeklyPanel.locator("select").selectOption("mom");
       const weeklyExpected = await weeklyPanel.evaluate(el => {
         const data = Chart.getChart(el.querySelector("canvas")).data.datasets[0].data;
