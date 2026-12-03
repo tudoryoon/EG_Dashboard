@@ -457,6 +457,36 @@ def build_daily_usage_payload(existing_daily: dict[str, Any] | None = None, publ
     }
 
 
+def implementation_snapshot(raw, model_names):
+    # The tokens branch has the same field names but a different denominator.
+    spend = raw["data"]["spend"]
+    task, = (row for row in spend["tasks"] if row["tag"] == "software.implementation")
+    def share(value):
+        if not isinstance(value, (int, float)) or not 0 <= value <= 1:
+            raise ValueError("Invalid OpenRouter spend share")
+        return value
+
+    models = [{"id": row["model"], "name": display_name(row["model"], model_names),
+               "share": share(row["share"]), "deltaPp": row.get("deltaPp")}
+              for row in task["models"]]
+    if (not models or len({row["id"] for row in models}) != len(models)
+            or sum(row["share"] for row in models) > 1.000001 or spend["windowDays"] <= 0):
+        raise ValueError("Invalid OpenRouter task-spend ranking")
+    return {"share": share(task["spendShareOfTotal"]), "windowDays": spend["windowDays"],
+            "models": sorted(models, key=lambda m: -m["share"])}
+
+
+def refresh_implementation(previous, model_names):
+    try:
+        snapshot = implementation_snapshot(fetch_json(f"{RANKINGS_API_BASE}/task-spend"), model_names)
+        observed = datetime.now(timezone.utc).date().isoformat()
+        history = {**previous.get("history", {}), observed: snapshot["share"]}
+        return {**snapshot, "observed": observed, "history": history}
+    except (requests.RequestException, KeyError, ValueError, TypeError) as error:
+        print(f"::warning::OpenRouter implementation spend refresh failed: {error}")
+        return {**previous, "stale": True}
+
+
 def build_payload() -> dict[str, Any]:
     existing_payload = load_existing_payload()
     model_names = build_model_name_map()
@@ -521,6 +551,7 @@ def build_payload() -> dict[str, Any]:
         ],
         "charts": charts,
         "weeklyUsage": weekly_usage,
+        "implementationSpend": refresh_implementation(existing_payload.get("implementationSpend", {}), model_names),
         "dailyUsage": build_daily_usage_payload(existing_payload.get("dailyUsage"), daily_rows),
         "leaderboards": leaderboards,
     }

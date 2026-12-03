@@ -25151,6 +25151,24 @@ function bindOpenrouterUsageControls() {
   });
 }
 
+function renderOpenrouterImplementation() {
+  const data = openrouterRankingsData.implementationSpend;
+  if (!data?.models?.length) return '<article class="us-panel"><h3>Implementation 지출 비중</h3><p>공개 수치 수집 대기 중</p></article>';
+  const pct = (share, digits = 1) => (share * 100).toFixed(digits) + "%";
+  const rows = data.models.map((m, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(m.name)}</td>
+    <td>${pct(m.share)}</td><td>${Number.isFinite(m.deltaPp) ? (m.deltaPp > 0 ? "+" : "") + m.deltaPp.toFixed(1) + "%p" : "-"}</td>
+    <td>${pct(data.share * m.share, 2)}</td></tr>`).join("");
+  return `<article class="us-panel openrouter-chart-panel">
+    <div class="openrouter-section-head"><div><h3>Implementation · 전체 지출의 ${pct(data.share)}</h3>
+    <p>최근 ${data.windowDays}일 OpenRouter 작업별 지출 중 소프트웨어 구현에 쓰인 비중</p></div>
+    <div class="openrouter-source"><span>${data.stale ? "최근 수집 실패 · " : ""}관측 ${escapeHtml(data.observed)} UTC</span>
+    <a href="https://openrouter.ai/rankings" target="_blank" rel="noreferrer">OpenRouter · Top models by task</a></div></div>
+    <div class="openrouter-usage-table-wrap"><table class="openrouter-usage-table"><thead><tr>
+    <th>순위</th><th>모델</th><th>구현 지출 내 비중</th><th>비중 변화</th><th>전체 지출 대비 구현 기여</th>
+    </tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="openrouter-caption">전체 지출 대비 구현 기여 = 구현 작업 비중 × 해당 작업 내 모델 비중. 토큰 사용량이나 모델의 모든 작업 지출 점유율이 아닙니다.</p></article>`;
+}
+
 function renderOpenrouterOverview() {
   destroyCharts();
   companyGrid.classList.add("hidden");
@@ -25237,6 +25255,7 @@ function renderOpenrouterOverview() {
       </div>
 
       ${renderOpenrouterUsageSection()}
+      ${renderOpenrouterImplementation()}
       <article class="us-panel openrouter-chart-panel">
         <div class="openrouter-section-head">
           <div>
