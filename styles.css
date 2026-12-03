@@ -12241,6 +12241,7 @@ h1 {
 .ai-change-control { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; font-size: 12px; }
 .ai-change-control select { font: inherit; color: inherit; padding: 3px 5px; }
 .ai-change-frame { height: 200px; }
+.or-share-detail .ai-trend-frame:not(.ai-change-frame) { height:clamp(260px,42vh,440px); }
 @media (max-width: 1050px) { .ai-trends { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 620px) { .ai-trends { grid-template-columns: 1fr; } }
 .ai-market-summary dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(195px,100%),1fr)); gap: 14px; }

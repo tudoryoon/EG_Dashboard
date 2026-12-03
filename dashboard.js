@@ -172,6 +172,7 @@ const aiMarketSections = {
   Overview: { label: "한눈에 보기", render: renderAiMarketOverview },
   Ramp: { label: "도입·지출 · RAMP", render: renderStudyRampOverview },
   OpenRouter: { label: "모델 사용량 · OpenRouter", render: renderOpenrouterOverview },
+  OpenRouterShare: { label: "5사 점유율 · OpenRouter", render: renderOpenrouterShareView },
   TokenPrice: { label: "토큰 가격 · Silicon Data", render: renderTokenPriceOverview },
   LLM: { label: "랩 매출 · LLM", render: renderLlmOverview },
 };
@@ -650,7 +651,7 @@ const DASHBOARD_ROUTE_META = {
     nestedViews: {
       AIData: {
         viewStateKey: "aiMarketView", defaultView: "Overview",
-        views: { Overview: "overview", Ramp: "ramp", OpenRouter: "openrouter", TokenPrice: "token-price-index", LLM: "llm" },
+        views: { Overview: "overview", Ramp: "ramp", OpenRouter: "openrouter", OpenRouterShare: "openrouter-share", TokenPrice: "token-price-index", LLM: "llm" },
       },
     },
   },
@@ -19420,7 +19421,7 @@ function aiTrendChanges(dates, values, end, cadence, points) {
   }).join(" ");
 }
 
-function renderAiTrendPlot(host, {title, route, context, dates, series, format, cadence, points, selectable = false}) {
+function renderAiTrendPlot(host, {title, route, context, dates, series, format, cadence, points, selectable = false, defaultWow = false}) {
   const colors = series.map((s,i)=>s.color ?? ["#136e74", "#b65029"][i % 2]);
   const visible = series.map(()=>true);
   const summaries = series.map(({label, values}, i) => {
@@ -19430,7 +19431,7 @@ function renderAiTrendPlot(host, {title, route, context, dates, series, format, 
       <strong style="color:${colors[i]}">${escapeHtml(format(values[end]))}</strong>
       <div class="ai-trend-changes">${aiTrendChanges(dates, values, end, cadence, points) || "비교값 없음"}</div></div>`;
   }).join("");
-  host.innerHTML = `<h3><a href="#/tech/ai-data/${route}">${escapeHtml(title)} ›</a></h3>
+  host.innerHTML = `<h3>${route ? `<a href="#/tech/ai-data/${route}">${escapeHtml(title)} ›</a>` : escapeHtml(title)}</h3>
     <small>${escapeHtml(context)}</small><div class="ai-trend-values">${summaries}</div>`;
   if (!series.some(s => s.values.some(Number.isFinite)) || typeof Chart === "undefined") return;
   if (selectable) host.querySelector(".ai-trend-values").insertAdjacentHTML("beforebegin",
@@ -19467,7 +19468,7 @@ function renderAiTrendPlot(host, {title, route, context, dates, series, format, 
   const weekly = cadence === "week", unit = points ? "%p" : "%";
   const control = document.createElement("label");
   control.className = "ai-change-control";
-  control.innerHTML = `변화 추이 <select aria-label="${escapeHtml(title)} 변화 기간"><option value="mom">MoM${weekly ? " (4주)" : ""}</option>
+  control.innerHTML = `변화 추이 <select aria-label="${escapeHtml(title)} 변화 기간">${defaultWow ? '<option value="wow">WoW</option>' : ""}<option value="mom">MoM${weekly ? " (4주)" : ""}</option>
     <option value="yoy">YoY${weekly ? " (52주)" : ""}</option></select><small></small>`;
   const changeFrame = frame.cloneNode(false), changeCanvas = document.createElement("canvas");
   changeFrame.classList.add("ai-change-frame");
@@ -19475,8 +19476,9 @@ function renderAiTrendPlot(host, {title, route, context, dates, series, format, 
   changeFrame.append(changeCanvas); host.append(control,changeFrame);
   const select = control.querySelector("select"), note = control.querySelector("small");
   const lookup = new Map(dates.map((d,i)=>[d,i]));
-  const makeDatasets = yearly => {
-    const bases = dates.map(d=>lookup.get(rampComparisonDate(d, weekly, yearly)));
+  const makeDatasets = period => {
+    const bases = dates.map(d=>lookup.get(period==="wow" ? new Date(Date.parse(d)-7*86400000).toISOString().slice(0,10)
+      : rampComparisonDate(d, weekly, period==="yoy")));
     return series.map(({label, values},i) => {
       const deltas = values.map((v,j)=>aiChangeValue(v,values[bases[j]],points));
       return {label, hidden:!visible[i], ...aiChangeBars(deltas,i), categoryPercentage:0.95, barPercentage:0.95,
@@ -19493,7 +19495,7 @@ function renderAiTrendPlot(host, {title, route, context, dates, series, format, 
   charts.push(change);
   function updateChange() {
     changeCanvas.setAttribute("aria-label", title+" "+select.selectedOptions[0].text+" 변화 추이");
-    change.data.datasets = makeDatasets(select.value === "yoy");
+    change.data.datasets = makeDatasets(select.value);
     const available = change.data.datasets.some(d=>!d.hidden && d.data.some(({y})=>y != null));
     note.textContent = !visible.some(Boolean) ? "선택된 지수 없음" : !available ? "비교 관측값 없음" : cadence === "reports" ? "비교 가능한 관측월만" : "";
     change.update("none");
@@ -19580,6 +19582,60 @@ function renderRampShareMap(host, data, fixedMetric, date) {
   readout.textContent=host.querySelector(".ms-tile")?.getAttribute("aria-label") ?? "";
 }
 
+const OPENROUTER_SHARE_MAKERS = [
+  ["google","Google","#2763ad"],["openai","OpenAI","#157467"],["anthropic","Anthropic","#ae562f"],
+  ["deepseek","DeepSeek","#7762a4"],["x-ai","Grok (xAI)","#49515c"],
+];
+
+function openrouterShareSeries(usage, modelWeeks) {
+  const history = usage?.companyHistory, archive = usage?.completedCompanyWeeks ?? {};
+  const end = Date.parse(usage?.asOf);
+  const keys = modelWeeks ? Object.keys(archive).sort() : history?.dates ?? [];
+  const dates = [];
+  const series = OPENROUTER_SHARE_MAKERS.map(([,label,color])=>({label,color,values:[]}));
+  if (!keys.length) return {dates,series};
+  const indexes = new Map(keys.map((k,i)=>[k,i]));
+  for (let t=Date.parse(keys[0]); t<=Date.parse(keys.at(-1)) && t+6*86400000<=end; t+=7*86400000) {
+    const week=new Date(t).toISOString().slice(0,10), index=indexes.get(week);
+    const total=modelWeeks ? archive[week]?.total : history.totals?.[index];
+    dates.push(week);
+    OPENROUTER_SHARE_MAKERS.forEach(([key],i)=>{
+      const tokens=modelWeeks ? archive[week]?.tokens[key] : history.series[key]?.[index];
+      series[i].values.push(Number.isFinite(total) && total>0 && Number.isFinite(tokens) && tokens>=0 && tokens<=total ? 100*tokens/total : null);
+    });
+  }
+  return {dates,series};
+}
+
+function mountOpenrouterShare(host, detail=false) {
+  const usage=openrouterRankingsData.weeklyUsage;
+  const modelWeeks=Object.keys(usage?.completedCompanyWeeks ?? {}).length>0;
+  host.innerHTML=`<label class="ai-change-control">집계 기준 <select aria-label="OpenRouter 점유율 집계 기준">
+    <option value="models"${modelWeeks?"":" disabled"}>전체 모델 합산</option><option value="authors">작성자별 장기 추이</option></select></label><div></div>`;
+  const picker=host.querySelector("select"), plot=host.lastElementChild;
+  picker.value=modelWeeks?"models":"authors";
+  function draw() {
+    for (const c of plot.querySelectorAll("canvas")) {
+      const chart=Chart.getChart(c), i=charts.indexOf(chart);
+      if (i>=0) { charts.splice(i,1); chart.destroy(); }
+    }
+    const models=picker.value==="models";
+    renderAiTrendPlot(plot,{...openrouterShareSeries(usage,models), title:"OpenRouter · 5사 주간 토큰 점유율",
+      route:detail?null:"openrouter-share", cadence:"week", points:true, selectable:true, defaultWow:true, format:v=>v.toFixed(2)+"%",
+      context:models?"완료 주 · 월요일(UTC) 시작 · 전체 모델 입력·출력 토큰 대비":"완료 주 · 월요일(UTC) 시작 · 기타(Others) 포함 전체 대비 · 미공개 업체는 공란"});
+    if (!plot.querySelector("canvas")) plot.insertAdjacentHTML("beforeend","<p>비교 가능한 주간 데이터가 없습니다.</p>");
+  }
+  picker.onchange=draw; draw();
+}
+
+function renderOpenrouterShareView() {
+  usOverviewRoot.classList.remove("hidden");
+  companyGrid.classList.add("hidden");
+  companyGrid.innerHTML="";
+  usOverviewRoot.innerHTML='<section class="ai-market-summary or-share-detail"><h2>5사 주간 점유율</h2><article></article><p><a href="https://openrouter.ai/rankings" target="_blank" rel="noopener">출처: OpenRouter Rankings</a></p></section>';
+  mountOpenrouterShare(usOverviewRoot.querySelector("article"),true);
+}
+
 async function renderAiMarketOverview() {
   usOverviewRoot.classList.remove("hidden");
   companyGrid.classList.add("hidden");
@@ -19591,7 +19647,8 @@ async function renderAiMarketOverview() {
   const shareMap = document.createElement("article");
   shareMap.className = "ramp-ms";
   grid.after(shareMap);
-  const slots = Array.from({length:6}, () => grid.appendChild(document.createElement("article")));
+  const slots = Array.from({length:7}, () => grid.appendChild(document.createElement("article")));
+  mountOpenrouterShare(slots[6]);
   const plot = (i, key, spec) => renderAiTrendPlot(slots[i], {route:routes[key], ...spec});
   const usd = (v,digits) => "$" + v.toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits});
   function rampPlots(data) {

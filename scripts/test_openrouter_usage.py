@@ -51,6 +51,18 @@ class WeeklyUsageTests(unittest.TestCase):
         self.assertEqual(data["series"]["openai/new"], [None, 200])
         self.assertNotIn("Others", data["series"])
         self.assertEqual(data["cachedAt"], 123)
+        self.assertEqual(usage.weekly_history(raw, include_totals=True)["totals"], [120, 230])
+
+    def test_snapshot_requires_matched_complete_week_and_all_company_total(self):
+        archive = {}
+        sample = {"windowStart":"2026-11-23", "asOf":"2026-11-29","totalTokens":100,
+                  "companies":[{"key":"google","tokens":10},{"key":"other-company","tokens":90}]}
+        for overrides in ({"windowStart":"2026-11-24"}, {"asOf":"2026-11-30"}, {"totalTokens":10}, {"stale":True}):
+            usage.remember_company_week(archive, sample | overrides)
+        self.assertFalse(archive)
+        usage.remember_company_week(archive, sample)
+        self.assertEqual(archive["2026-11-23"]["total"],100)
+        self.assertIsNone(archive["2026-11-23"]["tokens"]["x-ai"])
 
     def test_company_aliases_match_canonical_author_history_and_preserve_models(self):
         raw = [raw_row("meta/muse", 100), raw_row("meta-llama/llama", 25),

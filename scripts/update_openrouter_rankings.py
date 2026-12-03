@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import argparse
 import json
 import os
+import subprocess
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -277,7 +279,7 @@ def company_key(author: str) -> str:
     return COMPANY_ALIASES.get(normalized, normalized)
 
 
-def weekly_history(raw: dict[str, Any]) -> dict[str, Any]:
+def weekly_history(raw: dict[str, Any], *, include_totals=False) -> dict[str, Any]:
     body = raw.get("data", {})
     rows = body.get("data", []) if isinstance(body, dict) else body
     rows = sorted(rows or [], key=lambda row: row["x"])
@@ -285,9 +287,29 @@ def weekly_history(raw: dict[str, Any]) -> dict[str, Any]:
     return {
         "dates": [row["x"] for row in rows],
         "cachedAt": body.get("cachedAt") if isinstance(body, dict) else raw.get("cachedAt"),
+        **({"totals": [sum(row["ys"].values()) if any(k.lower() == "others" for k in row["ys"]) else None
+                       for row in rows]} if include_totals else {}),
         # Missing named rows are inside Others, not zero usage.
         "series": {key: [row["ys"].get(key) for row in rows] for key in keys},
     }
+
+
+SHARE_COMPANIES = ("google", "openai", "anthropic", "deepseek", "x-ai")
+
+
+def remember_company_week(archive, usage):
+    """Only Sunday-ending rolling snapshots coincide with a full Mon-Sun UTC week."""
+    if not usage or usage.get("stale") or not usage.get("asOf"):
+        return
+    end = date.fromisoformat(usage["asOf"])
+    start = (end - timedelta(days=6)).isoformat()
+    if end.weekday() != 6 or start != usage.get("windowStart"):
+        return
+    companies = {c["key"]: c["tokens"] for c in usage["companies"]}
+    total = usage["totalTokens"]
+    if total <= 0 or sum(companies.values()) != total:
+        return
+    archive[start] = {"total": total, "tokens": {k: companies.get(k) for k in SHARE_COMPANIES}}
 
 
 def build_weekly_usage(rows: list[dict[str, Any]], author_raw: dict[str, Any],
@@ -338,7 +360,7 @@ def build_weekly_usage(rows: list[dict[str, Any]], author_raw: dict[str, Any],
         "modelCount": sum(company["modelCount"] for company in companies.values()),
         "ignoredEmptyRows": ignored_empty_rows,
         "companies": sorted(companies.values(), key=lambda item: item["tokens"], reverse=True),
-        "companyHistory": weekly_history(author_raw),
+        "companyHistory": weekly_history(author_raw, include_totals=True),
         "modelHistory": weekly_history(model_raw),
         "sourceUrl": BASE_URL + "/rankings",
         "authorHistoryUrl": BASE_URL + RANKINGS_API_BASE + "/author-market-share",
@@ -470,6 +492,11 @@ def build_payload() -> dict[str, Any]:
         weekly_usage = {**previous, "stale": True}
         print(f"Weekly usage refresh failed; preserving stored snapshot: {error}")
 
+    previous_usage = existing_payload.get("weeklyUsage", {})
+    archive = dict(previous_usage.get("completedCompanyWeeks", {}))
+    remember_company_week(archive, previous_usage)
+    remember_company_week(archive, weekly_usage)
+    weekly_usage["completedCompanyWeeks"] = dict(sorted(archive.items()))
     latest_chart_dates = [chart["dates"][-1] for chart in charts.values() if chart.get("dates")]
     latest_leaderboard_dates = [
         row["date"]
@@ -500,7 +527,22 @@ def build_payload() -> dict[str, Any]:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--backfill-company-weeks", action="store_true",
+                        help="Recover complete weekly model snapshots from this repository's Git history.")
+    args = parser.parse_args()
     payload = build_payload()
+    if args.backfill_company_weeks:
+        repo = OUTPUT_PATH.parents[1]
+        path = OUTPUT_PATH.relative_to(repo).as_posix()
+        commits = subprocess.check_output(["git", "log", "--reverse", "--format=%H", "--since=2026-10-01", "--", path], cwd=repo).splitlines()
+        archive = {}
+        for commit in commits:
+            raw = subprocess.check_output(["git", "show", f"{commit.decode()}:{path}"], cwd=repo).decode("utf-8")
+            historic = json.loads(raw.strip().removeprefix("window.openrouterRankingsData = ").rstrip(";"))
+            remember_company_week(archive, historic.get("weeklyUsage"))
+        usage = payload["weeklyUsage"]
+        usage["completedCompanyWeeks"] = dict(sorted((archive | usage["completedCompanyWeeks"]).items()))
     OUTPUT_PATH.write_text(
         "window.openrouterRankingsData = " + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n",
         encoding="utf-8",

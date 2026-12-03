@@ -28,8 +28,26 @@ async function pair(panel) {
         return file.startsWith(root+path.sep) ? route.fulfill({path:file}).catch(()=>route.abort()) : route.abort();
       });
       await p.goto("http://dashboard.test/#/tech/ai-data/overview",{waitUntil:"domcontentloaded"});
-      await p.waitForFunction(()=>document.querySelectorAll(".ai-trends canvas").length===12);
+      await p.waitForFunction(()=>document.querySelectorAll(".ai-trends canvas").length===14);
       const panels = p.locator(".ai-trends article");
+      const shares = panels.nth(6);
+      const verifyShares = async panel => {
+        const result=await panel.evaluate(el=>{
+          const u=window.openrouterRankingsData.weeklyUsage, w=Object.values(u.completedCompanyWeeks).at(-1);
+          const l=Chart.getChart(el.querySelector("canvas"));
+          return [l.data.datasets.map(d=>d.data.at(-1).y),
+            ["google","openai","anthropic","deepseek","x-ai"].map(k=>100*w.tokens[k]/w.total)];
+        });
+        assert.deepEqual(result[0],result[1]);
+      };
+      await verifyShares(shares);
+      await shares.getByRole("link").click();
+      const detail=p.locator(".or-share-detail");
+      await verifyShares(detail);
+      await detail.getByRole("button",{name:"Grok (xAI)"}).click();
+      assert.equal((await pair(detail)).visible,4);
+      await p.goBack();
+      await shares.getByLabel("OpenRouter 점유율 집계 기준").selectOption("authors");
       const prices = panels.nth(4);
       const activePrices = () => prices.evaluate(el => [...el.querySelectorAll("canvas")].map(c => {
         const chart = Chart.getChart(c);
@@ -86,8 +104,9 @@ async function pair(panel) {
           });
         });
         assert(fits, "Overview plots should fill the date axis and have tall change bars");
-        assert.equal(await panel.locator("select").inputValue(),"mom");
-        await panel.locator("select").selectOption("yoy");
+        const period=panel.locator("select").last();
+        assert.equal(await period.inputValue(),await panel.locator("select").count()===2?"wow":"mom");
+        await period.selectOption("yoy");
         assert((await pair(panel)).colored);
       }
       assert(Math.abs((await pair(panels.first())).current[0]-expected[1])<1e-8);
@@ -131,8 +150,8 @@ async function pair(panel) {
       assert(await total.isChecked());
       assert.equal((await pair(weekly)).visible,2);
       await p.goBack();
-      await p.waitForFunction(()=>document.querySelectorAll(".ai-trends canvas").length===12);
-      assert.equal(await p.evaluate(()=>Object.keys(Chart.instances).length),12);
+      await p.waitForFunction(()=>document.querySelectorAll(".ai-trends canvas").length===14);
+      assert.equal(await p.evaluate(()=>Object.keys(Chart.instances).length),14);
       assert.deepEqual(errors,[]);
       await p.close();
       console.log(width+"px: all 10 pairs, periods, colors, alignment and navigation passed");
