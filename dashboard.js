@@ -13025,13 +13025,14 @@ function calculateEmaSeries(values, period) {
   });
 }
 
+const RS_RATING_COLOR = "#171717";
 const MARKET_RS_CHART_SERIES = [
-  { key: "rs", label: "RS Rating(L)", color: "#d93025" },
-  { key: "sma10", label: "10SMA", period: 10, color: "#2563eb" },
-  { key: "sma20", label: "20SMA", period: 20, color: "#d97706" },
-  { key: "sma50", label: "50SMA", period: 50, color: "#16a34a" },
-  { key: "sma100", label: "100SMA", period: 100, color: "#0f766e" },
-  { key: "sma200", label: "200SMA", period: 200, color: "#7c3aed" },
+  { key: "rs", label: "RS Rating(L)", color: RS_RATING_COLOR },
+  { key: "sma10", label: "10SMA", period: 10, color: "#dc2626" },
+  { key: "sma20", label: "20SMA", period: 20, color: "#c79b00" },
+  { key: "sma50", label: "50SMA", period: 50, color: "#2563eb" },
+  { key: "sma100", label: "100SMA", period: 100, color: "#7c3aed" },
+  { key: "sma200", label: "200SMA", period: 200, color: "#16803d" },
 ];
 
 const MARKET_RS_PRICE_CHART_TYPES = [
@@ -13813,9 +13814,10 @@ function createMarketRsChart(canvas, row) {
     {
       label: `RS Rating(L) (${ratingLabelUniverse})`,
       data: padSeries(selectedRatings),
-      borderColor: "#d93025",
-      backgroundColor: "#d93025",
-      borderWidth: 2.6,
+      borderColor: RS_RATING_COLOR,
+      backgroundColor: RS_RATING_COLOR,
+      borderWidth: 1.6,
+      borderDash: [4, 3],
       tension: 0.18,
       spanGaps: true,
       pointRadius: (context) => (context.dataIndex === ratingLatestIndex + firstDataIndex ? 3 : 0),
@@ -13830,7 +13832,7 @@ function createMarketRsChart(canvas, row) {
       data: paddedSmaSeries[series.key] ?? [],
       borderColor: series.color,
       backgroundColor: series.color,
-      borderWidth: series.period >= 50 ? 1.8 : 1.6,
+      borderWidth: series.period === 20 || series.period === 200 ? 3.2 : 1.6,
       borderDash: [],
       tension: 0.18,
       spanGaps: true,
@@ -14010,7 +14012,7 @@ function createMarketRsChart(canvas, row) {
           max: ratingMax,
           grid: { color: "rgba(28,28,26,0.08)" },
           ticks: {
-            color: "#a12620",
+            color: RS_RATING_COLOR,
             stepSize: ratingMax - ratingMin <= 20 ? 5 : 10,
             callback: (value) => value,
           },
