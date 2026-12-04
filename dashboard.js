@@ -19414,8 +19414,8 @@ function renderAiTrendPlot(host, {title, route, context, dates, series, format, 
       <strong style="color:${colors[i]}">${escapeHtml(format(values[end]))}</strong>
       <div class="ai-trend-changes">${aiTrendChanges(dates, values, end, cadence, points) || "비교값 없음"}</div></div>`;
   }).join("");
-  host.innerHTML = `<h3>${route ? `<a href="#/tech/ai-data/${route}">${escapeHtml(title)} ›</a>` : escapeHtml(title)}</h3>
-    <small>${escapeHtml(context)}</small><div class="ai-trend-values">${summaries}</div>`;
+  host.innerHTML = `<div class="ai-trend-head"><h3>${route ? `<a href="#/tech/ai-data/${route}">${escapeHtml(title)} ›</a>` : escapeHtml(title)}</h3>
+    <small>${escapeHtml(context)}</small><div class="ai-trend-values">${summaries}</div></div>`;
   if (!series.some(s => s.values.some(Number.isFinite)) || typeof Chart === "undefined") return;
   if (selectable) host.querySelector(".ai-trend-values").insertAdjacentHTML("beforebegin",
     `<div class="token-price-chart-controls token-price-chart-legend" role="group" aria-label="${escapeHtml(title)} 표시 항목">
@@ -19594,8 +19594,9 @@ function mountOpenrouterShare(host, detail=false) {
   const usage=openrouterRankingsData.weeklyUsage;
   const modelWeeks=Object.keys(usage?.completedCompanyWeeks ?? {}).length>0;
   host.innerHTML=`<label class="ai-change-control">집계 기준 <select aria-label="OpenRouter 점유율 집계 기준">
-    <option value="models"${modelWeeks?"":" disabled"}>전체 모델 합산</option><option value="authors">작성자별 장기 추이</option></select></label><div></div>`;
+    <option value="models"${modelWeeks?"":" disabled"}>전체 모델 합산</option><option value="authors">작성자별 장기 추이</option></select></label><div class="ai-trend-body"></div>`;
   const picker=host.querySelector("select"), plot=host.lastElementChild;
+  if (!detail) host.append(picker.parentElement);
   picker.value=usage?.companyHistory?.dates?.length || !modelWeeks ? "authors" : "models";
   function draw() {
     for (const c of plot.querySelectorAll("canvas")) {
@@ -19657,8 +19658,8 @@ async function renderAiMarketOverview() {
   function rampPlots(data) {
     renderRampShareMap(shareMap,data);
     const weekly = slots.rampWeekly;
-    weekly.innerHTML = `<label class="ai-change-control">지표 <select aria-label="Ramp 주간 토큰 지표">${rampMetricOptions}</select></label><div></div>`;
-    const picker = weekly.querySelector("select"), panel = weekly.lastElementChild;
+    weekly.innerHTML = `<div class="ai-trend-body"></div><label class="ai-change-control">지표 <select aria-label="Ramp 주간 토큰 지표">${rampMetricOptions}</select></label>`;
+    const picker = weekly.querySelector("select"), panel = weekly.firstElementChild;
     function drawWeekly() {
       for (const canvas of panel.querySelectorAll("canvas")) {
         const chart = Chart.getChart(canvas), i = charts.indexOf(chart);

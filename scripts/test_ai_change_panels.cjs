@@ -19,7 +19,7 @@ async function pair(panel) {
 (async () => {
   const b = await chromium.launch({channel:"chrome"});
   try {
-    for (const width of [1440,390]) {
+    for (const width of [1440,900,390]) {
       const p = await b.newPage({viewport:{width,height:900}}), errors = [];
       p.on("pageerror",e => errors.push(e.message));
       await p.route("http://dashboard.test/**", route => {
@@ -30,6 +30,21 @@ async function pair(panel) {
       await p.goto("http://dashboard.test/#/tech/ai-data/overview",{waitUntil:"domcontentloaded"});
       await p.waitForFunction(()=>document.querySelectorAll(".ai-trends canvas").length===16);
       const rampWeekly = p.locator('[data-slot="rampWeekly"]'), metric = rampWeekly.getByLabel("Ramp 주간 토큰 지표");
+      const verifyLayout = async () => {
+        const layouts = await p.locator(".ai-trends article:has(canvas)").evaluateAll(cards => cards.map(card => {
+          const box = el => el.getBoundingClientRect();
+          const [line, bars] = [...card.querySelectorAll("canvas")].map(box);
+          const picker = card.querySelector('select[aria-label="Ramp 주간 토큰 지표"],select[aria-label="OpenRouter 점유율 집계 기준"]');
+          return {slot:card.dataset.slot, row:box(card).top, title:box(card.querySelector("h3")).top,
+            line:line.top, bars:bars.top, footer:!picker || box(picker).top >= bars.bottom - 1};
+        }));
+        for (const card of layouts) {
+          assert.ok(card.footer, card.slot+" selector must follow both charts");
+          for (const peer of layouts.filter(p=>Math.abs(p.row-card.row)<1))
+            for (const k of ["title","line","bars"]) assert.ok(Math.abs(peer[k]-card[k])<1, card.slot+" / "+peer.slot+" "+k);
+        }
+      };
+      await verifyLayout();
       assert.equal(await metric.inputValue(),"token_spend");
       const totals = {};
       for (const key of ["token_spend","token_volume"]) {
@@ -61,6 +76,7 @@ async function pair(panel) {
         assert.deepEqual(result[0],result[1]);
       };
       await verifyShares(shares);
+      await verifyLayout();
       await shares.getByRole("link").click();
       const detail=p.locator(".or-share-detail");
       await verifyShares(detail);
@@ -124,7 +140,7 @@ async function pair(panel) {
           });
         });
         assert(fits, "Overview plots should fill the date axis and have tall change bars");
-        const period=panel.locator("select").last();
+        const period=panel.locator('select[aria-label$="변화 기간"]');
         assert.equal(await period.inputValue(),await period.locator('option[value="wow"]').count()?"wow":"mom");
         await period.selectOption("yoy");
         assert((await pair(panel)).colored);

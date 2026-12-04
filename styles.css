@@ -12244,6 +12244,16 @@ h1 {
 .ai-market-summary a { color: #146767; }
 .ai-trends { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px 20px; margin: 14px 0 20px; }
 .ai-trends article { border-top: 2px solid #cdd9d7; padding: 10px 0 0; min-width: 0; }
+.ai-trends .ai-trend-body { display: contents; }
+@media (min-width: 621px) {
+  /* Share header, line, change control, bars and footer tracks across each visual row. */
+  .ai-trends { row-gap: 0; }
+  .ai-trends > article { grid-row: span 5; padding-bottom: 12px; }
+  .ai-trends > article:not([data-slot="implementation"]) {
+    display: grid; grid-template-rows: subgrid; grid-template-columns: minmax(0,1fr); align-items: start;
+  }
+  .ai-trends > article:has(> .ai-trend-body) > label { grid-row: 5; }
+}
 .ai-implementation-models { list-style: none; padding: 0; margin: 0; }
 .ai-implementation-models li { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: baseline; gap: 0 8px; margin-bottom: 6px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .ai-implementation-models meter { grid-column: 1 / -1; width: 100%; height: 7px; }
