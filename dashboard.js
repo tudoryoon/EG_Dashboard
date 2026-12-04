@@ -19619,14 +19619,26 @@ function renderOpenrouterShareView() {
   mountOpenrouterShare(usOverviewRoot.querySelector("article"),true);
 }
 
+function rampWeeklyIndex(rows, makers) {
+  const order = [...new Set(["anthropic","openai","google","xai", ...makers])].filter(m => makers.includes(m));
+  const peak = Math.max(0, ...rows.map(row => Math.max(...row.slice(1))));
+  const index = value => peak > 0 ? 100 * value / peak : null;
+  return {dates: rows.map(r => r[0]), series: [
+    {label: "전체", values: rows.map(row => index(row.slice(1).reduce((a,b) => a+b, 0)))},
+    ...order.map(m => ({label: rampMakerLabel(m), values: rows.map(row => index(row[makers.indexOf(m)+1]))})),
+  ]};
+}
+
+const rampMetricOptions = '<option value="token_spend" selected>지출</option><option value="token_volume">사용량</option>';
+
 async function renderAiMarketOverview() {
   usOverviewRoot.classList.remove("hidden");
   companyGrid.classList.add("hidden");
   companyGrid.innerHTML = "";
   usOverviewRoot.innerHTML = `<section class="ai-market-summary"><h2>AI Data</h2>
-    <div class="ai-trends" aria-label="Ramp"><article data-slot="adoption"></article><article data-slot="spend"></article><article data-slot="price"></article></div>
+    <div class="ai-trends" aria-label="Ramp"><article data-slot="adoption"></article><article data-slot="spend"></article><article data-slot="rampWeekly"></article></div>
     <div class="ai-trends" aria-label="OpenRouter"><article data-slot="usage"></article><article data-slot="share"></article><article data-slot="implementation"></article></div>
-    <div class="ai-trends"><article data-slot="index"></article><article data-slot="revenue"></article></div>
+    <div class="ai-trends"><article data-slot="price"></article><article data-slot="index"></article><article data-slot="revenue"></article></div>
     <article class="ramp-ms"></article><div data-ai-summary></div></section>`;
   const body = usOverviewRoot.querySelector("[data-ai-summary]");
   const routes = DASHBOARD_ROUTE_META.Tech.nestedViews.AIData.views;
@@ -19644,6 +19656,22 @@ async function renderAiMarketOverview() {
   const usd = (v,digits) => "$" + v.toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits});
   function rampPlots(data) {
     renderRampShareMap(shareMap,data);
+    const weekly = slots.rampWeekly;
+    weekly.innerHTML = `<label class="ai-change-control">지표 <select aria-label="Ramp 주간 토큰 지표">${rampMetricOptions}</select></label><div></div>`;
+    const picker = weekly.querySelector("select"), panel = weekly.lastElementChild;
+    function drawWeekly() {
+      for (const canvas of panel.querySelectorAll("canvas")) {
+        const chart = Chart.getChart(canvas), i = charts.indexOf(chart);
+        if (i >= 0) charts.splice(i,1);
+        chart?.destroy();
+      }
+      const {dates, series} = rampWeeklyIndex(data.weekly[picker.value], data.makers);
+      renderAiTrendPlot(panel, {route: routes.Ramp, title: "주간 토큰 " + picker.selectedOptions[0].text + " 지수",
+        context: "Ramp · 주 종료일 · 단일 업체의 주간 최고치 = 100", dates, series: [series[0]],
+        format: v => v.toFixed(2), cadence: "week"});
+    }
+    picker.onchange = drawWeekly;
+    drawWeekly();
     for (const [i,title,context,rows,format,points] of [
       ["adoption","기업 AI 도입률","Ramp · 미국 기업 표본 · 월별",data.adoption.rows,v=>v.toFixed(1)+"%",true],
       ["spend","직원당 월 AI 지출","Ramp · AI 유료 이용 기업 · 중앙값",data.monthly,v=>usd(v,2),false],
@@ -19692,7 +19720,7 @@ async function renderAiMarketOverview() {
   } catch {
     if (body.isConnected) {
       paint(null, "Ramp 데이터 로드 실패");
-      ["adoption","spend","price"].forEach(i=>{slots[i].hidden=true;});
+      ["adoption","spend","price","rampWeekly"].forEach(i=>{slots[i].hidden=true;});
     }
   }
 }
@@ -19740,7 +19768,7 @@ async function renderStudyRampOverview() {
       <dl>${["중앙값", "상위 10%", "상위 1%"].map((s,i) => `<div><dt>${s}</dt><dd>${money(latest[i+1])}</dd></div>`).join("")}</dl>
       <p>${latest[0]} · USD / 직원 / 월</p><div class="ramp-plot"><canvas aria-label="월별 직원당 AI 지출" role="img"></canvas></div></section>
     <section><header><div><h3>토큰 사용량 · 지출</h3><p>Ramp 연결 업체의 모델 식별 가능 API 사용 · 주 종료일 기준</p></div>
-      <div><label>지표 <select data-metric><option value="token_volume">사용량</option><option value="token_spend">지출</option></select></label>
+      <div><label>지표 <select data-metric>${rampMetricOptions}</select></label>
       <label>보기 <select data-mode><option value="index">상대지수</option><option value="share">점유율 맵</option></select></label></div></header>
       <article class="ramp-ms" hidden></article>
       <p data-week></p><div class="ramp-plot"><canvas aria-label="주간 토큰 사용량 또는 지출" role="img"></canvas></div></section>
@@ -19859,19 +19887,10 @@ async function renderStudyRampOverview() {
       renderRampShareMap(map,window.studyRampData,metric.value);
       return;
     }
-    const makerOrder = [...new Set(["anthropic","openai","google","xai", ...makers])].filter(m => makers.includes(m));
-    const peak = Math.max(...rows.map(row => Math.max(...row.slice(1))));
-    const totals = rows.map(row => row.slice(1).reduce((a,b) => a+b, 0));
-    const series = makerOrder.map(m => {
-      const col = makers.indexOf(m) + 1;
-      return rows.map(row => 100 * row[col] / peak);
-    });
-    const labels = makerOrder.map(rampMakerLabel);
-    labels.unshift("전체");
-    series.unshift(totals.map(total => 100 * total / peak));
+    const {dates, series} = rampWeeklyIndex(rows, makers);
     root.querySelector("[data-week]").textContent = rows.at(-1)[0] + " · " +
       "전체 기간 단일 업체의 주간 최고치 = 100 · 절대 토큰 수나 달러가 아님";
-    draw(1, rows.map(row => row[0]), labels, series, "Index");
+    draw(1, dates, series.map(s=>s.label), series.map(s=>s.values), "Index");
   }
   function priceChart() {
     const rows = prices[price.value], last = rows.at(-1);

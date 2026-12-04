@@ -28,7 +28,21 @@ async function pair(panel) {
         return file.startsWith(root+path.sep) ? route.fulfill({path:file}).catch(()=>route.abort()) : route.abort();
       });
       await p.goto("http://dashboard.test/#/tech/ai-data/overview",{waitUntil:"domcontentloaded"});
-      await p.waitForFunction(()=>document.querySelectorAll(".ai-trends canvas").length===14);
+      await p.waitForFunction(()=>document.querySelectorAll(".ai-trends canvas").length===16);
+      const rampWeekly = p.locator('[data-slot="rampWeekly"]'), metric = rampWeekly.getByLabel("Ramp 주간 토큰 지표");
+      assert.equal(await metric.inputValue(),"token_spend");
+      const totals = {};
+      for (const key of ["token_spend","token_volume"]) {
+        await metric.selectOption(key);
+        totals[key] = await rampWeekly.evaluate((el,key)=>{
+          const rows=window.studyRampData.weekly[key];
+          const peak=Math.max(...rows.map(r=>Math.max(...r.slice(1))));
+          return [100*rows.at(-1).slice(1).reduce((a,b)=>a+b,0)/peak,
+            Chart.getChart(el.querySelector("canvas")).data.datasets[0].data.at(-1).y];
+        }, key);
+        assert.equal(totals[key][0],totals[key][1]);
+      }
+      await metric.selectOption("token_spend");
       const panels = p.locator(".ai-trends article:has(canvas)");
       const shares = p.locator('[data-slot="share"]');
       const routerRow = p.locator(".ai-trends").nth(1);
@@ -111,7 +125,7 @@ async function pair(panel) {
         });
         assert(fits, "Overview plots should fill the date axis and have tall change bars");
         const period=panel.locator("select").last();
-        assert.equal(await period.inputValue(),await panel.locator("select").count()===2?"wow":"mom");
+        assert.equal(await period.inputValue(),await period.locator('option[value="wow"]').count()?"wow":"mom");
         await period.selectOption("yoy");
         assert((await pair(panel)).colored);
       }
@@ -140,7 +154,8 @@ async function pair(panel) {
       assert(await total.isChecked());
       assert.equal(await weekly.locator("input:checked").count(),1);
       assert.equal((await pair(weekly)).visible,1);
-      await weekly.locator("[data-metric]").selectOption("token_spend");
+      assert.equal(await weekly.locator("[data-metric]").inputValue(),"token_spend");
+      assert.equal(await weekly.locator("canvas").first().evaluate(c=>Chart.getChart(c).data.datasets[0].data.at(-1)),totals.token_spend[0]);
       assert.equal((await pair(weekly)).visible,1);
       await weekly.getByRole("checkbox",{name:"Anthropic",exact:true}).check();
       await weekly.locator("[data-mode]").selectOption("share");
@@ -156,8 +171,9 @@ async function pair(panel) {
       assert(await total.isChecked());
       assert.equal((await pair(weekly)).visible,2);
       await p.goBack();
-      await p.waitForFunction(()=>document.querySelectorAll(".ai-trends canvas").length===14);
-      assert.equal(await p.evaluate(()=>Object.keys(Chart.instances).length),14);
+      await p.waitForFunction(()=>document.querySelectorAll(".ai-trends canvas").length===16);
+      assert.equal(await metric.inputValue(),"token_spend");
+      assert.equal(await p.evaluate(()=>Object.keys(Chart.instances).length),16);
       assert.deepEqual(errors,[]);
       await p.close();
       console.log(width+"px: all 10 pairs, periods, colors, alignment and navigation passed");
