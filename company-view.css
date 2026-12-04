@@ -11,7 +11,7 @@ body.company-workspace .header-calendar-link { background: #292b2a; color: #b4bf
 body.company-workspace .country-button:hover, body.company-workspace .subtab-chip:hover { background: #323a34; color: #ecf0ed; }
 body.company-workspace .country-button.active, body.company-workspace .subtab-chip.active { color: #ffbc50; background: #393326; border-color: #806534; box-shadow: inset 0 1px #9b794033; }
 body.company-workspace .summary-row { display: none; }
-.company-overview, .company-dialog { --rs-rs-color: #ff756e; --rs-sma10-color: #87b7ff; --rs-sma20-color: #ffb641; --rs-sma50-color: #39d3a1; --rs-sma100-color: #52c6bb; --rs-sma200-color: #b59af6; }
+.company-overview, .company-dialog { --rs-rs-color: #ff756e; }
 .company-overview { padding: 4px 0 32px; color: #ecf0ed; }
 .company-list-head, .company-list-toolbar, .company-section-title { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .company-list-head { padding: 0 0 20px; border-bottom: 1px solid #3b3e3c; }

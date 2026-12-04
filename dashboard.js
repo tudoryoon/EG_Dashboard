@@ -304,6 +304,7 @@ const TOTAL_DASHBOARD_COLOR_BY_KEY = {
   "indicator:core_ppi_yoy": "#dc2626",
 };
 const MARKET_PRICE_SMA_OPTIONS = [20, 50, 100, 200];
+const PRICE_SMA_COLORS = { 10: "#dc2626", 20: "#c79b00", 50: "#2563eb", 100: "#7c3aed", 200: "#16803d" };
 const YIELD_CURVE_WINDOWS = [
   { sessions: 1, label: "1D" },
   { sessions: 5, label: "1W" },
@@ -2422,26 +2423,8 @@ function buildMarketTrendChartPayload(rangeKey, indexKey, customStart = "", cust
       return {
         label: `SMA ${period}`,
         data: smaReferenceSeries[period],
-        borderColor:
-          period === 10
-            ? "#dc2626"
-            : period === 20
-              ? "#d4a017"
-              : period === 50
-                ? "#2563eb"
-                : period === 100
-                  ? "#16a34a"
-                  : "#7c3aed",
-        backgroundColor:
-          period === 10
-            ? "#dc2626"
-            : period === 20
-              ? "#d4a017"
-              : period === 50
-                ? "#2563eb"
-                : period === 100
-                  ? "#16a34a"
-                  : "#7c3aed",
+        borderColor: PRICE_SMA_COLORS[period],
+        backgroundColor: PRICE_SMA_COLORS[period],
         borderWidth: period >= 100 ? 2.6 : 2.1,
         tension: 0.12,
         pointRadius: 0,
@@ -13028,11 +13011,9 @@ function calculateEmaSeries(values, period) {
 const RS_RATING_COLOR = "#171717";
 const MARKET_RS_CHART_SERIES = [
   { key: "rs", label: "RS Rating(L)", color: RS_RATING_COLOR },
-  { key: "sma10", label: "10SMA", period: 10, color: "#dc2626" },
-  { key: "sma20", label: "20SMA", period: 20, color: "#c79b00" },
-  { key: "sma50", label: "50SMA", period: 50, color: "#2563eb" },
-  { key: "sma100", label: "100SMA", period: 100, color: "#7c3aed" },
-  { key: "sma200", label: "200SMA", period: 200, color: "#16803d" },
+  ...Object.entries(PRICE_SMA_COLORS).map(([days, color]) => ({
+    key: `sma${days}`, label: `${days}SMA`, period: Number(days), color,
+  })),
 ];
 
 const MARKET_RS_PRICE_CHART_TYPES = [
@@ -21760,6 +21741,7 @@ function renderIndexTrendOverview() {
         type="button"
         class="total-series-chip${(state.marketTrendSmas ?? []).includes(period) ? " active" : ""}"
         data-market-trend-sma="${period}"
+        style="--sma-color:${PRICE_SMA_COLORS[period]}"
       >
         SMA ${period}
       </button>`,

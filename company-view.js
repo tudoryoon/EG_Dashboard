@@ -82,8 +82,7 @@ function applyCompanyChartTheme(canvas) {
   const chart = Chart.getChart(canvas);
   if (!chart) return;
   const colors = { "Rank": "#39d3a1", "Trend Score": "#ecf0ed", "Climax Score": "#ffb641",
-    "Stock MDD": "#ff756e", "21D ATR%": "#87b7ff", "Selected-period avg": "#a6b1a9",
-    "10SMA": "#87b7ff", "20SMA": "#ffb641", "50SMA": "#39d3a1", "100SMA": "#52c6bb", "200SMA": "#b59af6" };
+    "Stock MDD": "#ff756e", "21D ATR%": "#87b7ff", "Selected-period avg": "#a6b1a9" };
   for (const dataset of chart.data.datasets) {
     if (dataset.isDailyReturn) continue;
     const label = dataset.label ?? "";

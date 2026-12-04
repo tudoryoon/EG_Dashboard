@@ -10574,6 +10574,16 @@ h1 {
   backdrop-filter: blur(4px);
 }
 
+[data-market-trend-sma]::before {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-right: 0.35em;
+  border-radius: 50%;
+  background: var(--sma-color);
+}
+
 .market-rs-sma-readout time {
   color: #77786f;
   font-variant-numeric: tabular-nums;

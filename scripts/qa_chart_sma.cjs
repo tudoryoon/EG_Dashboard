@@ -7,6 +7,7 @@ const root = path.join(__dirname, '..');
 const out = path.join(root, 'artifacts', 'chart-sma');
 fs.mkdirSync(out, {recursive: true});
 const base = process.env.QA_BASE_URL || pathToFileURL(path.join(root, 'index.html')).href;
+const palette = {10:'#dc2626',20:'#c79b00',50:'#2563eb',100:'#7c3aed',200:'#16803d'};
 
 (async () => {
   const browser = await chromium.launch({headless: true, ...(process.env.CHROME_PATH ? {executablePath: process.env.CHROME_PATH} : {})});
@@ -25,11 +26,12 @@ const base = process.env.QA_BASE_URL || pathToFileURL(path.join(root, 'index.htm
           const window = prices.slice(-period);
           const expected = window.length === period && window.every(Number.isFinite)
             ? Number((window.reduce((sum, value) => sum + value, 0) / period).toFixed(4)) : null;
-          return {label: dataset.label, expected, actual: dataset.data[chart.$marketRsDataBounds.latestIndex], visible: chart.isDatasetVisible(chart.data.datasets.indexOf(dataset)), dash: Array.from(dataset.borderDash ?? [])};
+          return {label: dataset.label, period, color: dataset.borderColor, expected, actual: dataset.data[chart.$marketRsDataBounds.latestIndex], visible: chart.isDatasetVisible(chart.data.datasets.indexOf(dataset)), dash: Array.from(dataset.borderDash ?? [])};
         });
       });
       for (const item of result) {
         assert.ok(item.label.endsWith('SMA'));
+        assert.equal(item.color, palette[item.period]);
         assert.deepEqual(item.dash, [], 'SMA lines remain solid in RS and Company');
         assert.ok(item.expected === null ? item.actual === null : Math.abs(item.actual - item.expected) <= 0.000101, JSON.stringify(item));
       }
@@ -80,11 +82,12 @@ const base = process.env.QA_BASE_URL || pathToFileURL(path.join(root, 'index.htm
           const window = prices.slice(-period);
           const expected = window.length === period && window.every(Number.isFinite)
             ? Number((window.reduce((sum, value) => sum + value, 0) / period).toFixed(4)) : null;
-          return {label: dataset.label, actual: dataset.data.at(-1), expected};
+          return {label: dataset.label, period, color: dataset.borderColor, actual: dataset.data.at(-1), expected};
         });
       });
       for (const item of result) {
         assert.ok(item.label.startsWith('SMA '));
+        assert.equal(item.color, palette[item.period]);
         assert.ok(item.expected === null ? item.actual === null : Math.abs(item.actual - item.expected) <= 0.000101, JSON.stringify(item));
       }
     };
