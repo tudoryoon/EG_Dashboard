@@ -7,7 +7,6 @@ import re
 import tempfile
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
-from xml.etree import ElementTree as ET
 from pathlib import Path
 from urllib.parse import quote
 from urllib.request import Request, urlopen
@@ -171,42 +170,32 @@ def yahoo_chart_url(symbol: str) -> str:
 
 
 def parse_us_treasury_yields() -> dict[str, tuple[list[str], list[float]]]:
-    series = {key: ([], []) for key in ("us2y", "us5y", "us10y", "us30y")}
-    ns = {
-        "atom": "http://www.w3.org/2005/Atom",
-        "d": "http://schemas.microsoft.com/ado/2007/08/dataservices",
-        "m": "http://schemas.microsoft.com/ado/2007/08/dataservices/metadata",
-    }
-    start_year = int(START_DATE[:4])
-    current_year = datetime.now(timezone.utc).year
-    for year in range(start_year, current_year + 1):
-        url = (
-            "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml"
-            f"?data=daily_treasury_yield_curve&field_tdr_date_value={year}"
-        )
-        root = ET.fromstring(fetch_text(url))
-        for entry in root.findall("atom:entry", ns):
-            properties = entry.find("atom:content/m:properties", ns)
-            if properties is None:
-                continue
-            raw_date = properties.findtext("d:NEW_DATE", default="", namespaces=ns)
-            if not raw_date:
-                continue
-            date_key = raw_date.split("T", 1)[0]
-            if date_key < START_DATE:
-                continue
-            for key, field_name in {
-                "us2y": "BC_2YEAR",
-                "us5y": "BC_5YEAR",
-                "us10y": "BC_10YEAR",
-                "us30y": "BC_30YEAR",
-            }.items():
-                raw_value = properties.findtext(f"d:{field_name}", default="", namespaces=ns).strip()
-                if raw_value in {"", "N/A"}:
-                    continue
-                series[key][0].append(date_key)
-                series[key][1].append(round(float(raw_value), 4))
-    return series
+    base = "https://home.treasury.gov"
+    manifest = fetch_json(base + "/api/rates/manifest.json")
+    archive = "/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-"
+    paths = sorted(entry["path"] for entry in manifest["artifacts"]
+                   if re.fullmatch(re.escape(archive) + r"\d{4}\.csv", entry["path"]))
+    if not manifest.get("complete") or not paths:
+        raise RuntimeError("Treasury par yield CSV manifest incomplete")
+    # The publisher lists recent years only. Retain the older official history.
+    saved = read_existing_payload().get("panels", {}).get("rates", {}).get("series", {})
+    columns = {"us2y": "2 Yr", "us5y": "5 Yr", "us10y": "10 Yr", "us30y": "30 Yr"}
+    series = {k: dict(zip(saved.get(k, {}).get("dates", []), saved.get(k, {}).get("values", []))) for k in columns}
+    current = set()
+    for path in paths:
+        rows = csv.DictReader(fetch_text(base + path).splitlines())
+        if not {"Date", *columns.values()}.issubset(rows.fieldnames or []):
+            raise ValueError(f"Invalid Treasury CSV: {path}")
+        for row in rows:
+            day = datetime.strptime(row["Date"], "%m/%d/%Y").date().isoformat()
+            for key, column in columns.items():
+                if row[column] not in ("", "N/A"):
+                    series[key][day] = float(row[column])
+                    if day == manifest["effective_date"]:
+                        current.add(key)
+    if current != set(columns):
+        raise ValueError("Treasury yields missing on manifest effective date")
+    return {k: (sorted(v), [v[d] for d in sorted(v)]) for k, v in series.items()}
 
 
 def parse_japan_yields() -> dict[str, tuple[list[str], list[float]]]:
@@ -753,7 +742,7 @@ def main() -> None:
         },
         "rates": {
             "title": "US & Japan Sovereign Yields",
-            "subtitle": "Daily 2Y / 10Y / 30Y. US Treasury from Treasury XML, Japan JGB from JBTS.",
+            "subtitle": "US Treasury daily par yield curves and Japanese government bond yields.",
             "source": "US Treasury / Japan Bond Trading",
             "mode": "raw",
             "yAxisLabel": "Yield %",
