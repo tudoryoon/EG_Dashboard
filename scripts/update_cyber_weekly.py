@@ -155,7 +155,14 @@ def collect(keys, today, backfill, bootstrap_mirror=False):
     errors = []
     for key in keys:
         try:
-            if key == "nvd":
+            if key == "umd":
+                from cyber_umd import download
+                item = download(today)
+                if item["sourceThrough"] < old.get(key, {}).get("sourceThrough", ""):
+                    raise ValueError("UMD source regressed")
+                out[key] = item
+                print(key, item["sourceThrough"], item["records"], flush=True)
+            elif key == "nvd":
                 weeks = dict(old.get(key, {}).get("weeks", {}))
                 days = dict(old.get(key, {}).get("days", {}))
                 end = monday(today) - WEEK
@@ -198,7 +205,7 @@ def collect(keys, today, backfill, bootstrap_mirror=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--sources", nargs="+", choices=["ransom", "ai", "nvd"], default=["ransom", "ai", "nvd"])
+    parser.add_argument("--sources", nargs="+", choices=["ransom", "ai", "nvd", "umd"], default=["umd", "ransom", "ai", "nvd"])
     parser.add_argument("--backfill", type=int, default=8)
     parser.add_argument("--bootstrap-ransom-mirror", action="store_true")
     args = parser.parse_args()

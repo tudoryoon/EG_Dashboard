@@ -16,4 +16,8 @@ assert.equal(ctx.cyberChange(weeks, "2026-11-30", "WoW"), null);
 const months = {"2025-01":5, "2025-12":10, "2026-01":10};
 assert.equal(ctx.cyberChange(months, "2026-01", "MoM"), 0);
 assert.equal(ctx.cyberChange(months, "2026-01", "YoY"), 100);
+const annual = ctx.cyberAnnualized60([60, ...Array(59).fill(0), 1]);
+assert.ok(annual.slice(0, 59).every(value => value === null));
+assert.equal(annual[59], 365);
+assert.equal(annual[60], 6);
 console.log("Calendar-month coverage and WoW/MoM/YoY comparisons passed.");

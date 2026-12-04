@@ -19952,6 +19952,53 @@ function cyberChange(series, label, mode) {
   return Number.isFinite(now) && prev > 0 ? 100 * (now - prev) / prev : null;
 }
 
+function cyberAnnualized60(counts) {
+  let sum = 0;
+  return counts.map((n, i) => {
+    sum += n;
+    if (i >= 60) sum -= counts[i - 60];
+    return i < 59 ? null : Math.round(sum * 365 / 60);
+  });
+}
+
+function drawUmdIncidents(panel, raw) {
+  if (!raw || !panel) return;
+  const dayLabels = Object.keys(raw.days).sort();
+  const counts = dayLabels.map(d => raw.days[d]);
+  const annual = cyberAnnualized60(counts);
+  const months = Object.keys(raw.eventMonths).sort();
+  const [metric, range] = panel.querySelectorAll("select");
+  const canvas = panel.querySelector("canvas");
+  const source = panel.querySelector("[data-umd-file]");
+  source.href = raw.sourceUrl;
+  function draw() {
+    const monthly = metric.value === "month", rate = metric.value === "rate";
+    const labels = monthly ? months : dayLabels;
+    const values = monthly ? months.map(m => raw.eventMonths[m]) : rate ? annual : counts;
+    const start = range.value === "all" ? 0 : -Number(range.value === "short" ? (monthly ? 3 : 91) : (monthly ? 12 : 364));
+    range.options[0].text = monthly ? "3개월" : "13주";
+    range.options[1].text = monthly ? "12개월" : "52주";
+    const label = metric.selectedOptions[0].textContent;
+    panel.querySelector("[data-umd-value]").textContent = labels.at(-1) + " · " +
+      values.at(-1).toLocaleString("ko-KR") + (rate ? "건/년" : "건");
+    canvas.setAttribute("aria-label", label);
+    const prior = Chart.getChart(canvas);
+    if (prior) {
+      const index = charts.indexOf(prior);
+      if (index >= 0) charts.splice(index, 1);
+      prior.destroy();
+    }
+    charts.push(new Chart(canvas, {type: rate ? "line" : "bar",
+      data: {labels: labels.slice(start), datasets: [{label, data: values.slice(start),
+        backgroundColor: "#4774a3", borderColor: "#286b80", borderWidth: rate ? 2 : 0, pointRadius: 0}]},
+      options: {responsive: true, maintainAspectRatio: false, animation: false, interaction: {mode: "index", intersect: false},
+        plugins: {legend: {display: false}}, scales: {x: {grid: {display: false}, ticks: {maxTicksLimit: 12}},
+          y: {beginAtZero: true, title: {display: true, text: rate ? "건/년" : "건"}, ticks: {precision: 0}}}}}));
+  }
+  metric.onchange = range.onchange = draw;
+  draw();
+}
+
 async function renderCybersecurityOverview() {
   destroyCharts();
   usOverviewRoot.classList.remove("hidden");
@@ -19997,6 +20044,16 @@ async function renderCybersecurityOverview() {
       <div class="cyber-controls"><h4 data-change-label></h4><div role="group" aria-label="${m.name} 변화율 기준">${["WoW","MoM","YoY"].map(mode => `<button type="button" class="chip" data-cyber-mode="${mode}" aria-pressed="${mode === "WoW"}">${mode}</button>`).join("")}</div></div>
       <div class="cyber-change-chart"><canvas aria-label="${m.name} 변화율" role="img"></canvas></div>
       ${m.key === "ai" ? '<small>원장 집계 전 보도 사례: <a href="https://incidentdatabase.ai/cite/200/">2019년 경영진 음성 사칭</a> · <a href="https://incidentdatabase.ai/cite/147/">2021년 은행 송금 사기 보도</a> · <a href="https://incidentdatabase.ai/cite/422/">2022년 FTX 사칭</a>. 별도 출처의 개별 사례로, 주간 합계와 변화율에는 포함하지 않습니다.</small>' : ""}</section>`).join("")}
+    </section><section class="us-panel study-panel" data-umd-panel><div class="us-section-head"><div>
+    <h2>공개 보도된 사이버 사건 · 메릴랜드대</h2><strong data-umd-value></strong></div>
+    <div class="cyber-controls"><label>지표 <select><option value="rate">보도일 · 60일 평균 연율화</option>
+    <option value="day">보도일 · 일별 건수</option><option value="month">발생월 · 월별 건수</option></select></label>
+    <label>기간 <select><option value="short">13주</option><option value="year" selected>52주</option><option value="all">전체</option></select></label></div></div>
+    <div class="cyber-raw-chart"><canvas role="img" aria-label="공개 보도된 사건"></canvas></div>
+    <p>${data.umd ? "원장 기준 " + data.umd.sourceThrough : "원자료 미확보"} · <a data-umd-file href="https://spp.umd.edu/research-impact/publications/cyber-events-database-home">UMD 원자료</a> ·
+    <a href="https://spp.umd.edu/research-impact/publications/cyber-events-database-home">수집 방법</a></p>
+    <p>일별은 2025년부터 보도일이 기록된 사건만 집계합니다. 연율화 = 직전 60일(당일 포함) 합계 × 365 ÷ 60. 월별은 2014년부터 발생월 기준이므로 일별 건수의 합과 다를 수 있습니다. 2025년 6월 중순~7월 초에는 보도 수집 장애가 있었습니다.</p>
+    <p><a href="https://www.bridgewater.com/_document/current-efforts-arent-enough-to-slow-the-ai-cyber-virus?id=000001a1-d6ff-da40-a7e5-f6ff77190000#page=2">Bridgewater 추정치</a>와 달리 보고 지연을 보정하지 않은 독립 지표입니다. 다른 사고 차트와 합산하지 않습니다.</p>
     </section><section class="us-panel study-panel"><div class="us-section-head"><h2>주차별 원천 집계</h2>
     <div class="cyber-controls"><label>표 기간 <select data-table-range><option value="13">13주</option><option value="52" selected>52주</option><option value="all">전체</option></select></label>
     <a download="cyber-weekly-raw-counts.csv" href="data:text/csv;charset=utf-8,%EF%BB%BF${encodeURIComponent(csv)}">전체 CSV ↓</a></div></div>
@@ -20017,6 +20074,7 @@ async function renderCybersecurityOverview() {
   tableRange.onchange = drawTable;
   drawTable();
   if (typeof Chart !== "function") return;
+  drawUmdIncidents(host.querySelector("[data-umd-panel]"), data.umd);
   cyberRawMetrics.forEach(m => {
     const section = host.querySelector(`[data-cyber-key="${m.key}"]`);
     const [canvas, changeCanvas] = section.querySelectorAll("canvas");
