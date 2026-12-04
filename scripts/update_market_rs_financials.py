@@ -1774,8 +1774,8 @@ def main() -> None:
                 mapping["cik"],
                 adjustments_by_ticker,
                 facts_payload={} if statement_only else None,
-                # LAES's interim exhibits cover half years; they are not quarterly statements.
-                ir_releases=[] if statement_only or ticker == "LAES" else None,
+                # These issuers' interim exhibits cover half years, not single quarters.
+                ir_releases=[] if statement_only or ticker in {"LAES", "ARQQ"} else None,
             )
             if statement_only or ticker in briefing_tickers or ticker in extra_tickers:
                 from financial_statement_overlay import load_statements, overlay, apply_verified_quarters

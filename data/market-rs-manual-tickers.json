@@ -111,6 +111,17 @@
       "sharesOutstanding": 1064053821
     },
     {
+      "ticker": "ARQQ",
+      "name": "Arqit Quantum Inc.",
+      "memberships": {
+        "sp500": false,
+        "nasdaq100": false,
+        "dowjones": false,
+        "russell2000": false
+      },
+      "sharesOutstanding": 17402411
+    },
+    {
       "ticker": "ARTY",
       "name": "iShares Future AI & Tech ETF",
       "memberships": {
@@ -814,6 +825,17 @@
         "russell2000": false
       },
       "sharesOutstanding": 224930564
+    },
+    {
+      "ticker": "LSCC",
+      "name": "Lattice Semiconductor Corporation",
+      "memberships": {
+        "sp500": false,
+        "nasdaq100": false,
+        "dowjones": false,
+        "russell2000": false
+      },
+      "sharesOutstanding": 142225691
     },
     {
       "ticker": "MAGS",

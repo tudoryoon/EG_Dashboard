@@ -48,7 +48,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      MARKET_CANSLIM_EARNINGS_EXTRA_TICKERS: "DUOL,EXLS,VFC,CHKP,FCN,BTQ,LAES"
+      MARKET_CANSLIM_EARNINGS_EXTRA_TICKERS: "DUOL,EXLS,VFC,CHKP,FCN,BTQ,LAES,LSCC,ARQQ"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
