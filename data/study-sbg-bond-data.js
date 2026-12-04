@@ -12,8 +12,8 @@ window.studySbgBondData = {
     "maturityDate": "2032-04-01",
     "name": "SoftBank Group 9.250% Senior Unsecured Notes 2032 (144A)"
   },
-  "updatedAt": "2026-12-02",
-  "checkedAt": "2026-12-03T21:02:37+00:00",
+  "updatedAt": "2026-12-03",
+  "checkedAt": "2026-12-04T10:42:21+00:00",
   "defaultRange": "3m",
   "source": {
     "name": "iShares HYG official holdings",
@@ -29,12 +29,10 @@ window.studySbgBondData = {
     "startDate": "2026-09-29",
     "endDate": "2026-12-03",
     "missingWeekdays": [
-      "2026-11-26",
-      "2026-12-03"
+      "2026-11-26"
     ],
     "unavailableDates": [
-      "2026-11-26",
-      "2026-12-03"
+      "2026-11-26"
     ],
     "notHeldDates": [],
     "errors": [],
@@ -497,9 +495,19 @@ window.studySbgBondData = {
       "pricePer100": 94.25,
       "sourceSha256": "7f9243aba3b8f8b0252c53da4216a165334c62260ba822f7f024b1a38923694d",
       "yieldToWorstPct": 10.69,
-      "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239565&userType=individual&component=holdings&asOfDate=20261202",
+      "sourceUrl": "https://www.ishares.com/us/products/239565/ishares-iboxx-high-yield-corporate-bond-etf/latest-holdings.csv",
       "firstCollectedAt": "2026-12-03T21:02:37+00:00",
-      "lastCollectedAt": "2026-12-03T21:02:37+00:00"
+      "lastCollectedAt": "2026-12-04T10:42:21+00:00"
+    },
+    {
+      "date": "2026-12-03",
+      "ytmPct": 10.68,
+      "pricePer100": 94.26,
+      "sourceSha256": "e0345c7a299486d1efd5ae4c3e2e935aae7057952bf90dbc5966d97451b2b959",
+      "yieldToWorstPct": 10.68,
+      "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239565&userType=individual&component=holdings&asOfDate=20261203",
+      "firstCollectedAt": "2026-12-04T10:42:21+00:00",
+      "lastCollectedAt": "2026-12-04T10:42:21+00:00"
     }
   ]
 };

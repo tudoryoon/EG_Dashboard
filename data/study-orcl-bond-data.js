@@ -11,8 +11,8 @@ window.studyOrclBondData = {
     "maturityDate": "2031-02-04",
     "name": "Oracle 4.950% Senior Unsecured Notes 2031"
   },
-  "updatedAt": "2026-12-02",
-  "checkedAt": "2026-12-03T21:02:22+00:00",
+  "updatedAt": "2026-12-03",
+  "checkedAt": "2026-12-04T10:42:17+00:00",
   "defaultRange": "3m",
   "source": {
     "name": "iShares LQD official holdings",
@@ -33,8 +33,7 @@ window.studyOrclBondData = {
       "2026-05-25",
       "2026-07-03",
       "2026-09-07",
-      "2026-11-26",
-      "2026-12-03"
+      "2026-11-26"
     ],
     "unavailableDates": [
       "2026-02-16",
@@ -42,8 +41,7 @@ window.studyOrclBondData = {
       "2026-05-25",
       "2026-07-03",
       "2026-09-07",
-      "2026-11-26",
-      "2026-12-03"
+      "2026-11-26"
     ],
     "notHeldDates": [],
     "errors": [],
@@ -2150,9 +2148,19 @@ window.studyOrclBondData = {
       "pricePer100": 88.67,
       "sourceSha256": "446fcd890b991b3503247d99694f260634ce6b88a6ca65b92d74096344be4622",
       "yieldToWorstPct": 8.21,
-      "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239566&userType=individual&component=holdings&asOfDate=20261202",
+      "sourceUrl": "https://www.ishares.com/us/products/239566/ishares-iboxx-investment-grade-corporate-bond-etf/latest-holdings.csv",
       "firstCollectedAt": "2026-12-03T21:02:22+00:00",
-      "lastCollectedAt": "2026-12-03T21:02:22+00:00"
+      "lastCollectedAt": "2026-12-04T10:42:17+00:00"
+    },
+    {
+      "date": "2026-12-03",
+      "ytmPct": 8.28,
+      "pricePer100": 88.43,
+      "sourceSha256": "7794d9c63163dc16264ddec63c9f3e05f44be4ceac6cceee92496f1a342ffea2",
+      "yieldToWorstPct": 8.28,
+      "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239566&userType=individual&component=holdings&asOfDate=20261203",
+      "firstCollectedAt": "2026-12-04T10:42:17+00:00",
+      "lastCollectedAt": "2026-12-04T10:42:17+00:00"
     }
   ]
 };

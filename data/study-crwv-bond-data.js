@@ -11,8 +11,8 @@ window.studyCrwvBondData = {
     "maturityDate": "2031-02-01",
     "name": "CoreWeave 9.000% Senior Notes 2031 (144A)"
   },
-  "updatedAt": "2026-12-02",
-  "checkedAt": "2026-12-03T21:02:20+00:00",
+  "updatedAt": "2026-12-03",
+  "checkedAt": "2026-12-04T10:42:14+00:00",
   "defaultRange": "3m",
   "source": {
     "name": "iShares HYG official holdings",
@@ -38,8 +38,7 @@ window.studyCrwvBondData = {
       "2026-05-25",
       "2026-07-03",
       "2026-09-07",
-      "2026-11-26",
-      "2026-12-03"
+      "2026-11-26"
     ],
     "unavailableDates": [
       "2025-09-01",
@@ -52,8 +51,7 @@ window.studyCrwvBondData = {
       "2026-05-25",
       "2026-07-03",
       "2026-09-07",
-      "2026-11-26",
-      "2026-12-03"
+      "2026-11-26"
     ],
     "notHeldDates": [],
     "errors": [],
@@ -3486,9 +3484,19 @@ window.studyCrwvBondData = {
       "pricePer100": 79.89,
       "sourceSha256": "7f9243aba3b8f8b0252c53da4216a165334c62260ba822f7f024b1a38923694d",
       "yieldToWorstPct": 15.75,
-      "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239565&userType=individual&component=holdings&asOfDate=20261202",
+      "sourceUrl": "https://www.ishares.com/us/products/239565/ishares-iboxx-high-yield-corporate-bond-etf/latest-holdings.csv",
       "firstCollectedAt": "2026-12-03T21:02:20+00:00",
-      "lastCollectedAt": "2026-12-03T21:02:20+00:00"
+      "lastCollectedAt": "2026-12-04T10:42:14+00:00"
+    },
+    {
+      "date": "2026-12-03",
+      "ytmPct": 15.53,
+      "pricePer100": 80.48,
+      "sourceSha256": "e0345c7a299486d1efd5ae4c3e2e935aae7057952bf90dbc5966d97451b2b959",
+      "yieldToWorstPct": 15.53,
+      "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239565&userType=individual&component=holdings&asOfDate=20261203",
+      "firstCollectedAt": "2026-12-04T10:42:14+00:00",
+      "lastCollectedAt": "2026-12-04T10:42:14+00:00"
     }
   ]
 };
