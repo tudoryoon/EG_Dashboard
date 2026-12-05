@@ -459,14 +459,14 @@ window.llmDashboardData = {
     }
   ],
   "arrRefresh": {
-    "checkedAt": "2026-12-04T02:11:24.563491+00:00",
+    "checkedAt": "2026-12-05T02:10:31.611234+00:00",
     "sources": [
       {
         "key": "tickertrends",
         "url": "https://blog.tickertrends.io/feed",
         "status": "ok",
         "observations": 2,
-        "reviewWarnings": 3
+        "reviewWarnings": 4
       },
       {
         "key": "epoch",
