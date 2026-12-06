@@ -1,6 +1,6 @@
 window.tokenPriceIndexData = {
   "updatedAt": "2026-12-03",
-  "generatedAt": "2026-12-05T02:09:35.838365Z",
+  "generatedAt": "2026-12-06T02:10:47.845350Z",
   "source": {
     "provider": "Silicon Data",
     "label": "Silicon Data LLM Token Expenditure Index",
@@ -20,8 +20,8 @@ window.tokenPriceIndexData = {
     "closed": {
       "ticker": "SDLLMCS",
       "label": "Closed Model Token Index",
-      "date": "2026-12-03",
-      "value": 2.5054,
+      "date": "2026-12-04",
+      "value": 2.547,
       "quality": "official-public"
     },
     "open": {
@@ -872,6 +872,11 @@ window.tokenPriceIndexData = {
       {
         "date": "2026-12-03",
         "value": 2.5054,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-12-04",
+        "value": 2.547,
         "quality": "official-public"
       }
     ],
