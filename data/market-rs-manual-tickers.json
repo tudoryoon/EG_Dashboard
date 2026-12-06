@@ -1015,6 +1015,17 @@
       "sharesOutstanding": 356402526
     },
     {
+      "ticker": "QNC",
+      "name": "Quantum eMotion Corp.",
+      "memberships": {
+        "sp500": false,
+        "nasdaq100": false,
+        "dowjones": false,
+        "russell2000": false
+      },
+      "sharesOutstanding": 228040730
+    },
+    {
       "ticker": "QNDX",
       "name": "State Street SPDR Portfolio Nasdaq 100 ETF",
       "memberships": {
