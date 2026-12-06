@@ -284,6 +284,7 @@ SECTOR_GROUPS = [
             {"ticker": "FTNT", "label": "FTNT US", "name": "Fortinet", "query": "Fortinet stock"},
             {"ticker": "ZS", "label": "ZS US", "name": "Zscaler", "query": "Zscaler stock"},
             {"ticker": "AKAM", "label": "AKAM US", "name": "Akamai Technologies", "query": "Akamai Technologies stock"},
+            {"ticker": "FFIV", "label": "FFIV US", "name": "F5, Inc.", "query": "F5 FFIV stock"},
             {"ticker": "RBRK", "label": "RBRK US", "name": "Rubrik", "query": "Rubrik stock"},
             {"ticker": "OKTA", "label": "OKTA US", "name": "Okta", "query": "Okta stock"},
             {"ticker": "NTSK", "label": "NTSK US", "name": "Netskope", "query": "Netskope stock"},
