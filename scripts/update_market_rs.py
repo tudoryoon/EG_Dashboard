@@ -573,6 +573,13 @@ def fetch_universe_frame() -> pd.DataFrame:
             table = fallback
         for _, row in table.iterrows():
             ticker = normalize_ticker(row.get(ticker_col, ""))
+            # BlackRock's successor entry temporarily lacks a ticker after the
+            # Dec 2 redomiciliation. Navigator confirmed the NYSE symbol is NVGS.
+            if (key == "russell2000" and ticker == "--"
+                    and str(row.get(name_col, "")).strip().upper() == "NAVIGATOR GAS PLC"
+                    and str(row.get("Exchange", "")).strip().upper() == "NYSE"
+                    and str(row.get("Asset Class", "")).strip().upper() == "EQUITY"):
+                ticker = "NVGS"
             if ticker in SOURCE_PLACEHOLDER_TICKERS or is_terminal_symbol(ticker):
                 continue
             item = merged.setdefault(

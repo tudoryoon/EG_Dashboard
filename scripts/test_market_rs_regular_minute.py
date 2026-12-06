@@ -107,6 +107,21 @@ class RegularMinuteRangeTests(unittest.TestCase):
 
 
 class HoldingsShareClassTests(unittest.TestCase):
+    @patch.object(rs, "get_manual_universe_members", return_value=[])
+    @patch.object(rs, "read_ishares_holdings_csv")
+    def test_keeps_navigator_successor_when_blackrock_omits_its_ticker(self, read_holdings, _):
+        columns = ["Ticker", "Name", "Asset Class", "Exchange"]
+        read_holdings.return_value = pd.DataFrame([
+            ("INR", "INFINITY NATURAL RESOURCES CLASS A", "Equity", "NYSE"),
+            ("--", "NAVIGATOR GAS PLC", "Equity", "NYSE"),
+            ("--", "ANOTHER COMPANY", "Equity", "NYSE"),
+        ], columns=columns)
+        with patch.dict(rs.UNIVERSES, {"russell2000": rs.UNIVERSES["russell2000"]}, clear=True), \
+                patch.dict(rs.MIN_UNIVERSE_MEMBERS, {"russell2000": 1}):
+            members = rs.fetch_universe_frame().set_index("ticker")
+        self.assertEqual(set(members.index), {"INR", "NVGS"})
+        self.assertTrue(members.at["NVGS", "member_russell2000"])
+
     @patch.object(rs, "fetch_price_frames")
     def test_normalizes_holdings_classes_and_backfills_only_missing_history(self, fetch):
         expected = {"BH A": "BH-A", "CRD A": "CRD-A", "GEF B": "GEF-B", "MOG A": "MOG-A"}
