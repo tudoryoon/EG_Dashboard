@@ -340,6 +340,17 @@ SECTOR_GROUPS = [
         ],
     },
     {
+        "key": "quantum_security",
+        "label": "양자보안",
+        "items": [
+            {"ticker": "ARQQ", "label": "ARQQ US", "name": "Arqit Quantum", "query": "Arqit Quantum stock"},
+            {"ticker": "LAES", "label": "LAES US", "name": "SEALSQ", "query": "SEALSQ stock"},
+            {"ticker": "BTQ", "label": "BTQ US", "name": "BTQ Technologies", "query": "BTQ Technologies stock"},
+            {"ticker": "LSCC", "label": "LSCC US", "name": "Lattice Semiconductor", "query": "Lattice Semiconductor stock"},
+            {"ticker": "QNC", "label": "QNC US", "name": "Quantum eMotion", "query": "Quantum eMotion QNC stock"},
+        ],
+    },
+    {
         "key": "staples",
         "label": "필수 소비재",
         "items": [
