@@ -11,8 +11,8 @@ window.studyNvdaBondData = {
     "maturityDate": "2031-06-15",
     "name": "NVIDIA 2.000% Senior Unsecured Notes 2031"
   },
-  "updatedAt": "2026-12-03",
-  "checkedAt": "2026-12-05T02:56:59+00:00",
+  "updatedAt": "2026-12-04",
+  "checkedAt": "2026-12-07T02:41:14+00:00",
   "defaultRange": "3m",
   "source": {
     "name": "iShares LQD official holdings",
@@ -38,8 +38,7 @@ window.studyNvdaBondData = {
       "2026-05-25",
       "2026-07-03",
       "2026-09-07",
-      "2026-11-26",
-      "2026-12-04"
+      "2026-11-26"
     ],
     "unavailableDates": [
       "2025-09-01",
@@ -52,8 +51,7 @@ window.studyNvdaBondData = {
       "2026-05-25",
       "2026-07-03",
       "2026-09-07",
-      "2026-11-26",
-      "2026-12-04"
+      "2026-11-26"
     ],
     "notHeldDates": [],
     "errors": [],
@@ -3503,6 +3501,16 @@ window.studyNvdaBondData = {
       "sourceUrl": "https://www.ishares.com/us/products/239566/ishares-iboxx-investment-grade-corporate-bond-etf/latest-holdings.csv",
       "firstCollectedAt": "2026-12-04T10:42:20+00:00",
       "lastCollectedAt": "2026-12-05T02:56:59+00:00"
+    },
+    {
+      "date": "2026-12-04",
+      "ytmPct": 5.59,
+      "pricePer100": 85.79,
+      "sourceSha256": "60ad55fcfb0c0fda9b8754cd160f5498f97d2f2a088125d10d0dbc725b03d171",
+      "yieldToWorstPct": 5.59,
+      "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239566&userType=individual&component=holdings&asOfDate=20261204",
+      "firstCollectedAt": "2026-12-07T02:41:14+00:00",
+      "lastCollectedAt": "2026-12-07T02:41:14+00:00"
     }
   ]
 };
