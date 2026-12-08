@@ -57,7 +57,7 @@ class MemorySpotTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 parse_direct_dram(html, self.now)
 
-    def test_direct_quotes_persist_only_today_and_past_dates_require_sheet(self):
+    def test_archived_prices_fill_missing_dates_until_historical_prices_arrive(self):
         quote = parse_direct_dram(direct_html(), self.now)
         payload = build_payload([], date(2026, 11, 5))
         merge_direct_dram(payload, {}, quote, date(2026, 11, 5))
@@ -69,9 +69,11 @@ class MemorySpotTest(unittest.TestCase):
         self.assertEqual(same_day["items"]["ddr5_16gb"]["latestValue"], 60.667)
         next_payload = build_payload([], date(2026, 11, 6))
         merge_direct_dram(next_payload, payload, older, date(2026, 11, 6))
-        self.assertIsNone(next_payload["items"]["ddr5_16gb"]["latestValue"])
+        self.assertEqual(next_payload["items"]["ddr5_16gb"]["latestDate"], "2026-11-05")
+        self.assertEqual(next_payload["items"]["ddr5_16gb"]["latestValue"], 60.667)
         self.assertIsNone(next_payload["directDramCurrent"])
-        self.assertIsNone(next_payload["items"]["ddr5_16gb"]["history"][-2])
+        for key in DIRECT_PRODUCTS:
+            self.assertEqual(next_payload["items"][key]["history"][-2], quote["items"][key]["average"])
         self.assertIsNone(next_payload["items"]["ddr5_16gb"]["history"][-1])
         self.assertEqual(next_payload["directDramHistory"], {"2026-11-05": quote})
         final_rows = [dict(Date="2026-11-05", Canonical_Product=TARGET_MAP["ddr5_16gb"],

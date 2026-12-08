@@ -196,23 +196,26 @@ def merge_direct_dram(payload: dict, previous: dict, quote: dict | None, today: 
     archive_dram_quote(history, previous.get("directDramCurrent"), day)
     archive_dram_quote(history, quote, day)
     payload["directDramHistory"] = history
-    # Archived releases supply Session Change only; historical prices keep their existing source.
-    snapshot = history.get(day)
-    payload["directDramCurrent"] = snapshot
-    if not snapshot:
-        return
-    index = payload["labels"].index(day)
-    for key in DIRECT_PRODUCTS:
-        price = snapshot["items"][key]
-        item = payload["items"][key]
-        item["history"][index] = price["average"]
-        item.update(
-            latestDate=day, latestValue=price["average"], latestChangePct=price["changePct"],
-            latestSource={"name": "DRAMeXchange", "url": DRAMEXCHANGE_URL,
-                          "publishedAt": snapshot["publishedAt"], "collectedAt": snapshot["collectedAt"]},
-        )
-    payload["updatedAt"] = max(payload["updatedAt"], day)
-    payload["firstObservedDate"] = min(payload["firstObservedDate"] or day, day)
+    payload["directDramCurrent"] = history.get(day)
+    indices = {label: i for i, label in enumerate(payload["labels"])}
+    for published_day, snapshot in history.items():
+        if published_day not in indices or published_day > day:
+            continue
+        index = indices[published_day]
+        for key in DIRECT_PRODUCTS:
+            item = payload["items"][key]
+            # Historical prices win once available; never carry a quote across dates.
+            if published_day != day and item["history"][index] is not None:
+                continue
+            price = snapshot["items"][key]
+            item["history"][index] = price["average"]
+            if published_day >= (item["latestDate"] or ""):
+                item.update(
+                    latestDate=published_day, latestValue=price["average"], latestChangePct=price["changePct"],
+                    latestSource={"name": "DRAMeXchange", "url": DRAMEXCHANGE_URL,
+                                  "publishedAt": snapshot["publishedAt"], "collectedAt": snapshot["collectedAt"]},
+                )
+    refresh_date_summary(payload)
 
 
 def build_labels(start_date: date, end_date: date) -> list[str]:
@@ -368,6 +371,10 @@ def main() -> None:
         payload = previous
     else:
         payload = refresh_spot(previous, now, args.scope)
+    write_payload(payload)
+
+
+def write_payload(payload: dict) -> None:
     OUTPUT_PATH.write_text(
         "window.memoryDataHistoryData = " + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n",
         encoding="utf-8",
