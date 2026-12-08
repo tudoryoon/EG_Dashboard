@@ -12,7 +12,7 @@ window.studyCrwvBondData = {
     "name": "CoreWeave 9.000% Senior Notes 2031 (144A)"
   },
   "updatedAt": "2026-12-04",
-  "checkedAt": "2026-12-07T02:41:07+00:00",
+  "checkedAt": "2026-12-08T07:09:46+00:00",
   "defaultRange": "3m",
   "source": {
     "name": "iShares HYG official holdings",
@@ -26,7 +26,7 @@ window.studyCrwvBondData = {
   },
   "coverage": {
     "startDate": "2025-07-25",
-    "endDate": "2026-12-04",
+    "endDate": "2026-12-07",
     "missingWeekdays": [
       "2025-09-01",
       "2025-11-27",
@@ -38,7 +38,8 @@ window.studyCrwvBondData = {
       "2026-05-25",
       "2026-07-03",
       "2026-09-07",
-      "2026-11-26"
+      "2026-11-26",
+      "2026-12-07"
     ],
     "unavailableDates": [
       "2025-09-01",
@@ -51,7 +52,8 @@ window.studyCrwvBondData = {
       "2026-05-25",
       "2026-07-03",
       "2026-09-07",
-      "2026-11-26"
+      "2026-11-26",
+      "2026-12-07"
     ],
     "notHeldDates": [],
     "errors": [],
@@ -3504,9 +3506,9 @@ window.studyCrwvBondData = {
       "pricePer100": 78.75,
       "sourceSha256": "bed7ad4b388f316054053c14c5fdc7c01bb69373d496e5453542fd75397fcbcf",
       "yieldToWorstPct": 16.21,
-      "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239565&userType=individual&component=holdings&asOfDate=20261204",
+      "sourceUrl": "https://www.ishares.com/us/products/239565/ishares-iboxx-high-yield-corporate-bond-etf/latest-holdings.csv",
       "firstCollectedAt": "2026-12-07T02:41:07+00:00",
-      "lastCollectedAt": "2026-12-07T02:41:07+00:00"
+      "lastCollectedAt": "2026-12-08T07:09:46+00:00"
     }
   ]
 };
