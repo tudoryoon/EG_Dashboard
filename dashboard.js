@@ -450,9 +450,9 @@ const state = {
   dailyYieldHidden: [],
   acmYieldHidden: ["expectedRate", "modelYield"],
   yieldDkwOpen: false,
-  breadthRange: "max",
+  breadthRange: "6m",
   breadthHidden: [],
-  marketTrendRange: "3y",
+  marketTrendRange: "6m",
   marketTrendIndex: "sp500",
   marketTrendChartType: "candle",
   marketTrendSmas: [20, 50, 200],
@@ -21971,7 +21971,7 @@ function renderIndexTrendOverview() {
 
   usOverviewRoot.querySelectorAll("[data-market-trend-range]").forEach((button) => {
     button.addEventListener("click", () => {
-      state.marketTrendRange = button.dataset.marketTrendRange || "3y";
+      state.marketTrendRange = button.dataset.marketTrendRange || "6m";
       state.marketTrendCustomStart = "";
       state.marketTrendCustomEnd = "";
       render();
