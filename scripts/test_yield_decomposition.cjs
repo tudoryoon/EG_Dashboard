@@ -73,5 +73,6 @@ assert.ok(run(`buildYieldDecompositionPayload('3y', 'lines').datasets.every(data
 context.createYieldDecompositionChart({});
 assert.equal(config.options.plugins.tooltip.callbacks.afterBody([]).length, 0);
 assert.ok(!source.includes('<h2>Market Relative Performance</h2>'));
-assert.ok(source.indexOf('${renderYieldDecompositionPanel()}') > source.indexOf('<h3>US 30Y - 10Y Spread</h3>'));
+assert.ok(source.includes('<h3>US ${pair.name} Spread</h3>'));
+assert.ok(source.indexOf('${renderYieldDecompositionPanel()}') > source.indexOf('<h3>US ${pair.name} Spread</h3>'));
 console.log('DKW decomposition: full-history identity, signed areas, raw tooltip, all ranges, no extrapolation, empty state and placement PASS');

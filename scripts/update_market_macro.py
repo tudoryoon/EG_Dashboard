@@ -957,11 +957,24 @@ def main() -> None:
             },
         },
         "panels": panels,
+        "recessionMonths": fetch_recession_months(existing.get("recessionMonths", {})),
         "yieldDecomposition": fetch_yield_decomposition(existing.get("yieldDecomposition")),
         **fetch_daily_yields(existing),
     }
 
     write_payload(payload)
+
+
+def fetch_recession_months(previous):
+    try:
+        dates, values = parse_fred_series("USREC", "1990-01-01")
+        months = {d[:7]: int(v) for d, v in zip(dates, values) if v in (0, 1)}
+        if not months or min(months) != "1990-01" or len(months) != len(dates) or not previous.keys() <= months.keys():
+            raise ValueError("Incomplete USREC monthly history")
+        return months
+    except Exception as error:
+        print(f"Keeping previous USREC history: {error}", flush=True)
+        return previous
 
 
 def write_payload(payload):

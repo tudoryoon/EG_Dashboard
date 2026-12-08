@@ -305,6 +305,10 @@ const TOTAL_DASHBOARD_COLOR_BY_KEY = {
 };
 const MARKET_PRICE_SMA_OPTIONS = [20, 50, 100, 200];
 const PRICE_SMA_COLORS = { 10: "#dc2626", 20: "#c79b00", 50: "#2563eb", 100: "#7c3aed", 200: "#16803d" };
+const YIELD_PAIRS = {
+  long: {key: "macro:rates:us30y_minus_us10y", front: "us10y", back: "us30y", short: "10Y", long: "30Y", name: "30Y - 10Y", sign: 1, color: "#475569"},
+  short: {key: "macro:rates:us2y_minus_us10y", front: "us2y", back: "us10y", short: "2Y", long: "10Y", name: "2Y - 10Y", sign: -1, color: "#0e7490"},
+};
 const YIELD_CURVE_WINDOWS = [
   { sessions: 1, label: "1D" },
   { sessions: 5, label: "1W" },
@@ -489,6 +493,7 @@ const state = {
     "macro:rates:us10y",
     "macro:rates:us30y",
     "macro:rates:us30y_minus_us10y",
+    "macro:rates:us2y_minus_us10y",
   ],
   totalDashboardCustomStart: "",
   totalDashboardCustomEnd: "",
@@ -3865,28 +3870,28 @@ function createMarketVixCurveChart(canvas) {
   charts.push(chart);
 }
 
-function getYieldCurveRows(rates = marketMacroData?.panels?.rates?.series ?? {}) {
+function getYieldCurveRows(rates = marketMacroData?.panels?.rates?.series ?? {}, pair = YIELD_PAIRS.long) {
   const validRate = (value) => value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value));
   const toMap = (item) => new Map((item?.dates ?? []).flatMap((date, index) =>
     validRate(item.values?.[index]) ? [[date, Number(item.values[index])]] : [],
   ));
-  const ten = toMap(rates.us10y);
-  const thirty = toMap(rates.us30y);
-  return [...ten.keys()].filter((date) => thirty.has(date)).sort().map((date) => ({
-    date, ten: ten.get(date), thirty: thirty.get(date),
-    spread: Number((thirty.get(date) - ten.get(date)).toFixed(3)),
+  const front = toMap(rates[pair.front]);
+  const back = toMap(rates[pair.back]);
+  return [...front.keys()].filter((date) => back.has(date)).sort().map((date) => ({
+    date, front: front.get(date), back: back.get(date),
+    spread: Number((pair.sign * (back.get(date) - front.get(date))).toFixed(3)),
   }));
 }
 
-function classifyYieldCurve(delta10, delta30) {
-  if (![delta10, delta30].every(Number.isFinite)) {
+function classifyYieldCurve(frontBp, backBp) {
+  if (![frontBp, backBp].every(Number.isFinite)) {
     return { key: "insufficient", ...YIELD_CURVE_REGIMES.insufficient };
   }
-  const slopeBp = Number((delta30 - delta10).toFixed(6));
+  const slopeBp = Number((backBp - frontBp).toFixed(6));
   // Rates are published to 1bp precision; smaller moves are neutral.
   const direction = (bp) => Math.abs(bp) < 1 - 1e-6 ? 0 : Math.sign(bp);
-  const tenDirection = direction(delta10);
-  const thirtyDirection = direction(delta30);
+  const tenDirection = direction(frontBp);
+  const thirtyDirection = direction(backBp);
   const slopeDirection = direction(slopeBp);
   const shape = slopeDirection > 0 ? "스티프닝" : slopeDirection < 0 ? "플래트닝" : "평행 이동";
   let key;
@@ -3903,7 +3908,7 @@ function classifyYieldCurve(delta10, delta30) {
       key = `${move > 0 ? "bear" : "bull"}_${slopeDirection > 0 ? "steepening" : "flattening"}`;
     }
   }
-  return { key, ...YIELD_CURVE_REGIMES[key], ...(label ? { label } : {}), delta10, delta30, slopeBp };
+  return { key, ...YIELD_CURVE_REGIMES[key], ...(label ? { label } : {}), frontBp, backBp, slopeBp };
 }
 
 function buildYieldCurveRegimeSeries(rows, sessions = state.totalCurveWindow) {
@@ -3913,8 +3918,8 @@ function buildYieldCurveRegimeSeries(rows, sessions = state.totalCurveWindow) {
     return {
       ...row, baseDate: base?.date ?? null, sessions: lookback,
       ...classifyYieldCurve(
-        base ? Number(((row.ten - base.ten) * 100).toFixed(6)) : null,
-        base ? Number(((row.thirty - base.thirty) * 100).toFixed(6)) : null,
+        base ? Number(((row.front - base.front) * 100).toFixed(6)) : null,
+        base ? Number(((row.back - base.back) * 100).toFixed(6)) : null,
       ),
     };
   });
@@ -3924,17 +3929,18 @@ function formatYieldCurveBp(value) {
   return Number.isFinite(value) ? `${value > 0 ? "+" : ""}${value.toFixed(1)}bp` : "-";
 }
 
-function renderYieldCurveSummary(point) {
+function renderYieldCurveSummary(point, pair = YIELD_PAIRS.long) {
   const current = point ?? YIELD_CURVE_REGIMES.insufficient;
   return `<div class="total-curve-summary" aria-live="polite">
     <div class="total-curve-state" style="--regime-color:${current.color}">
-      <span>10Y / 30Y 금리 국면</span><strong>${current.label}</strong>
+      <span>${pair.short} / ${pair.long} 금리 국면</span><strong>${current.label}</strong>
       <small>${point?.baseDate ? `${point.baseDate} → ${point.date}` : point?.date ? `${point.date} · 비교 이력 부족` : "선택 구간 데이터 없음"}</small>
     </div>
     <dl class="total-curve-metrics">
-      <div><dt>US 10Y 변화</dt><dd>${formatYieldCurveBp(point?.delta10)}</dd></div>
-      <div><dt>US 30Y 변화</dt><dd>${formatYieldCurveBp(point?.delta30)}</dd></div>
-      <div><dt>30Y−10Y 금리차 변화</dt><dd>${formatYieldCurveBp(point?.slopeBp)}</dd></div>
+      <div><dt>US ${pair.short} 변화</dt><dd>${formatYieldCurveBp(point?.frontBp)}</dd></div>
+      <div><dt>US ${pair.long} 변화</dt><dd>${formatYieldCurveBp(point?.backBp)}</dd></div>
+      <div><dt>${pair.name} 금리차 변화</dt><dd>${formatYieldCurveBp(point ? pair.sign * point.slopeBp : null)}</dd></div>
+      ${pair.sign < 0 ? `<div><dt>금리 역전 여부</dt><dd>${point ? (point.spread > 0 ? "역전" : point.spread < 0 ? "비역전" : "동일 금리") + " · " + formatYieldCurveBp(point.spread * 100) : "-"} </dd></div>` : ""}
     </dl>
   </div>`;
 }
@@ -3986,17 +3992,18 @@ function getTotalDashboardSeriesItems() {
     });
   });
 
-  const curveRows = getYieldCurveRows();
-  if (curveRows.length) {
+  for (const pair of Object.values(YIELD_PAIRS)) {
+    const curveRows = getYieldCurveRows(undefined, pair);
+    if (!curveRows.length) continue;
     items.push({
-      key: "macro:rates:us30y_minus_us10y",
+      key: pair.key,
       group: "Rates",
-      label: "US 30Y - 10Y",
-      color: "#475569",
+      label: "US " + pair.name,
+      color: pair.color,
       dates: curveRows.map((row) => row.date),
       values: curveRows.map((row) => row.spread),
       formatter: "percent2",
-      rawLabel: "US 30Y - 10Y",
+      rawLabel: "US " + pair.name,
       isRate: true,
       chartType: "bar",
     });
@@ -4179,27 +4186,10 @@ function buildTotalDashboardPayload(rangeKey) {
   return { labels: selectedLabels, datasets };
 }
 
-function buildTotalDashboardBarPayload(rangeKey) {
-  const totalPayload = buildTotalDashboardPayload(rangeKey);
-  const regimeByDate = new Map(buildYieldCurveRegimeSeries(getYieldCurveRows()).map((point) => [point.date, point]));
-  const regimes = totalPayload.labels.map((date) => regimeByDate.get(date) ?? null);
-  const barItems = getTotalDashboardSelectedItems().filter((item) => item.chartType === "bar");
-  const datasets = barItems.map((item) => {
-    const valuesByDate = new Map(
-      item.dates.map((date, index) => [date, Number(item.values[index])]),
-    );
-    const data = totalPayload.labels.map((date) => {
-      const value = valuesByDate.get(date);
-      return Number.isFinite(value) ? value : null;
-    });
-    return {
-      label: item.label,
-      data,
-      color: item.color,
-      formatter: item.formatter,
-    };
-  });
-  return { labels: totalPayload.labels, datasets, regimes };
+function buildTotalDashboardBarPayload(rangeKey, pair = YIELD_PAIRS.long, labels = buildTotalDashboardPayload(rangeKey).labels) {
+  const byDate = new Map(buildYieldCurveRegimeSeries(getYieldCurveRows(undefined, pair)).map(point => [point.date, point]));
+  const regimes = labels.map(date => byDate.get(date) ?? null);
+  return {labels, regimes, datasets: [{label: "US " + pair.name, data: regimes.map(point => point?.spread ?? null)}]};
 }
 
 function fitTotalDashboardDateTicks(indexes, width) {
@@ -4571,12 +4561,35 @@ function createTotalDashboardChart(canvas, rangeKey) {
   charts.push(chart);
 }
 
-function createTotalDashboardSpreadChart(canvas, rangeKey) {
+function recessionBands(labels, regimes) {
+  const months = marketMacroData.recessionMonths ?? {};
+  return {id: "yieldRecessionBands", beforeDatasetsDraw({ctx, chartArea: area, scales: {x}}) {
+    const paint = (match, color, y, height) => {
+      ctx.fillStyle = color;
+      const edge = i => i === 0 ? area.left : i === labels.length ? area.right :
+        (x.getPixelForValue(i - 1) + x.getPixelForValue(i)) / 2;
+      let start = -1;
+      for (let i = 0; i <= labels.length; i++) {
+        if (i < labels.length && match(i)) {
+          if (start < 0) start = i;
+        } else if (start >= 0) {
+          ctx.fillRect(edge(start), y, edge(i) - edge(start), height);
+          start = -1;
+        }
+      }
+    };
+    ctx.save();
+    paint(i => months[labels[i].slice(0,7)] === 1, "rgba(71,85,105,0.20)", area.top, area.bottom - area.top);
+    paint(i => regimes[i]?.spread > 0, "#be4351", area.top, 5);
+    ctx.restore();
+  }};
+}
+
+function createTotalDashboardSpreadChart(canvas, rangeKey, pair = YIELD_PAIRS.long, payload = buildTotalDashboardBarPayload(rangeKey, pair)) {
   if (typeof Chart === "undefined") {
     return;
   }
 
-  const payload = buildTotalDashboardBarPayload(rangeKey);
   const values = payload.datasets.flatMap((dataset) => dataset.data.filter((value) => Number.isFinite(value)));
   if (!payload.labels.length || !values.length) {
     return;
@@ -4588,6 +4601,7 @@ function createTotalDashboardSpreadChart(canvas, rangeKey) {
 
   const chart = new Chart(canvas, {
     type: "bar",
+    plugins: pair.sign < 0 ? [recessionBands(payload.labels, payload.regimes)] : [],
     data: {
       labels: payload.labels,
       datasets: payload.datasets.map((dataset) => ({
@@ -4616,12 +4630,15 @@ function createTotalDashboardSpreadChart(canvas, rangeKey) {
             afterLabel: (context) => {
               const point = payload.regimes[context.dataIndex];
               if (!point) return [];
-              if (!point.baseDate) return [point.label];
+              const flag = marketMacroData.recessionMonths?.[point.date.slice(0,7)];
+              const status = pair.sign < 0 ? [point.spread > 0 ? "장단기 금리 역전" : point.spread < 0 ? "비역전" : "동일 금리",
+                flag === 1 ? "NBER 경기침체 구간" : flag === 0 ? "USREC: 침체 표시 없음" : "USREC 미발표"] : [];
+              if (!point.baseDate) return [...status, point.label];
               return [
-                point.label,
-                `US 10Y ${point.ten.toFixed(2)}% (${formatYieldCurveBp(point.delta10)})`,
-                `US 30Y ${point.thirty.toFixed(2)}% (${formatYieldCurveBp(point.delta30)})`,
-                `30Y−10Y 변화 ${formatYieldCurveBp(point.slopeBp)}`,
+                ...status, point.label,
+                `US ${pair.short} ${point.front.toFixed(2)}% (${formatYieldCurveBp(point.frontBp)})`,
+                `US ${pair.long} ${point.back.toFixed(2)}% (${formatYieldCurveBp(point.backBp)})`,
+                `${pair.name.replace(" - ", "−")} 변화 ${formatYieldCurveBp(pair.sign * point.slopeBp)}`,
                 `${point.baseDate} 대비 · ${point.sessions}개 공통 관측일`,
               ];
             },
@@ -4652,7 +4669,7 @@ function createTotalDashboardSpreadChart(canvas, rangeKey) {
           },
           title: {
             display: true,
-            text: "30Y - 10Y (%p)",
+            text: pair.name + " (%p)",
             color: "#8d8d86",
           },
           grid: {
@@ -22091,11 +22108,10 @@ function renderMarketOverview() {
   const totalStartValue = state.totalDashboardCustomStart || "";
   const totalEndValue = state.totalDashboardCustomEnd || "";
   const totalSeriesItems = getTotalDashboardSeriesItems();
-  const selectedTotalBarItems = totalSeriesItems.filter(
-    (item) => item.chartType === "bar" && (state.totalDashboardSelection ?? []).includes(item.key),
-  );
-  const curvePayload = selectedTotalBarItems.length ? buildTotalDashboardBarPayload(state.totalDashboardRange) : null;
-  const curveLatest = curvePayload?.regimes.filter(Boolean).at(-1);
+  const selectedPairs = Object.values(YIELD_PAIRS).filter(pair =>
+    state.totalDashboardSelection.includes(pair.key) && totalSeriesItems.some(item => item.key === pair.key));
+  const spreadLabels = selectedPairs.length ? buildTotalDashboardPayload(state.totalDashboardRange).labels : [];
+  const spreadPanels = selectedPairs.map(pair => ({pair, payload: buildTotalDashboardBarPayload(state.totalDashboardRange, pair, spreadLabels)}));
   const curveWindow = YIELD_CURVE_WINDOWS.find((item) => item.sessions === state.totalCurveWindow) ?? YIELD_CURVE_WINDOWS[2];
   const totalSeriesMarkup = totalSeriesItems
     .map(
@@ -22170,13 +22186,12 @@ function renderMarketOverview() {
         </div>
         ${renderMacroEstimateNotes(getTotalDashboardSelectedItems(), state.totalDashboardCustomEnd)}
         ${
-          selectedTotalBarItems.length
-            ? `
+          spreadPanels.map(({pair, payload}) => `
               <section class="total-spread-panel">
                 <div class="total-spread-head">
                   <div>
-                    <h3>US 30Y - 10Y Spread</h3>
-                    <p>30년물−10년물 · 스프레드 상승 = 스티프닝 / 하락 = 플래트닝</p>
+                    <h3>US ${pair.name} Spread</h3>
+                    <p>${pair.sign < 0 ? "2년물−10년물 · 양수면 장단기 금리 역전, 음수면 비역전" : "30년물−10년물 · 스프레드 상승 = 스티프닝 / 하락 = 플래트닝"}</p>
                   </div>
                   <div class="total-curve-controls">
                     <span>국면 비교 기간</span>
@@ -22185,18 +22200,19 @@ function renderMarketOverview() {
                     </div>
                   </div>
                 </div>
-                ${renderYieldCurveSummary(curveLatest)}
+                ${renderYieldCurveSummary(payload.regimes.findLast(Boolean), pair)}
                 <div class="total-curve-legend">
                   ${Object.entries(YIELD_CURVE_REGIMES).filter(([key]) => key !== "insufficient").map(([, item]) => `<span><i style="background:${item.color}"></i>${item.label}</span>`).join("")}
+                  ${pair.sign < 0 ? '<span><i style="background:#be4351"></i>상단 띠: 금리 역전</span><span><i style="background:#cbd0d6"></i>회색 음영: NBER 경기침체</span>' : ""}
                 </div>
                 <div class="total-spread-chart-wrap">
-                  <canvas data-market-total-spread="overview"></canvas>
+                  <canvas data-market-total-spread="${pair.sign > 0 ? "overview" : "2y10y"}" aria-label="미국 ${pair.name} 금리차" role="img"></canvas>
                 </div>
-                <p class="total-curve-basis">10Y·30Y 공통 관측일 ${curveWindow.sessions}개 전 대비 · 1bp 미만 변화는 중립 · 불/베어는 채권 가격 기준 · 10Y–30Y 구간만 판정
+                <p class="total-curve-basis">${pair.short}·${pair.long} 공통 관측일 ${curveWindow.sessions}개 전 대비 · 1bp 미만 변화는 중립 · 불/베어는 채권 가격 기준
                   <a href="https://www.cmegroup.com/articles/2024/bond-and-beyond.html" target="_blank" rel="noopener noreferrer">국면 정의</a>
                 </p>
-              </section>`
-            : ""
+                ${pair.sign < 0 ? '<p class="total-curve-basis">금리 역전은 경기침체 우려 신호이지 침체 확정이 아닙니다. 이 차트는 <a href="https://fred.stlouisfed.org/series/T10Y2Y">FRED 10Y−2Y</a>와 부호가 반대입니다. 스티프닝은 장기−단기 금리차 확대를 뜻합니다. <a href="https://fred.stlouisfed.org/series/USREC">NBER 침체 음영(USREC)</a>은 사후 판정된 정점 다음 달부터 저점 달까지입니다.</p>' : ""}
+              </section>`).join("")
         }
         ${renderDailyYieldPanels()}
         <details class="yield-decomposition-reference" ${state.yieldDkwOpen ? "open" : ""}><summary>DKW 상세 분해 · 월간 공개 참고</summary>
@@ -22266,10 +22282,10 @@ function renderMarketOverview() {
     createTotalDashboardChart(totalCanvas, state.totalDashboardRange);
   }
 
-  const totalSpreadCanvas = usOverviewRoot.querySelector('[data-market-total-spread="overview"]');
-  if (totalSpreadCanvas) {
-    createTotalDashboardSpreadChart(totalSpreadCanvas, state.totalDashboardRange);
-  }
+  usOverviewRoot.querySelectorAll("[data-market-total-spread]").forEach((canvas, index) => {
+    const {pair, payload} = spreadPanels[index];
+    createTotalDashboardSpreadChart(canvas, state.totalDashboardRange, pair, payload);
+  });
 
   usOverviewRoot.querySelectorAll("[data-curve-window]").forEach((button) => {
     button.addEventListener("click", () => {
