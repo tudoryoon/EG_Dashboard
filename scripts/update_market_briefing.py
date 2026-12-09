@@ -375,6 +375,7 @@ SECTOR_GROUPS = [
             {"ticker": "ULTA", "label": "ULTA US", "name": "Ulta Beauty", "query": "Ulta Beauty stock"},
             {"ticker": "ELF", "label": "ELF US", "name": "e.l.f. Beauty", "query": "e.l.f. Beauty stock"},
             {"ticker": "DASH", "label": "DASH US", "name": "DoorDash", "query": "DoorDash stock"},
+            {"ticker": "CPNG", "label": "CPNG US", "name": "Coupang", "query": "Coupang CPNG stock"},
             {"ticker": "DECK", "label": "DECK US", "name": "Deckers", "query": "Deckers stock"},
         ],
     },
