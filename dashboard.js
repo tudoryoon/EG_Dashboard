@@ -12515,6 +12515,27 @@ function getMarketRsUniverseNewHigh(row, universeKey, windowKey = "1y") {
   return Boolean(value ?? (suffix === "All" ? row.rsNewHigh : false));
 }
 
+function recentRsHighEntryDate(ratings, dates, windowSize) {
+  if (!Array.isArray(ratings) || ratings.length !== dates.length) return null;
+  const cutoff = Math.max(0, dates.length - 5);
+  let entry = null;
+  // Match the monitor: equal highs qualify, and the window counts non-null ratings.
+  for (let i = dates.length - 1; i >= 0; i--) {
+    const rating = ratings[i];
+    if (!Number.isFinite(rating)) continue;
+    let high = true;
+    for (let j = i - 1, count = 1; j >= 0 && count < windowSize; j--) {
+      if (!Number.isFinite(ratings[j])) continue;
+      if (ratings[j] > rating) { high = false; break; }
+      count++;
+    }
+    if (!high) return entry;
+    if (i < cutoff) return null;
+    entry = dates[i];
+  }
+  return entry;
+}
+
 function getMarketRsPriceNewHigh(row, windowKey = "1y") {
   if (windowKey === "3m") {
     return Boolean(row.priceNewHigh3m);
@@ -14575,11 +14596,13 @@ function renderMarketRsOverview() {
   const newHighPanels = [
     {
       title: "RS New High 3M",
+      windowSize: 63,
       tone: "rs",
       rows: newHighMonitorRows.filter((row) => getMarketRsUniverseNewHigh(row, monitoringUniverse, "3m")),
     },
     {
       title: "RS New High 1Y",
+      windowSize: 252,
       tone: "rs",
       rows: newHighMonitorRows.filter((row) => getMarketRsUniverseNewHigh(row, monitoringUniverse, "1y")),
     },
@@ -14607,11 +14630,15 @@ function renderMarketRsOverview() {
       });
       const pageKey = "high-" + panel.title;
       const panelItems = firstPage(pageKey, panelRows, (row) => {
+          const entry = panel.windowSize && recentRsHighEntryDate(
+            marketRsData.histories?.[row.ticker]?.[`rsRating${getMarketRsNewHighSuffix(monitoringUniverse)}`],
+            marketRsData.historyDates, panel.windowSize
+          );
           const sectorLabel = getMarketRsBriefingSectorLabels(row, briefingSectorData)
             .slice(0, 2)
             .join(", ");
           return `
-            <button type="button" class="market-rs-new-high-item" data-rs-ticker="${row.ticker}" data-rs-monitor-item>
+            <button type="button" class="market-rs-new-high-item${entry ? " is-recent-entry" : ""}" ${entry ? `title="최근 5거래일 내 신규 진입: ${entry}"` : ""} data-rs-ticker="${row.ticker}" data-rs-monitor-item>
               <strong>${row.ticker}</strong>
               <span class="market-rs-new-high-meta">
                 <b>RS ${formatRsNumber(getMarketRsUniverseScore(row, monitoringUniverse))}</b>

@@ -9475,6 +9475,15 @@ h1 {
   background: #f7f7f3;
 }
 
+.market-rs-new-high-item.is-recent-entry {
+  background: #e3f3e9;
+  box-shadow: inset 3px 0 #45986b;
+}
+
+.market-rs-new-high-item.is-recent-entry:is(:hover, :focus-visible) {
+  background: #d3ebdd;
+}
+
 .market-rs-new-high-item strong {
   overflow: hidden;
   font-family: "Space Grotesk", sans-serif;
