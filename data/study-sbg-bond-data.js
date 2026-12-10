@@ -12,8 +12,8 @@ window.studySbgBondData = {
     "maturityDate": "2032-04-01",
     "name": "SoftBank Group 9.250% Senior Unsecured Notes 2032 (144A)"
   },
-  "updatedAt": "2026-12-07",
-  "checkedAt": "2026-12-09T05:55:45+00:00",
+  "updatedAt": "2026-12-09",
+  "checkedAt": "2026-12-10T09:47:34+00:00",
   "defaultRange": "3m",
   "source": {
     "name": "iShares HYG official holdings",
@@ -27,14 +27,12 @@ window.studySbgBondData = {
   },
   "coverage": {
     "startDate": "2026-09-29",
-    "endDate": "2026-12-08",
+    "endDate": "2026-12-09",
     "missingWeekdays": [
-      "2026-11-26",
-      "2026-12-08"
+      "2026-11-26"
     ],
     "unavailableDates": [
-      "2026-11-26",
-      "2026-12-08"
+      "2026-11-26"
     ],
     "notHeldDates": [],
     "errors": [],
@@ -530,6 +528,26 @@ window.studySbgBondData = {
       "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239565&userType=individual&component=holdings&asOfDate=20261207",
       "firstCollectedAt": "2026-12-09T05:55:45+00:00",
       "lastCollectedAt": "2026-12-09T05:55:45+00:00"
+    },
+    {
+      "date": "2026-12-08",
+      "ytmPct": 11.29,
+      "pricePer100": 91.99,
+      "sourceSha256": "a0cba59af616c16e17a261770f717d5ba21449867b1e0599f545446324dc3813",
+      "yieldToWorstPct": 11.29,
+      "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239565&userType=individual&component=holdings&asOfDate=20261208",
+      "firstCollectedAt": "2026-12-10T09:47:34+00:00",
+      "lastCollectedAt": "2026-12-10T09:47:34+00:00"
+    },
+    {
+      "date": "2026-12-09",
+      "ytmPct": 11.33,
+      "pricePer100": 91.82,
+      "sourceSha256": "c05f27eae3607b869309a464497ffae68c1b5eec2bed3ab57c4493b2ae1d8bb6",
+      "yieldToWorstPct": 11.33,
+      "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239565&userType=individual&component=holdings&asOfDate=20261209",
+      "firstCollectedAt": "2026-12-10T09:47:34+00:00",
+      "lastCollectedAt": "2026-12-10T09:47:34+00:00"
     }
   ]
 };

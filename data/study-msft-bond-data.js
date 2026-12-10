@@ -11,8 +11,8 @@ window.studyMsftBondData = {
     "maturityDate": "2035-02-12",
     "name": "Microsoft 3.500% Senior Unsecured Notes 2035"
   },
-  "updatedAt": "2026-12-07",
-  "checkedAt": "2026-12-09T05:55:43+00:00",
+  "updatedAt": "2026-12-09",
+  "checkedAt": "2026-12-10T09:47:32+00:00",
   "defaultRange": "3m",
   "source": {
     "name": "iShares LQD official holdings",
@@ -26,7 +26,7 @@ window.studyMsftBondData = {
   },
   "coverage": {
     "startDate": "2025-07-25",
-    "endDate": "2026-12-08",
+    "endDate": "2026-12-09",
     "missingWeekdays": [
       "2025-09-01",
       "2025-11-27",
@@ -38,8 +38,7 @@ window.studyMsftBondData = {
       "2026-05-25",
       "2026-07-03",
       "2026-09-07",
-      "2026-11-26",
-      "2026-12-08"
+      "2026-11-26"
     ],
     "unavailableDates": [
       "2025-09-01",
@@ -52,8 +51,7 @@ window.studyMsftBondData = {
       "2026-05-25",
       "2026-07-03",
       "2026-09-07",
-      "2026-11-26",
-      "2026-12-08"
+      "2026-11-26"
     ],
     "notHeldDates": [],
     "errors": [],
@@ -3523,6 +3521,26 @@ window.studyMsftBondData = {
       "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239566&userType=individual&component=holdings&asOfDate=20261207",
       "firstCollectedAt": "2026-12-09T05:55:43+00:00",
       "lastCollectedAt": "2026-12-09T05:55:43+00:00"
+    },
+    {
+      "date": "2026-12-08",
+      "ytmPct": 5.2,
+      "pricePer100": 88.74,
+      "sourceSha256": "eb868b43c1c52f7928d0d10de1c21237ce286e09ef02c2eb0f35f134a39c33cd",
+      "yieldToWorstPct": 5.2,
+      "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239566&userType=individual&component=holdings&asOfDate=20261208",
+      "firstCollectedAt": "2026-12-10T09:47:32+00:00",
+      "lastCollectedAt": "2026-12-10T09:47:32+00:00"
+    },
+    {
+      "date": "2026-12-09",
+      "ytmPct": 5.16,
+      "pricePer100": 89.07,
+      "sourceSha256": "5cb8025db4bc47027125ec3af6d13ccf507050dc10a2cbc8f65319896b55c7e4",
+      "yieldToWorstPct": 5.16,
+      "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239566&userType=individual&component=holdings&asOfDate=20261209",
+      "firstCollectedAt": "2026-12-10T09:47:32+00:00",
+      "lastCollectedAt": "2026-12-10T09:47:32+00:00"
     }
   ]
 };

@@ -11,8 +11,8 @@ window.studyNvdaBondData = {
     "maturityDate": "2031-06-15",
     "name": "NVIDIA 2.000% Senior Unsecured Notes 2031"
   },
-  "updatedAt": "2026-12-07",
-  "checkedAt": "2026-12-09T05:55:43+00:00",
+  "updatedAt": "2026-12-09",
+  "checkedAt": "2026-12-10T09:47:33+00:00",
   "defaultRange": "3m",
   "source": {
     "name": "iShares LQD official holdings",
@@ -26,7 +26,7 @@ window.studyNvdaBondData = {
   },
   "coverage": {
     "startDate": "2025-07-25",
-    "endDate": "2026-12-08",
+    "endDate": "2026-12-09",
     "missingWeekdays": [
       "2025-09-01",
       "2025-11-27",
@@ -38,8 +38,7 @@ window.studyNvdaBondData = {
       "2026-05-25",
       "2026-07-03",
       "2026-09-07",
-      "2026-11-26",
-      "2026-12-08"
+      "2026-11-26"
     ],
     "unavailableDates": [
       "2025-09-01",
@@ -52,8 +51,7 @@ window.studyNvdaBondData = {
       "2026-05-25",
       "2026-07-03",
       "2026-09-07",
-      "2026-11-26",
-      "2026-12-08"
+      "2026-11-26"
     ],
     "notHeldDates": [],
     "errors": [],
@@ -3523,6 +3521,26 @@ window.studyNvdaBondData = {
       "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239566&userType=individual&component=holdings&asOfDate=20261207",
       "firstCollectedAt": "2026-12-09T05:55:43+00:00",
       "lastCollectedAt": "2026-12-09T05:55:43+00:00"
+    },
+    {
+      "date": "2026-12-08",
+      "ytmPct": 5.64,
+      "pricePer100": 85.6,
+      "sourceSha256": "eb868b43c1c52f7928d0d10de1c21237ce286e09ef02c2eb0f35f134a39c33cd",
+      "yieldToWorstPct": 5.64,
+      "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239566&userType=individual&component=holdings&asOfDate=20261208",
+      "firstCollectedAt": "2026-12-10T09:47:33+00:00",
+      "lastCollectedAt": "2026-12-10T09:47:33+00:00"
+    },
+    {
+      "date": "2026-12-09",
+      "ytmPct": 5.61,
+      "pricePer100": 85.76,
+      "sourceSha256": "5cb8025db4bc47027125ec3af6d13ccf507050dc10a2cbc8f65319896b55c7e4",
+      "yieldToWorstPct": 5.61,
+      "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239566&userType=individual&component=holdings&asOfDate=20261209",
+      "firstCollectedAt": "2026-12-10T09:47:33+00:00",
+      "lastCollectedAt": "2026-12-10T09:47:33+00:00"
     }
   ]
 };
