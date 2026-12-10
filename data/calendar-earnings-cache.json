@@ -3427,6 +3427,15 @@
           "name": "Coupang, Inc.",
           "sourceUrl": "https://finance.yahoo.com/quote/CPNG/",
           "fetchedAt": "2026-12-10T11:09:59+09:00"
+        },
+        "ANT": {
+          "ticker": "ANT",
+          "dates": [],
+          "session": "",
+          "providerEstimate": null,
+          "name": "Anthropic, PBC",
+          "sourceUrl": "https://finance.yahoo.com/quote/ANT/",
+          "fetchedAt": "2026-12-10T14:55:44+09:00"
         }
       },
       "checks": {
@@ -4820,6 +4829,12 @@
           "checkedAt": "2026-12-10T11:09:59+09:00",
           "status": "success",
           "lastSuccessAt": "2026-12-10T11:09:59+09:00",
+          "error": null
+        },
+        "ANT": {
+          "checkedAt": "2026-12-10T14:55:44+09:00",
+          "status": "success",
+          "lastSuccessAt": "2026-12-10T14:55:44+09:00",
           "error": null
         }
       }

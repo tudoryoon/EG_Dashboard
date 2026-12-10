@@ -1,6 +1,57 @@
 {
   "policy": "Remove only separately quantified, non-recurring operating items. Keep reported results when no defensible bridge is available.",
   "quarterOverrides": {
+    "ANT": [
+      {
+        "period": "FY2026 Q3", "periodStart": "2026-07-01", "periodEnd": "2026-09-30",
+        "filed": "2026-11-19", "currency": "USD", "appendIfMissing": true,
+        "source": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm",
+        "values": {"revenue": 16956000000, "operatingMarginPct": -3.3},
+        "metricBasis": {"revenue": "424B4 quarterly results, USD millions converted to USD", "operatingMarginPct": "GAAP operating income (loss) / revenue: -567 / 16956"}
+      },
+      {
+        "period": "FY2026 Q2", "periodStart": "2026-04-01", "periodEnd": "2026-06-30",
+        "filed": "2026-11-19", "currency": "USD", "appendIfMissing": true,
+        "source": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm",
+        "values": {"revenue": 11555000000, "operatingMarginPct": 8.4},
+        "metricBasis": {"revenue": "424B4 quarterly results, USD millions converted to USD", "operatingMarginPct": "GAAP operating income (loss) / revenue: 974 / 11555"}
+      },
+      {
+        "period": "FY2026 Q1", "periodStart": "2026-01-01", "periodEnd": "2026-03-31",
+        "filed": "2026-11-19", "currency": "USD", "appendIfMissing": true,
+        "source": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm",
+        "values": {"revenue": 4731000000, "operatingMarginPct": -35.2},
+        "metricBasis": {"revenue": "424B4 quarterly results, USD millions converted to USD", "operatingMarginPct": "GAAP operating income (loss) / revenue: -1667 / 4731"}
+      },
+      {
+        "period": "FY2025 Q4", "periodStart": "2025-10-01", "periodEnd": "2025-12-31",
+        "filed": "2026-11-19", "currency": "USD", "appendIfMissing": true,
+        "source": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm",
+        "values": {"revenue": 2040000000, "operatingMarginPct": -139.0},
+        "metricBasis": {"revenue": "424B4 quarterly results, USD millions converted to USD", "operatingMarginPct": "GAAP operating income (loss) / revenue: -2836 / 2040"}
+      },
+      {
+        "period": "FY2025 Q3", "periodStart": "2025-07-01", "periodEnd": "2025-09-30",
+        "filed": "2026-11-19", "currency": "USD", "appendIfMissing": true,
+        "source": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm",
+        "values": {"revenue": 1382000000, "operatingMarginPct": -223.5},
+        "metricBasis": {"revenue": "424B4 quarterly results, USD millions converted to USD", "operatingMarginPct": "GAAP operating income (loss) / revenue: -3089 / 1382"}
+      },
+      {
+        "period": "FY2025 Q2", "periodStart": "2025-04-01", "periodEnd": "2025-06-30",
+        "filed": "2026-11-19", "currency": "USD", "appendIfMissing": true,
+        "source": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm",
+        "values": {"revenue": 787000000, "operatingMarginPct": -152.5},
+        "metricBasis": {"revenue": "424B4 quarterly results, USD millions converted to USD", "operatingMarginPct": "GAAP operating income (loss) / revenue: -1200 / 787"}
+      },
+      {
+        "period": "FY2025 Q1", "periodStart": "2025-01-01", "periodEnd": "2025-03-31",
+        "filed": "2026-11-19", "currency": "USD", "appendIfMissing": true,
+        "source": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm",
+        "values": {"revenue": 376000000, "operatingMarginPct": -248.7},
+        "metricBasis": {"revenue": "424B4 quarterly results, USD millions converted to USD", "operatingMarginPct": "GAAP operating income (loss) / revenue: -935 / 376"}
+      }
+    ],
     "LAES": [
       {
         "period": "FY2026 Q3", "periodStart": "2026-07-01", "periodEnd": "2026-09-30",

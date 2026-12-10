@@ -2,14 +2,14 @@ window.studyCalendarData = {
   "updatedAt": "2026-12-10",
   "timezone": "America/New_York",
   "displayTimezone": "Asia/Seoul",
-  "calendarToday": "2026-12-09",
+  "calendarToday": "2026-12-10",
   "coverage": {
-    "dailyBriefingUniverse": 233,
+    "dailyBriefingUniverse": 234,
     "matchedEarnings": 14,
     "matchedMacro": 6,
     "windowStart": "2026-12-07",
     "windowEnd": "2027-01-03",
-    "earningsEligible": 232
+    "earningsEligible": 233
   },
   "earningsAudit": {
     "collectionEnd": "2027-01-31",
@@ -148,6 +148,12 @@ window.studyCalendarData = {
         "dateRange": [
           "2027-03-03"
         ]
+      },
+      {
+        "ticker": "ANT",
+        "name": "Anthropic",
+        "status": "unconfirmed",
+        "dateRange": []
       },
       {
         "ticker": "APH",
@@ -2077,18 +2083,18 @@ window.studyCalendarData = {
         ]
       },
       "Yahoo": {
-        "successfulChecks": 232,
+        "successfulChecks": 233,
         "failedChecks": 0,
-        "lastSuccessAt": "2026-12-10T11:09:59+09:00",
+        "lastSuccessAt": "2026-12-10T14:55:44+09:00",
         "warnings": []
       }
     },
-    "checkedAt": "2026-12-10T11:09:59+09:00",
+    "checkedAt": "2026-12-10T14:55:44+09:00",
     "counts": {
       "outside-window": 217,
       "cross-checked": 11,
+      "unconfirmed": 2,
       "single-source": 2,
-      "unconfirmed": 1,
       "excluded-etf": 1,
       "conflict": 1
     }
