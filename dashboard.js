@@ -19676,6 +19676,17 @@ function rampWeeklyIndex(rows, makers) {
 
 const rampMetricOptions = '<option value="token_spend" selected>지출</option><option value="token_volume">사용량</option>';
 
+function rampPublishedWeekNote(data) {
+  const s = data.tokenWeekSummary;
+  if (!s) return "";
+  const price = s.blendedPrices["OpenAI & Anthropic"];
+  const stats = Object.entries(s.spendSharesPct).sort((a,b)=>b[1]-a[1]).slice(0,2)
+    .map(([name, value]) => `${escapeHtml(name)} ${value.toFixed(1)}%`).join(" · ");
+  const change = Number.isFinite(s.spendChangePct)
+    ? ` · 총지출 ${s.spendChangePct > 0 ? "+" : ""}${s.spendChangePct}% (${escapeHtml(s.comparisonWeekEnd)} 종료 주 대비)` : "";
+  return `<p><a href="https://ramp.com/data/ai-index" target="_blank" rel="noreferrer">Ramp 주간 공표</a> · ${escapeHtml(s.weekEnd)} 종료 주 · 혼합 단가(OpenAI+Anthropic) $${price.toFixed(2)}/1M · 지출 점유율 ${stats}${change}</p>`;
+}
+
 async function renderAiMarketOverview() {
   usOverviewRoot.classList.remove("hidden");
   companyGrid.classList.add("hidden");
@@ -19701,6 +19712,7 @@ async function renderAiMarketOverview() {
   const usd = (v,digits) => "$" + v.toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits});
   function rampPlots(data) {
     renderRampShareMap(shareMap,data);
+    shareMap.insertAdjacentHTML("beforebegin", rampPublishedWeekNote(data));
     const weekly = slots.rampWeekly;
     weekly.innerHTML = `<div class="ai-trend-body"></div><label class="ai-change-control">지표 <select aria-label="Ramp 주간 토큰 지표">${rampMetricOptions}</select></label>`;
     const picker = weekly.querySelector("select"), panel = weekly.firstElementChild;
@@ -19808,6 +19820,7 @@ async function renderStudyRampOverview() {
   root.innerHTML = `
     <header class="asset-returns-head"><h2>Ramp AI Index</h2>
       <a href="https://ramp.com/data/ai-index" target="_blank" rel="noreferrer">Ramp Economics Lab ↗</a></header>
+    ${rampPublishedWeekNote(window.studyRampData)}
     <section><header><div><h3>직원 1인당 월 AI 지출</h3><p>중앙값은 AI 유료 이용 기업 전체 기준입니다. 상위 10%·1%는 직원 개인이 아닌 기업을 직원당 AI 지출로 정렬한 뒤 구한 각 그룹의 중앙값입니다.</p></div>
       <label>금액 축 <select data-axis><option value="linear">선형</option><option value="logarithmic">로그</option></select></label></header>
       <dl>${["중앙값", "상위 10%", "상위 1%"].map((s,i) => `<div><dt>${s}</dt><dd>${money(latest[i+1])}</dd></div>`).join("")}</dl>

@@ -154,7 +154,7 @@ def fred_csv_url(series_id: str) -> str:
 def fred_csv_urls(series_id: str, start_date: str = START_DATE) -> list[str]:
     mirror = f"{FRED_GATEWAY_BASE}{series_id}"
     direct = f"{FRED_GRAPH_BASE}{series_id}"
-    if series_id in GDP_FRED_IDS:
+    if series_id in GDP_FRED_IDS or series_id in {"SOFR", "IORB", "IOER"}:
         return [direct, mirror]
     return [mirror, f"{direct}&cosd={start_date}"]
 
@@ -184,12 +184,15 @@ def parse_us_treasury_yields() -> dict[str, tuple[list[str], list[float]]]:
     current = set()
     for path in paths:
         rows = csv.DictReader(fetch_text(base + path).splitlines())
-        if not {"Date", *columns.values()}.issubset(rows.fieldnames or []):
+        required = {"Date", *columns.values()}
+        if path.endswith(("-2003.csv", "-2004.csv", "-2005.csv")):
+            required.remove("30 Yr")
+        if not required.issubset(rows.fieldnames or []):
             raise ValueError(f"Invalid Treasury CSV: {path}")
         for row in rows:
             day = datetime.strptime(row["Date"], "%m/%d/%Y").date().isoformat()
             for key, column in columns.items():
-                if row[column] not in ("", "N/A"):
+                if row.get(column) not in (None, "", "N/A"):
                     series[key][day] = float(row[column])
                     if day == manifest["effective_date"]:
                         current.add(key)
@@ -336,6 +339,11 @@ def parse_fred_series(series_id: str, start_date: str = START_DATE) -> tuple[lis
                 response = requests.get(url, impersonate="chrome", timeout=20)
                 response.raise_for_status()
                 text = response.text
+            elif series_id in {"SOFR", "IORB", "IOER"} and url.startswith(FRED_GRAPH_BASE):
+                import requests
+                response = requests.get(url, timeout=(8, 20))
+                response.raise_for_status()
+                text = response.text
             else:
                 text = fetch_text(url)
             reader = csv.DictReader(text.splitlines())
@@ -425,14 +433,8 @@ def parse_streetstats_global_m2_proxy() -> tuple[list[str], list[float | None]]:
 def parse_sofr_iorb_spread_bps() -> tuple[list[str], list[float | None]]:
     sofr_dates, sofr_values = parse_fred_series("SOFR", LIQUIDITY_START_DATE)
     iorb_dates, iorb_values = parse_fred_series("IORB", LIQUIDITY_START_DATE)
-    try:
-        ioer_dates, ioer_values = parse_fred_series("IOER", LIQUIDITY_START_DATE)
-        iorb_dates, iorb_values = merge_series_prefer_recent(
-            (iorb_dates, iorb_values),
-            (ioer_dates, ioer_values),
-        )
-    except Exception:
-        pass
+    ioer = parse_fred_series("IOER", LIQUIDITY_START_DATE)
+    iorb_dates, iorb_values = merge_series_prefer_recent((iorb_dates, iorb_values), ioer)
     spread_dates, spread_values = build_spread_series(
         sofr_dates,
         sofr_values,
@@ -440,7 +442,22 @@ def parse_sofr_iorb_spread_bps() -> tuple[list[str], list[float | None]]:
         iorb_values,
     )
     spread_bps = [round(value * 100, 2) for value in spread_values]
-    return build_daily_forward_series(spread_dates, spread_bps, LIQUIDITY_START_DATE)
+    if not spread_dates or spread_dates[0] > "2018-04-03":
+        raise ValueError("Incomplete SOFR and reserve-rate observation history")
+    saved = read_existing_payload().get("panels", {}).get("liquidity_sofr_iorb", {}).get("series", {}).get("sofr_iorb", {})
+    if saved.get("dates") and spread_dates[-1] < saved["dates"][-1]:
+        raise ValueError("SOFR refresh would regress the last observation")
+    return spread_dates, spread_bps
+
+
+def refresh_sofr_only():
+    payload = read_existing_payload()
+    series = payload["panels"]["liquidity_sofr_iorb"]["series"]["sofr_iorb"]
+    dates, values = parse_sofr_iorb_spread_bps()
+    series.update(dates=dates, values=values)
+    payload["updatedAt"] = max(payload["updatedAt"], dates[-1])
+    write_payload(payload)
+    print(f"SOFR - IORB: {dates[-1]} {values[-1]:+g} bp")
 
 
 def parse_tga_daily_balance() -> tuple[list[str], list[float]]:
@@ -987,4 +1004,10 @@ def write_payload(payload):
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--sofr-only", action="store_true")
+    if parser.parse_args().sofr_only:
+        refresh_sofr_only()
+    else:
+        main()

@@ -3,9 +3,11 @@ import json
 import math
 import re
 from collections import defaultdict
+from datetime import datetime
 from pathlib import Path
 
 import requests
+from bs4 import BeautifulSoup
 
 
 SOURCE = "https://ramp.com/data/ai-index"
@@ -64,6 +66,31 @@ def build(months, volumes, prices):
     }
 
 
+def token_week_summary(html):
+    for table in BeautifulSoup(html, "html.parser").find_all("table"):
+        rows = [[c.get_text(" ", strip=True) for c in tr.select("th,td")] for tr in table.select("tr")]
+        if not rows or len(rows[0]) != 4 or not rows[0][1].startswith("Week ending "):
+            continue
+        end, base = (datetime.strptime(s, "Week ending %b %d, %Y").date().isoformat() for s in rows[0][1:3])
+        if base >= end:
+            raise ValueError("Invalid Ramp weekly comparison dates")
+        prices, shares = {}, {}
+        for label, current, prior, _ in rows[1:]:
+            category, _, name = label.partition(": ")
+            if category == "Blended price per million tokens" and current.startswith("$"):
+                prices[name] = number(float(current[1:]))
+            elif category == "Share of token spend" and current.endswith("%"):
+                shares[name] = number(float(current[:-1]))
+        if "OpenAI & Anthropic" not in prices or not shares or max(shares.values()) > 100:
+            raise ValueError("Incomplete Ramp weekly summary")
+        note = table.find_previous("p")
+        match = re.search(r"Total token spending (rose|fell) ([\d.]+)%", note.get_text(" ", strip=True) if note else "")
+        change = float(match[2]) * (1 if match[1] == "rose" else -1) if match else None
+        return {"weekEnd": end, "comparisonWeekEnd": base, "blendedPrices": prices,
+                "spendSharesPct": shares, "spendChangePct": change}
+    raise ValueError("Missing Ramp tokenomics summary")
+
+
 def main():
     session = requests.Session()
     page = session.get(SOURCE, timeout=45)
@@ -82,6 +109,7 @@ def main():
 
     data = build(prop("spendPerEmployee"), feed("tokenVolumes"), feed("tokenPrices"))
     data["adoption"] = adoption_series(prop("adoptionOverall"), prop("adoptionVendor"))
+    data["tokenWeekSummary"] = token_week_summary(page.text)
     tmp = TARGET.with_suffix(".tmp")
     tmp.write_text("window.studyRampData=" + json.dumps(data, separators=(",", ":"), allow_nan=False) + ";\n",
                    encoding="utf-8")

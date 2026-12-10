@@ -31,7 +31,13 @@ jobs:
       - name: Validate GDP source precedence
         run: python -m unittest discover -s scripts -p "test_market_macro_gdp.py"
 
+      - name: Validate Treasury history and SOFR observation dates
+        run: python -m unittest discover -s scripts -p "test_macro_treasury_csv.py"
+
       - name: Refresh market macro dashboard
+        id: macro
+        continue-on-error: true
+        timeout-minutes: 22
         run: |
           for attempt in 1 2 3; do
             if python scripts/update_market_macro.py; then
@@ -43,6 +49,10 @@ jobs:
             fi
           done
           exit 1
+
+      - name: Refresh SOFR independently if full refresh fails
+        if: steps.macro.outcome == 'failure'
+        run: python scripts/update_market_macro.py --sofr-only
 
       - name: Commit updated market macro dashboard
         run: |
@@ -57,3 +67,7 @@ jobs:
           git commit -m "Update market macro dashboard" || exit 0
           git pull --rebase origin main
           git push
+
+      - name: Report failed full refresh after publishing SOFR
+        if: steps.macro.outcome == 'failure'
+        run: exit 1
