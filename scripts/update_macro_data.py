@@ -33,6 +33,21 @@ BLS_CPI_OFFICIAL_YOY = {
 BLS_DIRECT_SERIES = {"WPSFD4", "WPSFD49104"}
 FRED_PRIMARY_SERIES = {"PCEPI", "PCEPILFE", "DGORDER", "NEWORDER"}
 MANUAL_RELEASE_OVERRIDES = {
+    # BLS USDL-26-1764; consensus: First Trust Data Watch, December 10, 2026.
+    "headline_cpi": {
+        "releaseDate": "2026-12-10", "time": "22:30",
+        "reference": "Inflation Rate MoM Nov",
+        "actual": "-0.1%", "actualValue": -0.1, "previous": "0.4%",
+        "consensus": "-0.1%", "surprise": "+0.00%p", "surpriseValue": 0.0,
+        "unit": "percent",
+    },
+    "core_cpi": {
+        "releaseDate": "2026-12-10", "time": "22:30",
+        "reference": "Core Inflation Rate MoM Nov",
+        "actual": "0.2%", "actualValue": 0.2, "previous": "0.3%",
+        "consensus": "0.2%", "surprise": "+0.00%p", "surpriseValue": 0.0,
+        "unit": "percent",
+    },
     "headline_pce": {
         "releaseDate": "2026-06-25",
         "time": "21:30",
