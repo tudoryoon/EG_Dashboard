@@ -243,10 +243,16 @@ SECTOR_GROUPS = [
         ],
     },
     {
+        "key": "ai_frontier_lab",
+        "label": "AI프론티어랩",
+        "items": [
+            {"ticker": "ANT", "label": "ANT US", "name": "Anthropic", "query": "Anthropic ANT stock"},
+        ],
+    },
+    {
         "key": "software",
         "label": "S/W & 플랫폼",
         "items": [
-            {"ticker": "ANT", "label": "ANT US", "name": "Anthropic", "query": "Anthropic ANT stock"},
             {"ticker": "PLTR", "label": "PLTR US", "name": "Palantir", "query": "Palantir stock"},
             {"ticker": "IBM", "label": "IBM US", "name": "IBM", "query": "IBM stock"},
             {"ticker": "APP", "label": "APP US", "name": "AppLovin", "query": "AppLovin stock"},
