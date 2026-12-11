@@ -45,7 +45,7 @@ def collected_after_close(payload: dict, session: str) -> bool:
 
 
 def build_refresh_plan(
-    rs: dict, trend: dict, financials: dict, earnings: dict, latest_session: str,
+    rs: dict, trend: dict, financials: dict, earnings: dict, breadth: dict, latest_session: str,
     *, force: bool = False, prices_only: bool = False, full_earnings_allowed: bool = False,
 ) -> dict:
     # A lagging QQQ response must not make downstream data older than saved RS.
@@ -54,12 +54,16 @@ def build_refresh_plan(
     trend_partial = (trend.get("refreshScope") or {}).get("mode") == "daily-briefing-priority"
     refresh_rs = force or rs_partial or not price_session(rs) or price_session(rs) < session
     refresh_trend = refresh_rs or trend_partial or not price_session(trend) or price_session(trend) < session
+    # A prices-only recovery can publish RS without rebuilding the breadth series.
+    breadth_dates = breadth.get("dates") or []
     earnings_mode = (earnings.get("scope") or {}).get("refreshMode")
     earnings_current = collected_after_close(earnings, session)
     plan = {
         "refresh_rs": refresh_rs,
         "refresh_trend": refresh_trend,
-        "refresh_breadth": refresh_rs and not prices_only,
+        "refresh_breadth": not prices_only and (
+            refresh_rs or price_session(breadth) < session or not breadth_dates or breadth_dates[-1] < session
+        ),
         "refresh_financials": not prices_only and (
             force or not collected_after_close(financials, session) or bool(financials.get("errors"))
         ),
@@ -98,7 +102,7 @@ def latest_completed_session(now: datetime) -> str:
 
 
 def evaluate_refresh(
-    rs: dict, trend: dict, financials: dict, earnings: dict,
+    rs: dict, trend: dict, financials: dict, earnings: dict, breadth: dict,
     *, event_name: str, refresh_if_stale: bool, prices_only: bool,
     full_earnings_allowed: bool, now: datetime,
 ) -> dict:
@@ -118,7 +122,7 @@ def evaluate_refresh(
             force = True
             warning = f"QQQ check failed after market close; forcing guarded refresh: {error}. "
     plan = build_refresh_plan(
-        rs, trend, financials, earnings, latest_session, force=force,
+        rs, trend, financials, earnings, breadth, latest_session, force=force,
         prices_only=prices_only, full_earnings_allowed=full_earnings_allowed,
     )
     plan["reason"] = warning + plan["reason"]
@@ -133,6 +137,7 @@ def main() -> None:
             ("market-trend-score-data.js", "marketTrendScoreData"),
             ("market-rs-financials-data.js", "marketRsFinancialsData"),
             ("market-canslim-earnings-data.js", "marketCanslimEarningsData"),
+            ("market-breadth-data.js", "marketBreadthData"),
         ]
     ]
     plan = evaluate_refresh(

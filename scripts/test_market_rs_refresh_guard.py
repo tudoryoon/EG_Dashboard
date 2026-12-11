@@ -17,12 +17,13 @@ class RefreshPlanTest(unittest.TestCase):
     def setUp(self):
         self.rs = {"updatedAt": "2026-11-02"}
         self.trend = {"updatedAt": "2026-11-02"}
+        self.breadth = {"updatedAt": "2026-11-02", "dates": ["2026-11-02"]}
         self.financials = {"updatedAt": "2026-11-02T21:20:00Z", "errors": {}}
         self.earnings = {"updatedAt": "2026-11-02T21:20:00Z", "scope": {"refreshMode": "all"}}
 
     def plan(self, **kwargs):
         return build_refresh_plan(
-            self.rs, self.trend, self.financials, self.earnings,
+            self.rs, self.trend, self.financials, self.earnings, self.breadth,
             "2026-11-02", full_earnings_allowed=True, **kwargs,
         )
 
@@ -30,6 +31,16 @@ class RefreshPlanTest(unittest.TestCase):
         result = self.plan()
         self.assertFalse(result["should_run"])
         self.assertTrue(all(result[key] is False for key in REFRESH_KEYS))
+
+    def test_retry_after_prices_only_recovers_breadth_without_refetching_rs(self):
+        for saved in ({}, {"updatedAt": "2026-10-30", "dates": ["2026-10-30"]},
+                      {"updatedAt": "2026-11-02", "dates": ["2026-10-30"]}):
+            with self.subTest(saved=saved):
+                self.breadth = saved
+                self.assertFalse(self.plan(prices_only=True)["refresh_breadth"])
+                result = self.plan()
+                self.assertEqual([key for key in REFRESH_KEYS if result[key]], ["refresh_breadth"])
+                self.assertTrue(result["should_run"])
 
     def test_current_rs_does_not_hide_stale_trend(self):
         self.trend["updatedAt"] = "2026-10-30"
@@ -58,7 +69,7 @@ class RefreshPlanTest(unittest.TestCase):
     def test_full_eps_refresh_remains_on_backup_or_dispatch(self):
         self.earnings["scope"]["refreshMode"] = "daily-briefing"
         result = build_refresh_plan(
-            self.rs, self.trend, self.financials, self.earnings,
+            self.rs, self.trend, self.financials, self.earnings, self.breadth,
             "2026-11-02", full_earnings_allowed=False,
         )
         self.assertFalse(result["refresh_earnings_all"])
@@ -101,12 +112,12 @@ class RefreshPlanTest(unittest.TestCase):
 
     def test_qqq_lag_cannot_move_trend_behind_saved_rs(self):
         self.trend["updatedAt"] = "2026-10-30"
-        result = build_refresh_plan(self.rs, self.trend, self.financials, self.earnings, "2026-10-30")
+        result = build_refresh_plan(self.rs, self.trend, self.financials, self.earnings, self.breadth, "2026-10-30")
         self.assertFalse(result["refresh_rs"])
         self.assertTrue(result["refresh_trend"])
 
     def test_missing_datasets_are_retried(self):
-        result = build_refresh_plan({}, {}, {}, {}, "2026-11-02", full_earnings_allowed=True)
+        result = build_refresh_plan({}, {}, {}, {}, {}, "2026-11-02", full_earnings_allowed=True)
         self.assertTrue(all(result[key] for key in REFRESH_KEYS))
 
     def test_financial_timestamp_must_be_after_session_close(self):
@@ -117,14 +128,14 @@ class RefreshPlanTest(unittest.TestCase):
         self.assertFalse(collected_after_close({"updatedAt": "bad date"}, "2026-11-02"))
 
     def test_plan_does_not_mutate_inputs(self):
-        previous = copy.deepcopy([self.rs, self.trend, self.financials, self.earnings])
+        previous = copy.deepcopy([self.rs, self.trend, self.financials, self.earnings, self.breadth])
         self.plan()
-        self.assertEqual(previous, [self.rs, self.trend, self.financials, self.earnings])
+        self.assertEqual(previous, [self.rs, self.trend, self.financials, self.earnings, self.breadth])
 
     def test_qqq_failure_before_close_skips_all_collectors(self):
         with patch('market_rs_refresh_guard.latest_completed_session', side_effect=OSError('offline')):
             result = evaluate_refresh(
-                self.rs, self.trend, self.financials, self.earnings,
+                self.rs, self.trend, self.financials, self.earnings, self.breadth,
                 event_name='schedule', refresh_if_stale=False, prices_only=False,
                 full_earnings_allowed=True, now=datetime(2026, 11, 2, 20, tzinfo=timezone.utc),
             )
@@ -133,7 +144,7 @@ class RefreshPlanTest(unittest.TestCase):
     def test_qqq_failure_after_close_refreshes_conservatively(self):
         with patch('market_rs_refresh_guard.latest_completed_session', side_effect=OSError('offline')):
             result = evaluate_refresh(
-                self.rs, self.trend, self.financials, self.earnings,
+                self.rs, self.trend, self.financials, self.earnings, self.breadth,
                 event_name='workflow_dispatch', refresh_if_stale=True, prices_only=False,
                 full_earnings_allowed=True, now=datetime(2026, 11, 2, 22, tzinfo=timezone.utc),
             )
@@ -143,7 +154,7 @@ class RefreshPlanTest(unittest.TestCase):
         self.earnings['scope']['refreshMode'] = 'daily-briefing'
         with patch('market_rs_refresh_guard.latest_completed_session', return_value='2026-11-02'):
             result = evaluate_refresh(
-                self.rs, self.trend, self.financials, self.earnings,
+                self.rs, self.trend, self.financials, self.earnings, self.breadth,
                 event_name='workflow_dispatch', refresh_if_stale=True, prices_only=False,
                 full_earnings_allowed=True, now=datetime(2026, 11, 2, 21, 57, tzinfo=timezone.utc),
             )
@@ -156,13 +167,13 @@ class RefreshPlanTest(unittest.TestCase):
         self.assertIn("PRICES_ONLY: ${{ github.event_name == 'push' && 'true' || inputs.prices_only }}", workflow)
         with patch('market_rs_refresh_guard.latest_completed_session', return_value='2026-11-02'):
             current = evaluate_refresh(
-                self.rs, self.trend, self.financials, self.earnings,
+                self.rs, self.trend, self.financials, self.earnings, self.breadth,
                 event_name='push', refresh_if_stale=True, prices_only=True,
                 full_earnings_allowed=False, now=datetime(2026, 11, 2, 22, 0, tzinfo=timezone.utc),
             )
             self.trend['updatedAt'] = '2026-10-30'
             stale = evaluate_refresh(
-                self.rs, self.trend, self.financials, self.earnings,
+                self.rs, self.trend, self.financials, self.earnings, self.breadth,
                 event_name='push', refresh_if_stale=True, prices_only=True,
                 full_earnings_allowed=False, now=datetime(2026, 11, 2, 22, 0, tzinfo=timezone.utc),
             )
@@ -193,6 +204,7 @@ class RefreshPlanTest(unittest.TestCase):
         for name, output in [
             ('Refresh full daily market RS universe', 'refresh_rs'),
             ('Refresh full daily market trend score universe', 'refresh_trend'),
+            ('Refresh closing-price new high and low breadth', 'refresh_breadth'),
             ('Refresh market RS financials', 'refresh_financials'),
             ('Refresh Daily Briefing reported EPS before financial prioritization', 'refresh_earnings_daily'),
             ('Refresh full CANSLIM EPS surprise history', 'refresh_earnings_all'),
