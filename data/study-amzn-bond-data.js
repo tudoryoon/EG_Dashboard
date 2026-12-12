@@ -12,7 +12,7 @@ window.studyAmznBondData = {
     "name": "Amazon 2.100% Senior Unsecured Notes 2031"
   },
   "updatedAt": "2026-12-10",
-  "checkedAt": "2026-12-11T10:57:16+00:00",
+  "checkedAt": "2026-12-12T11:15:07+00:00",
   "defaultRange": "3m",
   "source": {
     "name": "iShares LQD official holdings",
@@ -26,7 +26,7 @@ window.studyAmznBondData = {
   },
   "coverage": {
     "startDate": "2025-07-25",
-    "endDate": "2026-12-10",
+    "endDate": "2026-12-11",
     "missingWeekdays": [
       "2025-09-01",
       "2025-11-27",
@@ -38,7 +38,8 @@ window.studyAmznBondData = {
       "2026-05-25",
       "2026-07-03",
       "2026-09-07",
-      "2026-11-26"
+      "2026-11-26",
+      "2026-12-11"
     ],
     "unavailableDates": [
       "2025-09-01",
@@ -51,7 +52,8 @@ window.studyAmznBondData = {
       "2026-05-25",
       "2026-07-03",
       "2026-09-07",
-      "2026-11-26"
+      "2026-11-26",
+      "2026-12-11"
     ],
     "notHeldDates": [],
     "errors": [],
@@ -3548,9 +3550,9 @@ window.studyAmznBondData = {
       "pricePer100": 87.27,
       "sourceSha256": "21f8998a7f6779c36e7e28cdad258b6108b0c73bb40154e1d90a1df675eff75f",
       "yieldToWorstPct": 5.37,
-      "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239566&userType=individual&component=holdings&asOfDate=20261210",
+      "sourceUrl": "https://www.ishares.com/us/products/239566/ishares-iboxx-investment-grade-corporate-bond-etf/latest-holdings.csv",
       "firstCollectedAt": "2026-12-11T10:57:16+00:00",
-      "lastCollectedAt": "2026-12-11T10:57:16+00:00"
+      "lastCollectedAt": "2026-12-12T11:15:07+00:00"
     }
   ]
 };
