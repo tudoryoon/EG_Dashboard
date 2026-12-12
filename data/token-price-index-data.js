@@ -1,6 +1,6 @@
 window.tokenPriceIndexData = {
-  "updatedAt": "2026-12-09",
-  "generatedAt": "2026-12-11T02:10:17.346799Z",
+  "updatedAt": "2026-12-10",
+  "generatedAt": "2026-12-12T02:10:09.432881Z",
   "source": {
     "provider": "Silicon Data",
     "label": "Silicon Data LLM Token Expenditure Index",
@@ -13,27 +13,27 @@ window.tokenPriceIndexData = {
     "overall": {
       "ticker": "SDLLMTK",
       "label": "LLM Token Expenditure Index",
-      "date": "2026-12-09",
-      "value": 0.8266,
+      "date": "2026-12-10",
+      "value": 0.8489,
       "quality": "official-public"
     },
     "closed": {
       "ticker": "SDLLMCS",
       "label": "Closed Model Token Index",
-      "date": "2026-12-09",
-      "value": 2.6291,
+      "date": "2026-12-10",
+      "value": 2.6515,
       "quality": "official-public"
     },
     "open": {
       "ticker": "SDLLMOS",
       "label": "Open Model Token Index",
-      "date": "2026-12-09",
-      "value": 0.3744,
+      "date": "2026-12-10",
+      "value": 0.3888,
       "quality": "official-public"
     },
-    "dailyChangePct": 2.71,
-    "publicWindowChangePct": -39.1,
-    "closedOpenPremium": 7.02
+    "dailyChangePct": 2.7,
+    "publicWindowChangePct": -37.45,
+    "closedOpenPremium": 6.82
   },
   "series": {
     "overall": [
@@ -696,6 +696,11 @@ window.tokenPriceIndexData = {
         "date": "2026-12-09",
         "value": 0.8266,
         "quality": "official-public"
+      },
+      {
+        "date": "2026-12-10",
+        "value": 0.8489,
+        "quality": "official-public"
       }
     ],
     "closed": [
@@ -932,6 +937,11 @@ window.tokenPriceIndexData = {
       {
         "date": "2026-12-09",
         "value": 2.6291,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-12-10",
+        "value": 2.6515,
         "quality": "official-public"
       }
     ],
@@ -1170,29 +1180,34 @@ window.tokenPriceIndexData = {
         "date": "2026-12-09",
         "value": 0.3744,
         "quality": "official-public"
+      },
+      {
+        "date": "2026-12-10",
+        "value": 0.3888,
+        "quality": "official-public"
       }
     ]
   },
   "comparison": {
-    "date": "2026-12-09",
+    "date": "2026-12-10",
     "values": [
       {
         "key": "overall",
         "ticker": "SDLLMTK",
         "label": "전체",
-        "value": 0.8266
+        "value": 0.8489
       },
       {
         "key": "closed",
         "ticker": "SDLLMCS",
         "label": "Closed",
-        "value": 2.6291
+        "value": 2.6515
       },
       {
         "key": "open",
         "ticker": "SDLLMOS",
         "label": "Open",
-        "value": 0.3744
+        "value": 0.3888
       }
     ]
   },
