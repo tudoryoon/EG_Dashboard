@@ -121,6 +121,9 @@ jobs:
           done
           exit 1
 
+      - name: Test Ramp token feeds and freshness checks
+        run: python -m unittest discover -s scripts -p test_ramp_ai.py
+
       - name: Report collection failures after publishing successes
         if: always() && steps.collect.outputs.failed_count != '' && steps.collect.outputs.failed_count != '0'
         run: |

@@ -3,7 +3,7 @@ import json
 import math
 import re
 from collections import defaultdict
-from datetime import datetime
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
@@ -46,10 +46,19 @@ def adoption_series(overall, vendors):
 def build(months, volumes, prices):
     monthly = sorted([[r["date_month"][:7], *[round(number(r[k]), 4) for k in MONTH_FIELDS]]
                       for r in months])
-    weekly = {k: defaultdict(lambda: defaultdict(float)) for k in ("token_volume", "token_spend")}
+    weekly = {k: defaultdict(dict) for k in ("token_volume", "token_spend")}
     for r in volumes:
-        if r["period_grain"] == "weekly" and r["dimension_type"] == "model":
-            weekly[r["metric_key"]][r["period_end"]][r["model_maker"]] += number(r["metric_value"])
+        # Maker and model rows have different index bases. Never add them together.
+        if r["period_grain"] != "weekly" or r["dimension_type"] != "maker":
+            continue
+        end = date.fromisoformat(r["period_end"])
+        if end.weekday() != 4 or end - date.fromisoformat(r["period_start"]) != timedelta(days=6):
+            raise ValueError(f"Invalid Ramp Saturday-Friday week ending {end}")
+        row = weekly[r["metric_key"]][r["period_end"]]
+        maker = r["model_maker"]
+        if maker in row:
+            raise ValueError(f"Duplicate Ramp maker: {maker} on {end}")
+        row[maker] = number(r["metric_value"])
     makers = sorted({maker for weeks in weekly.values() for row in weeks.values() for maker in row})
     by_type = {t: defaultdict(dict) for t in PRICE_TYPES}
     for r in prices:
@@ -91,8 +100,41 @@ def token_week_summary(html):
     raise ValueError("Missing Ramp tokenomics summary")
 
 
-def main():
-    session = requests.Session()
+def validate_snapshot(data, previous):
+    summary = data["tokenWeekSummary"]
+    published = summary["weekEnd"]
+    weeks = [row[0] for row in data["weekly"]["token_spend"]]
+    if weeks != [row[0] for row in data["weekly"]["token_volume"]] or any(
+        date.fromisoformat(b) - date.fromisoformat(a) != timedelta(days=7)
+        for a, b in zip(weeks, weeks[1:])
+    ):
+        raise ValueError("Ramp weekly dates are missing or inconsistent")
+
+    def endpoints(snapshot):
+        return {
+            "monthly": snapshot["monthly"][-1][0],
+            "adoption": snapshot["adoption"]["rows"][-1][0],
+            "summary": snapshot["tokenWeekSummary"]["weekEnd"],
+            **{k: rows[-1][0] for k, rows in snapshot["weekly"].items()},
+            **{k: rows[-1][0] for k, rows in snapshot["prices"].items()},
+        }
+
+    latest = endpoints(data)
+    prior = endpoints(previous) if previous else {}
+    for key, current in latest.items():
+        minimum = prior.get(key, "")
+        if key in data["weekly"] or key in data["prices"]:
+            minimum = max(minimum, published)
+        if current < minimum:
+            raise ValueError(f"Stale Ramp {key}: {current}, expected at least {minimum}")
+    for key, rows in data["prices"].items():
+        if None in rows[-1][1:]:
+            raise ValueError(f"Incomplete Ramp {key} prices on {rows[-1][0]}")
+    if datetime.now(timezone.utc).date() - date.fromisoformat(published) > timedelta(days=14):
+        print(f"::warning::Ramp's published token summary is over two weeks old ({published})")
+
+
+def collect(session):
     page = session.get(SOURCE, timeout=45)
     page.raise_for_status()
     body = "".join(json.loads(chunk)[1] for chunk in re.findall(
@@ -101,15 +143,23 @@ def main():
         token = json.dumps(name) + ":"
         return json.JSONDecoder().raw_decode(body, body.index(token) + len(token))[0]
 
-    params = {"format": "public", "version": prop("dataVersion")}
+    params = {"version": prop("dataVersion")}
     def feed(name):
-        response = session.get(f"{SOURCE}/chart-data/{name}", params=params, timeout=60)
+        response = session.get(f"{SOURCE}/token-data/{name}", params=params, timeout=60)
         response.raise_for_status()
         return response.json()
 
     data = build(prop("spendPerEmployee"), feed("tokenVolumes"), feed("tokenPrices"))
     data["adoption"] = adoption_series(prop("adoptionOverall"), prop("adoptionVendor"))
     data["tokenWeekSummary"] = token_week_summary(page.text)
+    return data
+
+
+def main():
+    with requests.Session() as session:
+        data = collect(session)
+    previous = json.loads(TARGET.read_text(encoding="utf-8").split("=", 1)[1].strip().rstrip(";")) if TARGET.exists() else None
+    validate_snapshot(data, previous)
     tmp = TARGET.with_suffix(".tmp")
     tmp.write_text("window.studyRampData=" + json.dumps(data, separators=(",", ":"), allow_nan=False) + ";\n",
                    encoding="utf-8")

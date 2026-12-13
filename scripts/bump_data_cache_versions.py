@@ -48,7 +48,7 @@ def bump_index_versions(data_paths: list[str]) -> list[str]:
         normalized = normalize_data_path(data_path)
         escaped = re.escape("./" + normalized)
         pattern = re.compile(
-            rf'(<script\s+src="{escaped}|<link\s+rel="stylesheet"\s+href="{escaped})'
+            rf'(<script\s+src="{escaped}|<link\s+rel="stylesheet"\s+href="{escaped}|<meta\s+name="ramp-data"\s+content="{escaped})'
             rf'(?:\?v=([^"]+))?("(?=[^>]*>))'
         )
 

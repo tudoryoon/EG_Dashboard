@@ -983,8 +983,8 @@ async function refreshBrandMeta() {
 
 function dashboardAssetSignature(doc) {
   return Array.from(
-    doc.querySelectorAll('script[src^="./"], link[rel="stylesheet"][href^="./"]'),
-    (element) => element.getAttribute("src") || element.getAttribute("href"),
+    doc.querySelectorAll('script[src^="./"], link[rel="stylesheet"][href^="./"], meta[name="ramp-data"]'),
+    (element) => element.getAttribute("src") || element.getAttribute("href") || element.getAttribute("content"),
   ).join("\n");
 }
 
@@ -19405,7 +19405,7 @@ function loadRampData() {
   if (window.studyRampData) return Promise.resolve(window.studyRampData);
   return rampDataRequest ??= new Promise((resolve, reject) => {
     const script = document.createElement("script");
-    script.src = "./data/study-ramp.js?v=" + new Date().toISOString().slice(0, 13);
+    script.src = document.querySelector('meta[name="ramp-data"]')?.content || "./data/study-ramp.js";
     script.onload = () => window.studyRampData ? resolve(window.studyRampData) : reject();
     script.onerror = reject;
     document.head.append(script);
@@ -19724,7 +19724,7 @@ async function renderAiMarketOverview() {
       }
       const {dates, series} = rampWeeklyIndex(data.weekly[picker.value], data.makers);
       renderAiTrendPlot(panel, {route: routes.Ramp, title: "주간 토큰 " + picker.selectedOptions[0].text + " 지수",
-        context: "Ramp · 주 종료일 · 단일 업체의 주간 최고치 = 100", dates, series: [series[0]],
+        context: "Ramp · 금요일 마감 · 단일 업체의 주간 최고치 = 100", dates, series: [series[0]],
         format: v => v.toFixed(2), cadence: "week"});
     }
     picker.onchange = drawWeekly;
@@ -19825,7 +19825,7 @@ async function renderStudyRampOverview() {
       <label>금액 축 <select data-axis><option value="linear">선형</option><option value="logarithmic">로그</option></select></label></header>
       <dl>${["중앙값", "상위 10%", "상위 1%"].map((s,i) => `<div><dt>${s}</dt><dd>${money(latest[i+1])}</dd></div>`).join("")}</dl>
       <p>${latest[0]} · USD / 직원 / 월</p><div class="ramp-plot"><canvas aria-label="월별 직원당 AI 지출" role="img"></canvas></div></section>
-    <section><header><div><h3>토큰 사용량 · 지출</h3><p>Ramp 연결 업체의 모델 식별 가능 API 사용 · 주 종료일 기준</p></div>
+    <section><header><div><h3>토큰 사용량 · 지출</h3><p>Ramp 연결 업체의 API 사용 · 토요일~금요일 집계</p></div>
       <div><label>지표 <select data-metric>${rampMetricOptions}</select></label>
       <label>보기 <select data-mode><option value="index">상대지수</option><option value="share">점유율 맵</option></select></label></div></header>
       <article class="ramp-ms" hidden></article>
