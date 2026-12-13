@@ -1,8 +1,8 @@
 window.studyCalendarData = {
-  "updatedAt": "2026-12-12",
+  "updatedAt": "2026-12-13",
   "timezone": "America/New_York",
   "displayTimezone": "Asia/Seoul",
-  "calendarToday": "2026-12-11",
+  "calendarToday": "2026-12-12",
   "coverage": {
     "dailyBriefingUniverse": 234,
     "matchedEarnings": 14,
@@ -266,7 +266,7 @@ window.studyCalendarData = {
         "name": "Boeing",
         "date": "2027-01-26",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-26"
         ]
@@ -301,8 +301,8 @@ window.studyCalendarData = {
         "ticker": "BHP",
         "name": "BHP",
         "date": "2026-12-15",
-        "status": "single-source",
-        "verificationStatus": "single-source",
+        "status": "cached",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2026-12-15"
         ]
@@ -331,7 +331,7 @@ window.studyCalendarData = {
         "name": "BitMine",
         "date": "2027-01-12",
         "status": "outside-window",
-        "verificationStatus": "cached",
+        "verificationStatus": "cross-checked",
         "candidateDates": [
           "2027-01-12"
         ]
@@ -543,7 +543,7 @@ window.studyCalendarData = {
         "name": "Chevron",
         "date": "2027-01-29",
         "status": "outside-window",
-        "verificationStatus": "cached",
+        "verificationStatus": "cross-checked",
         "candidateDates": [
           "2027-01-29"
         ]
@@ -710,7 +710,7 @@ window.studyCalendarData = {
         "name": "F5, Inc.",
         "date": "2027-01-26",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-26"
         ]
@@ -1309,7 +1309,7 @@ window.studyCalendarData = {
         "name": "Northrop Grumman",
         "date": "2027-01-26",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-26"
         ]
@@ -1624,7 +1624,7 @@ window.studyCalendarData = {
         "name": "RTX",
         "date": "2027-01-26",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-26"
         ]
@@ -1772,7 +1772,7 @@ window.studyCalendarData = {
         "name": "Seagate",
         "date": "2027-01-26",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-26"
         ]
@@ -1879,7 +1879,7 @@ window.studyCalendarData = {
         "name": "Texas Instruments",
         "date": "2027-01-26",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-26"
         ]
@@ -1937,7 +1937,7 @@ window.studyCalendarData = {
         "name": "Union Pacific",
         "date": "2027-01-26",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-26"
         ]
@@ -1947,7 +1947,7 @@ window.studyCalendarData = {
         "name": "UPS",
         "date": "2027-01-26",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-26"
         ]
@@ -2053,7 +2053,7 @@ window.studyCalendarData = {
         "name": "Exxon Mobil",
         "date": "2027-01-29",
         "status": "outside-window",
-        "verificationStatus": "cached",
+        "verificationStatus": "cross-checked",
         "candidateDates": [
           "2027-01-29"
         ]
@@ -2071,31 +2071,32 @@ window.studyCalendarData = {
       "Nasdaq": {
         "successfulChecks": 30,
         "failedChecks": 10,
-        "lastSuccessAt": "2026-12-12T11:10:09+09:00",
+        "lastSuccessAt": "2026-12-13T11:09:44+09:00",
         "warnings": [
+          "2026-12-15: RuntimeError: Nasdaq earnings request failed for 2026-12-15: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)",
           "2026-12-23: RuntimeError: Nasdaq earnings request failed for 2026-12-23: Nasdaq missing rows; not a verified empty day",
           "2026-12-24: RuntimeError: Nasdaq earnings request failed for 2026-12-24: Nasdaq missing rows; not a verified empty day",
           "2026-12-25: RuntimeError: Nasdaq earnings request failed for 2026-12-25: Nasdaq missing rows; not a verified empty day",
-          "2026-12-28: RuntimeError: Nasdaq earnings request failed for 2026-12-28: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)",
           "2026-12-29: RuntimeError: Nasdaq earnings request failed for 2026-12-29: Nasdaq missing rows; not a verified empty day",
           "2026-12-31: RuntimeError: Nasdaq earnings request failed for 2026-12-31: Nasdaq missing rows; not a verified empty day",
           "2027-01-01: RuntimeError: Nasdaq earnings request failed for 2027-01-01: Nasdaq missing rows; not a verified empty day",
-          "2027-01-08: RuntimeError: Nasdaq earnings request failed for 2027-01-08: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)"
+          "2027-01-04: RuntimeError: Nasdaq earnings request failed for 2027-01-04: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)"
         ]
       },
       "Yahoo": {
         "successfulChecks": 233,
         "failedChecks": 0,
-        "lastSuccessAt": "2026-12-12T11:10:09+09:00",
+        "lastSuccessAt": "2026-12-13T11:09:44+09:00",
         "warnings": []
       }
     },
-    "checkedAt": "2026-12-12T11:10:09+09:00",
+    "checkedAt": "2026-12-13T11:09:44+09:00",
     "counts": {
       "outside-window": 217,
       "cross-checked": 6,
       "unconfirmed": 2,
-      "single-source": 7,
+      "single-source": 6,
+      "cached": 1,
       "excluded-etf": 1,
       "conflict": 1
     }
@@ -2137,7 +2138,7 @@ window.studyCalendarData = {
               "date": "2026-12-08",
               "session": "",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-08",
-              "fetchedAt": "2026-12-12T11:10:09+09:00",
+              "fetchedAt": "2026-12-13T11:09:44+09:00",
               "providerEstimate": null,
               "dateRange": null
             }
@@ -2179,7 +2180,7 @@ window.studyCalendarData = {
               "date": "2026-12-09",
               "session": "",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-09",
-              "fetchedAt": "2026-12-12T11:10:09+09:00",
+              "fetchedAt": "2026-12-13T11:09:44+09:00",
               "providerEstimate": null,
               "dateRange": null
             }
@@ -2219,7 +2220,7 @@ window.studyCalendarData = {
               "date": "2026-12-10",
               "session": "",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-10",
-              "fetchedAt": "2026-12-12T11:10:09+09:00",
+              "fetchedAt": "2026-12-13T11:09:44+09:00",
               "providerEstimate": null,
               "dateRange": null
             }
@@ -2248,7 +2249,7 @@ window.studyCalendarData = {
               "date": "2026-12-10",
               "session": "",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-10",
-              "fetchedAt": "2026-12-12T11:10:09+09:00",
+              "fetchedAt": "2026-12-13T11:09:44+09:00",
               "providerEstimate": null,
               "dateRange": null
             }
@@ -2277,7 +2278,7 @@ window.studyCalendarData = {
               "date": "2026-12-10",
               "session": "",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-10",
-              "fetchedAt": "2026-12-12T11:10:09+09:00",
+              "fetchedAt": "2026-12-13T11:09:44+09:00",
               "providerEstimate": null,
               "dateRange": null
             }
@@ -2306,7 +2307,7 @@ window.studyCalendarData = {
               "date": "2026-12-10",
               "session": "",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-10",
-              "fetchedAt": "2026-12-12T11:10:09+09:00",
+              "fetchedAt": "2026-12-13T11:09:44+09:00",
               "providerEstimate": null,
               "dateRange": null
             }
@@ -2343,7 +2344,7 @@ window.studyCalendarData = {
               "date": "2026-12-14",
               "session": "A",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-14",
-              "fetchedAt": "2026-12-12T11:10:09+09:00",
+              "fetchedAt": "2026-12-13T11:09:44+09:00",
               "providerEstimate": null,
               "dateRange": null
             },
@@ -2352,7 +2353,7 @@ window.studyCalendarData = {
               "date": "2026-12-14",
               "session": "",
               "url": "https://finance.yahoo.com/quote/ORCL/",
-              "fetchedAt": "2026-12-12T11:10:09+09:00",
+              "fetchedAt": "2026-12-13T11:09:44+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2381,7 +2382,7 @@ window.studyCalendarData = {
               "date": "2026-12-14",
               "session": "",
               "url": "https://finance.yahoo.com/quote/RR/",
-              "fetchedAt": "2026-12-12T11:10:09+09:00",
+              "fetchedAt": "2026-12-13T11:09:44+09:00",
               "providerEstimate": true,
               "dateRange": null
             },
@@ -2390,7 +2391,7 @@ window.studyCalendarData = {
               "date": "2027-01-19",
               "session": "",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-19",
-              "fetchedAt": "2026-12-12T11:10:09+09:00",
+              "fetchedAt": "2026-12-13T11:09:44+09:00",
               "providerEstimate": null,
               "dateRange": null
             }
@@ -2420,10 +2421,10 @@ window.studyCalendarData = {
           "sector": "원자재",
           "sourceLabel": "Nasdaq",
           "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-15",
-          "verificationStatus": "single-source",
-          "verificationLabel": "예상·단일 출처",
-          "stale": false,
-          "note": "예상·단일 출처 · Nasdaq · 회계분기 종료 Sep/2026",
+          "verificationStatus": "cached",
+          "verificationLabel": "이전 일정 유지·재확인",
+          "stale": true,
+          "note": "이전 일정 유지·재확인 · Nasdaq · 회계분기 종료 Sep/2026",
           "evidence": [
             {
               "source": "Nasdaq",
@@ -2459,7 +2460,7 @@ window.studyCalendarData = {
               "date": "2026-12-17",
               "session": "A",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-17",
-              "fetchedAt": "2026-12-12T11:10:09+09:00",
+              "fetchedAt": "2026-12-13T11:09:44+09:00",
               "providerEstimate": null,
               "dateRange": null
             },
@@ -2468,7 +2469,7 @@ window.studyCalendarData = {
               "date": "2026-12-17",
               "session": "",
               "url": "https://finance.yahoo.com/quote/MU/",
-              "fetchedAt": "2026-12-12T11:10:09+09:00",
+              "fetchedAt": "2026-12-13T11:09:44+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2497,7 +2498,7 @@ window.studyCalendarData = {
               "date": "2026-12-17",
               "session": "A",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-17",
-              "fetchedAt": "2026-12-12T11:10:09+09:00",
+              "fetchedAt": "2026-12-13T11:09:44+09:00",
               "providerEstimate": null,
               "dateRange": null
             },
@@ -2506,7 +2507,7 @@ window.studyCalendarData = {
               "date": "2026-12-17",
               "session": "",
               "url": "https://finance.yahoo.com/quote/NKE/",
-              "fetchedAt": "2026-12-12T11:10:09+09:00",
+              "fetchedAt": "2026-12-13T11:09:44+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2535,7 +2536,7 @@ window.studyCalendarData = {
               "date": "2026-12-17",
               "session": "B",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-17",
-              "fetchedAt": "2026-12-12T11:10:09+09:00",
+              "fetchedAt": "2026-12-13T11:09:44+09:00",
               "providerEstimate": null,
               "dateRange": null
             },
@@ -2544,7 +2545,7 @@ window.studyCalendarData = {
               "date": "2026-12-17",
               "session": "",
               "url": "https://finance.yahoo.com/quote/ACN/",
-              "fetchedAt": "2026-12-12T11:10:09+09:00",
+              "fetchedAt": "2026-12-13T11:09:44+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2573,7 +2574,7 @@ window.studyCalendarData = {
               "date": "2026-12-17",
               "session": "B",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-17",
-              "fetchedAt": "2026-12-12T11:10:09+09:00",
+              "fetchedAt": "2026-12-13T11:09:44+09:00",
               "providerEstimate": null,
               "dateRange": null
             },
@@ -2582,7 +2583,7 @@ window.studyCalendarData = {
               "date": "2026-12-17",
               "session": "",
               "url": "https://finance.yahoo.com/quote/ARQQ/",
-              "fetchedAt": "2026-12-12T11:10:09+09:00",
+              "fetchedAt": "2026-12-13T11:09:44+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2623,7 +2624,7 @@ window.studyCalendarData = {
               "date": "2026-12-18",
               "session": "B",
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-18",
-              "fetchedAt": "2026-12-12T11:10:09+09:00",
+              "fetchedAt": "2026-12-13T11:09:44+09:00",
               "providerEstimate": null,
               "dateRange": null
             },
@@ -2632,7 +2633,7 @@ window.studyCalendarData = {
               "date": "2026-12-18",
               "session": "",
               "url": "https://finance.yahoo.com/quote/CCL/",
-              "fetchedAt": "2026-12-12T11:10:09+09:00",
+              "fetchedAt": "2026-12-13T11:09:44+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
