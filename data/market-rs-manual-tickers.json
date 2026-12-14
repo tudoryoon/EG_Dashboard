@@ -1403,6 +1403,17 @@
       "sharesOutstanding": 151773860
     },
     {
+      "ticker": "TWST",
+      "name": "Twist Bioscience Corporation",
+      "memberships": {
+        "sp500": false,
+        "nasdaq100": false,
+        "dowjones": false,
+        "russell2000": false
+      },
+      "sharesOutstanding": 68178692
+    },
+    {
       "ticker": "U",
       "name": "Unity Software Inc.",
       "memberships": {
