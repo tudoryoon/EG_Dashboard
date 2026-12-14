@@ -915,6 +915,7 @@ const headerRefreshControls = document.createElement("div");
 headerRefreshControls.className = "header-refresh-controls";
 headerRefreshControls.append(headerRefreshStatus, headerRefreshButton);
 headerCalendarLink?.after(headerRefreshControls);
+setupDashboardInstall();
 const headerSearchButton = createDashboardShortcut("search", "종목 검색");
 headerCalendarLink?.after(headerSearchButton);
 searchInput.setAttribute("aria-label", "종목 검색");
@@ -937,6 +938,42 @@ function createDashboardShortcut(icon, label) {
   text.textContent = label;
   button.append(image, text);
   return button;
+}
+
+function setupDashboardInstall() {
+  if (!window.isSecureContext || !/^https?:$/.test(location.protocol)) return;
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(error => {
+      console.warn("EG Dashboard service worker unavailable", error);
+    });
+  }
+  if (navigator.standalone || window.matchMedia("(display-mode: standalone)").matches) return;
+
+  let installPrompt;
+  const installButton = createDashboardShortcut("download", "앱 설치");
+  installButton.hidden = true;
+  headerRefreshControls.before(installButton);
+  window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    installPrompt = event;
+    installButton.hidden = false;
+  });
+  window.addEventListener("appinstalled", () => {
+    installPrompt = null;
+    installButton.hidden = true;
+  });
+  installButton.addEventListener("click", async () => {
+    if (!installPrompt) return;
+    // Each browser prompt can only be used once, even when dismissed.
+    const prompt = installPrompt;
+    installPrompt = null;
+    installButton.hidden = true;
+    try {
+      await prompt.prompt();
+    } catch (error) {
+      console.warn("EG Dashboard install prompt unavailable", error);
+    }
+  });
 }
 
 // Build links on demand: charts and headings can change without a route change.
