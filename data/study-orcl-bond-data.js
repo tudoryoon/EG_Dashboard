@@ -11,8 +11,8 @@ window.studyOrclBondData = {
     "maturityDate": "2031-02-04",
     "name": "Oracle 4.950% Senior Unsecured Notes 2031"
   },
-  "updatedAt": "2026-12-10",
-  "checkedAt": "2026-12-12T11:15:04+00:00",
+  "updatedAt": "2026-12-11",
+  "checkedAt": "2026-12-14T09:33:37+00:00",
   "defaultRange": "3m",
   "source": {
     "name": "iShares LQD official holdings",
@@ -33,8 +33,7 @@ window.studyOrclBondData = {
       "2026-05-25",
       "2026-07-03",
       "2026-09-07",
-      "2026-11-26",
-      "2026-12-11"
+      "2026-11-26"
     ],
     "unavailableDates": [
       "2026-02-16",
@@ -42,8 +41,7 @@ window.studyOrclBondData = {
       "2026-05-25",
       "2026-07-03",
       "2026-09-07",
-      "2026-11-26",
-      "2026-12-11"
+      "2026-11-26"
     ],
     "notHeldDates": [],
     "errors": [],
@@ -2213,6 +2211,16 @@ window.studyOrclBondData = {
       "sourceUrl": "https://www.ishares.com/us/products/239566/ishares-iboxx-investment-grade-corporate-bond-etf/latest-holdings.csv",
       "firstCollectedAt": "2026-12-11T10:57:12+00:00",
       "lastCollectedAt": "2026-12-12T11:15:04+00:00"
+    },
+    {
+      "date": "2026-12-11",
+      "ytmPct": 8.3,
+      "pricePer100": 88.43,
+      "sourceSha256": "682785a324f39f6054dd22c28355829dd4d7a3364f2212b253e381f0189ea55b",
+      "yieldToWorstPct": 8.3,
+      "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239566&userType=individual&component=holdings&asOfDate=20261211",
+      "firstCollectedAt": "2026-12-14T09:33:37+00:00",
+      "lastCollectedAt": "2026-12-14T09:33:37+00:00"
     }
   ]
 };
