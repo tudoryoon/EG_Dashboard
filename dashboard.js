@@ -899,6 +899,20 @@ const usOverviewRoot = document.querySelector("#us-overview");
 const toolbarRow = document.querySelector(".toolbar .toolbar-row-filters");
 const brandMeta = document.querySelector(".brand-meta");
 const headerCalendarLink = document.querySelector("#header-calendar-link");
+if (headerCalendarLink) headerCalendarLink.title = "캘린더";
+const mobileTabToggle = document.createElement("button");
+mobileTabToggle.type = "button";
+mobileTabToggle.className = "mobile-tab-toggle";
+mobileTabToggle.title = "전체 메뉴";
+mobileTabToggle.setAttribute("aria-label", "전체 메뉴");
+mobileTabToggle.setAttribute("aria-controls", "country-switch subtab-switch nested-subtab-switch");
+mobileTabToggle.setAttribute("aria-expanded", "false");
+countrySwitch.after(mobileTabToggle);
+mobileTabToggle.addEventListener("click", () => {
+  const expanded = mobileTabToggle.getAttribute("aria-expanded") === "true";
+  mobileTabToggle.setAttribute("aria-expanded", String(!expanded));
+  if (expanded) revealMobileTabs();
+});
 const headerRefreshButton = document.createElement("button");
 headerRefreshButton.type = "button";
 headerRefreshButton.className = "header-refresh-button";
@@ -994,6 +1008,12 @@ if ("showPopover" in sectionMenu) {
     sectionMenu.style.top = `${rect.bottom + 6}px`;
     sectionMenu.style.left = `${Math.max(10, Math.min(rect.left, window.innerWidth - 330))}px`;
     const items = document.createDocumentFragment();
+    if (summaryText.textContent) {
+      const description = document.createElement("p");
+      description.className = "mobile-section-summary";
+      description.textContent = summaryText.textContent;
+      items.append(description);
+    }
     const headings = usOverviewRoot.querySelectorAll(`
       h2, h3:not(.market-rs-overview h3),
       .briefing-rotation-distribution-head > div > strong,
@@ -8890,6 +8910,24 @@ function getBriefingIndexCard(key) {
   return (window.marketBriefingData?.indexCards ?? []).find((item) => item.key === key) ?? null;
 }
 
+function briefingIndexSparkline(item, date, close) {
+  const end = item?.dates?.lastIndexOf(date) ?? -1;
+  if (end < 21 || !item.values) return "";
+  // Use the same closing print as the card when the two feeds differ slightly.
+  const prices = item.values.slice(end - 21, end);
+  prices.push(close);
+  if (prices.length !== 22 || !prices.every(value => Number.isFinite(value) && value > 0)) return "";
+  const low = Math.min(...prices);
+  const span = Math.max(...prices) - low;
+  const y = price => span ? (25 - 22 * (price - low) / span).toFixed(1) : 14;
+  const points = prices.map((price, i) => `${2 + i * 4},${y(price)}`).join(" ");
+  return `<svg class="briefing-index-spark" viewBox="0 0 90 28" role="img" aria-label="최근 1개월 종가 추이">
+    <title>최근 1개월 종가 추이</title>
+    <polyline points="${points}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="86" cy="${y(close)}" r="2.5" fill="currentColor"/>
+  </svg>`;
+}
+
 function getBriefingIndexCardReturn(card, fallbackItem, rangeKey) {
   const directValue = card?.returns?.[rangeKey];
   if (Number.isFinite(Number(directValue))) {
@@ -10592,7 +10630,7 @@ function renderMarketBriefingOverview() {
         .map((range) => {
           const value = getBriefingIndexCardReturn(card, item, range.key);
           return `
-            <span class="briefing-index-return-pill">
+            <span class="briefing-index-return-pill${range.key === state.briefingMapRange ? " is-current-range" : ""}">
               <small>${range.label}</small>
               <b class="${getSignedValueClass(value)}">${formatSignedPercent(value)}</b>
             </span>
@@ -10611,12 +10649,13 @@ function renderMarketBriefingOverview() {
         <article class="briefing-index-card ${changeClass}">
           <div class="briefing-index-head">
             <span class="briefing-index-label">${label}</span>
-            <span class="briefing-index-date">${formatShortIsoDate(latestDate)}</span>
+            <span class="briefing-index-date${latestDate === briefing.updatedAt ? " is-report-date" : ""}">${formatShortIsoDate(latestDate)}</span>
           </div>
           <strong class="briefing-index-value">${formatBriefingIndexValue(latestValue)}</strong>
+          ${briefingIndexSparkline(item, latestDate, latestValue)}
           <div class="briefing-index-change-row">
             <span class="briefing-index-change">${formatSignedPercent(rangeReturn)}</span>
-            <span class="briefing-index-caption">${selectedBriefingRangeMeta.label} return</span>
+            <span class="briefing-index-caption">${selectedBriefingRangeMeta.label}<span> return</span></span>
           </div>
           <div class="briefing-index-return-grid">${fixedReturnMarkup}</div>
         </article>
@@ -11046,10 +11085,13 @@ function renderMarketBriefingOverview() {
         <div class="us-section-head">
           <div>
             <h2>Daily Market Briefing</h2>
+            <button class="briefing-info-button" type="button" aria-label="브리핑 설명 및 범례" title="브리핑 설명 및 범례" aria-expanded="false">
+              <img src="./assets/lucide/info.svg" width="17" height="17" alt="" />
+            </button>
             <p>주요 지수 흐름, 섹터별 종목 맵, 핵심 뉴스, 급등락 종목 브리핑을 한 화면에서 빠르게 확인합니다.</p>
           </div>
           <div class="market-rs-summary-pills">
-            <span class="market-rs-pill">As of ${briefing.updatedAt ?? "-"}</span>
+            <span class="market-rs-pill"><span class="briefing-date-prefix">As of </span>${briefing.updatedAt ?? "-"}</span>
           </div>
         </div>
         <div class="briefing-legend">
@@ -11174,6 +11216,10 @@ function renderMarketBriefingOverview() {
     </section>
   `;
 
+  const info = usOverviewRoot.querySelector(".briefing-info-button");
+  info.addEventListener("click", () => {
+    info.setAttribute("aria-expanded", String(info.getAttribute("aria-expanded") !== "true"));
+  });
   const map = usOverviewRoot.querySelector(".briefing-total-sector-grid");
   function positionTileTooltip(event) {
     const tile = event.target.closest(".briefing-tile-overview");
@@ -24548,6 +24594,19 @@ function filteredCompanies() {
   return sorted;
 }
 
+function revealMobileTabs() {
+  if (!window.matchMedia("(max-width: 700px)").matches) return;
+  for (const row of [countrySwitch, subtabSwitch, nestedSubtabSwitch]) {
+    const active = row?.querySelector(".active");
+    if (!active || !row.clientWidth) continue;
+    const { left, right } = active.getBoundingClientRect();
+    const bounds = row.getBoundingClientRect();
+    if (left < bounds.left || right > bounds.right) {
+      row.scrollLeft += left - bounds.left;
+    }
+  }
+}
+
 function renderCountries() {
   countrySwitch.innerHTML = "";
   Object.entries(primaryTabMeta).forEach(([tabKey, meta]) => {
@@ -25669,6 +25728,8 @@ function render() {
   renderCountries();
   renderSubtabs();
   renderNestedSubtabs();
+  mobileTabToggle.setAttribute("aria-expanded", "false");
+  revealMobileTabs();
   renderCurrencies();
   renderSectors();
 
