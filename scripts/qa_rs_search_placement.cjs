@@ -18,6 +18,29 @@ const base = process.env.QA_BASE_URL || pathToFileURL(path.join(root, 'index.htm
     await page.evaluate(() => {window.__originalSearch = document.querySelector('#search-input');});
     const input = page.locator('#search-input');
     const slot = page.locator('[data-rs-search-slot]');
+    const checkShortcuts = async (tableName, tickerColumn) => {
+      const route = page.url();
+      const query = await input.inputValue();
+      await page.getByRole('button', {name: '목차', exact: true}).click();
+      await page.locator('.dashboard-sections').getByText(tableName, {exact: true}).click();
+      await page.waitForFunction(() => scrollY > 0);
+      assert.equal(await page.locator('.dashboard-sections').isVisible(), false);
+      const table = page.locator('.market-rs-table-wrap');
+      assert.ok(await table.evaluate((wrap, column) => {
+        wrap.scrollLeft = wrap.scrollWidth;
+        const cell = wrap.querySelector('tbody tr').cells[column];
+        const visible = cell.getBoundingClientRect().left >= wrap.getBoundingClientRect().left;
+        wrap.scrollLeft = 0;
+        return visible;
+      }, tickerColumn), 'Ticker remains in view at the right edge of the table');
+      await page.getByRole('button', {name: '맨 위로', exact: true}).click();
+      assert.equal(await page.evaluate(() => scrollY), 0);
+      await page.getByRole('button', {name: '종목 검색', exact: true}).click();
+      assert.ok(await input.evaluate(el => document.activeElement === el));
+      assert.ok(Math.abs((await input.boundingBox()).y) < 30);
+      assert.equal(await input.inputValue(), query);
+      assert.equal(page.url(), route);
+    };
     const assertPosition = async () => {
       const position = await page.evaluate(() => {
         const leader = document.querySelector('.market-rs-leaders');
@@ -36,6 +59,7 @@ const base = process.env.QA_BASE_URL || pathToFileURL(path.join(root, 'index.htm
       assert.equal(position.toolbarHidden, true);
     };
     await assertPosition();
+    await checkShortcuts('Full RS Table', 0);
     const search = async (ticker) => {
       await input.scrollIntoViewIfNeeded();
       await input.click();
@@ -73,6 +97,7 @@ const base = process.env.QA_BASE_URL || pathToFileURL(path.join(root, 'index.htm
     await page.screenshot({path: path.join(out, 'trend-desktop.png')});
     await page.setViewportSize({width: 390, height: 844});
     await page.waitForTimeout(250);
+    await checkShortcuts('Full Trend Score Table', 1);
     await search('RBRK');
     const trendBounds = await slot.boundingBox();
     assert.ok(trendBounds.x >= 0 && trendBounds.x + trendBounds.width <= 391);

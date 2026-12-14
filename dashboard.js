@@ -915,6 +915,93 @@ const headerRefreshControls = document.createElement("div");
 headerRefreshControls.className = "header-refresh-controls";
 headerRefreshControls.append(headerRefreshStatus, headerRefreshButton);
 headerCalendarLink?.after(headerRefreshControls);
+const headerSearchButton = createDashboardShortcut("search", "종목 검색");
+headerCalendarLink?.after(headerSearchButton);
+searchInput.setAttribute("aria-label", "종목 검색");
+headerSearchButton.addEventListener("click", () => {
+  searchInput.focus({ preventScroll: true });
+  searchInput.select();
+  searchInput.scrollIntoView({ block: "start" });
+});
+
+function createDashboardShortcut(icon, label) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "dashboard-shortcut";
+  button.title = label;
+  button.setAttribute("aria-label", label);
+  const image = new Image(18, 18);
+  image.alt = "";
+  image.src = `./assets/lucide/${icon}.svg`;
+  const text = document.createElement("span");
+  text.textContent = label;
+  button.append(image, text);
+  return button;
+}
+
+// Build links on demand: charts and headings can change without a route change.
+const sectionMenu = document.createElement("nav");
+if ("showPopover" in sectionMenu) {
+  const trigger = createDashboardShortcut("list", "목차");
+  sectionMenu.className = "dashboard-sections";
+  sectionMenu.setAttribute("aria-label", "현재 화면 목차");
+  sectionMenu.popover = "auto";
+  trigger.popoverTargetElement = sectionMenu;
+  headerSearchButton.after(trigger, sectionMenu);
+  sectionMenu.addEventListener("beforetoggle", (event) => {
+    if (event.newState !== "open") {
+      sectionMenu.replaceChildren();
+      return;
+    }
+    const rect = trigger.getBoundingClientRect();
+    sectionMenu.style.top = `${rect.bottom + 6}px`;
+    sectionMenu.style.left = `${Math.max(10, Math.min(rect.left, window.innerWidth - 330))}px`;
+    const items = document.createDocumentFragment();
+    const headings = usOverviewRoot.querySelectorAll(`
+      h2, h3:not(.market-rs-overview h3),
+      .briefing-rotation-distribution-head > div > strong,
+      .briefing-rotation-history-head > div > strong,
+      .briefing-rotation-candidate-head > strong
+    `);
+    for (const heading of headings) {
+      if (!heading.getClientRects().length) continue;
+      const link = document.createElement("button");
+      link.type = "button";
+      link.textContent = heading.innerText.trim().replace(/\s+/g, " ");
+      if (!link.textContent) continue;
+      if (heading.matches(".market-rs-detail > .us-section-head h2")) link.textContent = "종목 차트 · " + link.textContent;
+      if (heading.closest(".memory-card")) link.textContent += " · 요약";
+      link.addEventListener("click", () => {
+        sectionMenu.hidePopover();
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+        heading.scrollIntoView({ block: "start" });
+      });
+      items.append(link);
+    }
+    sectionMenu.replaceChildren(items);
+    if (!sectionMenu.childElementCount) {
+      event.preventDefault();
+      usOverviewRoot.scrollIntoView({ block: "start" });
+    }
+  });
+  window.addEventListener("resize", () => sectionMenu.hidePopover());
+}
+
+if ("IntersectionObserver" in window) {
+  const topButton = createDashboardShortcut("arrow-up", "맨 위로");
+  topButton.classList.add("dashboard-back-top");
+  topButton.hidden = true;
+  document.body.append(topButton);
+  topButton.addEventListener("click", () => {
+    window.scrollTo({ top: 0, left: 0 });
+    countrySwitch.querySelector(".active")?.focus({ preventScroll: true });
+  });
+  const observer = new IntersectionObserver(([entry]) => {
+    topButton.hidden = entry.isIntersecting;
+  }, { rootMargin: "200px 0px 0px" });
+  observer.observe(countrySwitch);
+}
 let searchRenderTimer = null;
 let headerRefreshChecking = false;
 let headerRefreshLastCheckedAt = 0;
@@ -11050,6 +11137,18 @@ function renderMarketBriefingOverview() {
     </section>
   `;
 
+  const map = usOverviewRoot.querySelector(".briefing-total-sector-grid");
+  function positionTileTooltip(event) {
+    const tile = event.target.closest(".briefing-tile-overview");
+    if (!tile || (event.relatedTarget instanceof Node && tile.contains(event.relatedTarget))) return;
+    const bounds = tile.getBoundingClientRect();
+    const center = bounds.left + bounds.width / 2;
+    const half = tile.querySelector(".briefing-tile-tooltip").offsetWidth / 2 + 8;
+    const clamped = Math.max(half, Math.min(center, document.documentElement.clientWidth - half));
+    tile.style.setProperty("--tip-shift", `${clamped - center}px`);
+  }
+  map?.addEventListener("mouseover", positionTileTooltip);
+  map?.addEventListener("focusin", positionTileTooltip);
   usOverviewRoot.querySelectorAll("[data-briefing-range]").forEach((button) => {
     button.addEventListener("click", () => {
       state.briefingMapRange = button.dataset.briefingRange;
@@ -20312,7 +20411,8 @@ function renderStudyMuseAIOverview() {
   ></iframe>`;
   const frame = usOverviewRoot.querySelector("iframe");
   frame.addEventListener("load", () => {
-    const body = frame.contentDocument.body;
+    const body = frame.contentDocument?.body;
+    if (!body) return;
     const resize = () => {
       frame.style.height = `${Math.ceil(body.getBoundingClientRect().height)}px`;
     };
@@ -25493,6 +25593,7 @@ function mountMarketRsSearchBox() {
 }
 
 function render() {
+  sectionMenu.hidePopover?.();
   prepareCompanyViewRender();
   prepareBriefingRsChartRender();
   prepareMarketRsSearchBox();
@@ -25505,6 +25606,7 @@ function render() {
   ensureValidSelection();
   const showRsToolbar = Boolean(asiaRegion) || (state.tab === "Screening" && ["RS", "RSSmallCap", "TrendScore", "Canslim"].includes(state.screeningView));
   const inlineRsSearch = !asiaRegion && state.tab === "Screening" && ["RS", "RSSmallCap", "TrendScore"].includes(state.screeningView);
+  headerSearchButton.hidden = !showRsToolbar;
   if (toolbarRow) {
     toolbarRow.classList.toggle("hidden", state.tab !== "Taiwan" && (!showRsToolbar || inlineRsSearch));
   }
