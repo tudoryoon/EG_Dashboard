@@ -459,7 +459,7 @@ window.llmDashboardData = {
     }
   ],
   "arrRefresh": {
-    "checkedAt": "2026-12-14T02:13:01.511359+00:00",
+    "checkedAt": "2026-12-15T02:11:45.915888+00:00",
     "sources": [
       {
         "key": "tickertrends",
