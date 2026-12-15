@@ -27,9 +27,22 @@ body {
 }
 
 .page-shell {
-  width: min(2048px, calc(100% - 44px));
+  width: min(2048px / var(--dashboard-zoom, 1), calc(100% - 44px));
   margin: 0 auto;
   padding: 12px 0 64px;
+}
+
+@media screen and (min-width: 921px) {
+  .page-shell {
+    --dashboard-zoom: 0.9;
+    zoom: var(--dashboard-zoom);
+  }
+
+  /* Keep viewport-based positions aligned with the trigger and pointer. */
+  .dashboard-sections,
+  .briefing-tile-tooltip {
+    zoom: calc(1 / var(--dashboard-zoom));
+  }
 }
 
 .topbar {

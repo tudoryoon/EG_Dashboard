@@ -873,6 +873,27 @@ function renderAsiaScreening(region) {
   usOverviewRoot.prepend(note);
 }
 
+function chartPointerPosition(chart, pointer) {
+  const rect = chart.canvas.getBoundingClientRect();
+  return {
+    x: (pointer.clientX - rect.left) * (chart.width / Math.max(1, rect.width)),
+    y: (pointer.clientY - rect.top) * (chart.height / Math.max(1, rect.height)),
+  };
+}
+
+// Chart.js uses unscaled mouse offsets even when CSS zoom shrinks the canvas.
+window.Chart?.register({
+  id: "dashboardZoomPointer",
+  beforeEvent(chart, args) {
+    const { event, replay } = args;
+    if (replay || chart.canvas.currentCSSZoom === 1 || event.type === "mouseout") return;
+    const pointer = event.native?.touches?.[0] ?? event.native;
+    if (!Number.isFinite(pointer?.clientX)) return;
+    Object.assign(event, chartPointerPosition(chart, pointer));
+    args.inChartArea = chart.isPointInArea(event);
+  },
+});
+
 const charts = [];
 let marketRsDetailChart = null;
 let marketRsVolumeChart = null;
@@ -2784,13 +2805,7 @@ function attachMarketTrendYAxisDrag(chart) {
   canvas.__marketTrendYAxisDragCleanup?.();
 
   let dragState = null;
-  const getPosition = (event) => {
-    const rect = canvas.getBoundingClientRect();
-    return {
-      x: (event.clientX - rect.left) * (chart.width / Math.max(1, rect.width)),
-      y: (event.clientY - rect.top) * (chart.height / Math.max(1, rect.height)),
-    };
-  };
+  const getPosition = (event) => chartPointerPosition(chart, event);
   const getAxisAtPosition = (position) => {
     const scale = chart.scales?.y;
     return scale
@@ -13535,13 +13550,7 @@ function attachMarketRsYAxisDrag(chart) {
   canvas.__marketRsYAxisDragCleanup?.();
 
   let dragState = null;
-  const getPosition = (event) => {
-    const rect = canvas.getBoundingClientRect();
-    return {
-      x: (event.clientX - rect.left) * (chart.width / Math.max(1, rect.width)),
-      y: (event.clientY - rect.top) * (chart.height / Math.max(1, rect.height)),
-    };
-  };
+  const getPosition = (event) => chartPointerPosition(chart, event);
   const getAxisAtPosition = (position) => [chart.scales?.y, chart.scales?.y1].find(
     (scale) => scale
       && scale.options?.display !== false
