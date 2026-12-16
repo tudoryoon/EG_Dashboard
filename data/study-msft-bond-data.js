@@ -12,7 +12,7 @@ window.studyMsftBondData = {
     "name": "Microsoft 3.500% Senior Unsecured Notes 2035"
   },
   "updatedAt": "2026-12-14",
-  "checkedAt": "2026-12-15T15:29:26+00:00",
+  "checkedAt": "2026-12-16T09:31:51+00:00",
   "defaultRange": "3m",
   "source": {
     "name": "iShares LQD official holdings",
@@ -26,7 +26,7 @@ window.studyMsftBondData = {
   },
   "coverage": {
     "startDate": "2025-07-25",
-    "endDate": "2026-12-14",
+    "endDate": "2026-12-15",
     "missingWeekdays": [
       "2025-09-01",
       "2025-11-27",
@@ -38,7 +38,8 @@ window.studyMsftBondData = {
       "2026-05-25",
       "2026-07-03",
       "2026-09-07",
-      "2026-11-26"
+      "2026-11-26",
+      "2026-12-15"
     ],
     "unavailableDates": [
       "2025-09-01",
@@ -51,7 +52,8 @@ window.studyMsftBondData = {
       "2026-05-25",
       "2026-07-03",
       "2026-09-07",
-      "2026-11-26"
+      "2026-11-26",
+      "2026-12-15"
     ],
     "notHeldDates": [],
     "errors": [],
@@ -3568,9 +3570,9 @@ window.studyMsftBondData = {
       "pricePer100": 89.78,
       "sourceSha256": "4b1b0d02dfd9f2db2d9ae437ce880441f19b6592885b2896a1f9b0d054f2309a",
       "yieldToWorstPct": 5.04,
-      "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239566&userType=individual&component=holdings&asOfDate=20261214",
+      "sourceUrl": "https://www.ishares.com/us/products/239566/ishares-iboxx-investment-grade-corporate-bond-etf/latest-holdings.csv",
       "firstCollectedAt": "2026-12-15T15:29:26+00:00",
-      "lastCollectedAt": "2026-12-15T15:29:26+00:00"
+      "lastCollectedAt": "2026-12-16T09:31:51+00:00"
     }
   ]
 };
