@@ -36,6 +36,17 @@ let chart = context.charts.at(-1).config;
 assert.equal(chart.data.datasets.length, 5);
 assert.ok(chart.data.datasets.every(dataset => !dataset.hidden && !dataset.spanGaps && dataset.tension === 0));
 assert.deepEqual(chart.data.labels, data.labels);
+const archive = data.source.archive;
+if (archive) {
+  const boundary = data.labels.indexOf(archive.end);
+  assert.ok(boundary >= 0 && boundary + 1 < data.labels.length);
+  const dash = chart.data.datasets[0].segment.borderDash;
+  assert.ok(dash({p0DataIndex:boundary}).length > 0);
+  assert.equal(dash({p0DataIndex:boundary + 1}).length, 0);
+  const footer = chart.options.plugins.tooltip.callbacks.footer;
+  assert.match(footer([{label:archive.end}]), /06\.ai/);
+  assert.match(footer([{label:data.labels[boundary + 1]}]), /Nebius/);
+}
 assert.equal(chart.options.scales.y.min, undefined, 'Keep selected GPU scales automatic');
 context.state.nebiusSpotSeries.b300 = false;
 context.createNebiusSpotChart();
@@ -43,6 +54,7 @@ chart = context.charts.at(-1).config;
 assert.equal(chart.data.datasets[0].hidden, true);
 assert.equal(chart.data.datasets[1].hidden, false);
 const markup = context.renderNebiusSpotPanel();
+if (archive) assert.ok(markup.includes(archive.csvUrl) && markup.includes(archive.url));
 assert.ok(markup.includes(data.source.docsUrl));
 assert.ok(markup.includes('data-nebius-series="h100"'));
 assert.ok(markup.includes('data-nebius-range="max"'));

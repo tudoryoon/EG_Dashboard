@@ -21,6 +21,34 @@ def fixture(day="2026-11-15", value=2):
 
 
 class NebiusSpotTests(unittest.TestCase):
+    def test_archive_fixed_baskets_and_source_survive_daily_refresh(self):
+        existing = spot.build_payload(fixture("2026-10-18", 4), {}, NOW)
+        rows = [{"date": "2026-10-17", "gpu": config["label"], "region": region,
+                 "steps": "96", "avg_usd_per_gpu_hour": str(index + 1)}
+                for config in spot.GPU_ITEMS for index, region in enumerate(config["regions"])]
+        rows += [{**rows[0], "date": "2026-10-18", "avg_usd_per_gpu_hour": "100"},
+                 {**rows[0], "region": "all", "avg_usd_per_gpu_hour": "50"},
+                 {**rows[0], "gpu": "H200", "region": "eu-north2", "avg_usd_per_gpu_hour": "30"},
+                 {**rows[0], "date": "2026-10-16", "steps": "95"}]
+        archive = spot.archive_region_prices(rows, existing["labels"][0])
+        data = spot.build_payload(fixture(), existing, NOW, archive_prices=archive)
+        self.assertEqual(data["labels"][0], "2026-10-17")
+        self.assertEqual(data["series"]["h200"]["values"][:2], [2, 4])
+        self.assertEqual(data["series"]["b300"]["values"][:2], [2, 4])
+        self.assertEqual(data["source"]["archive"]["end"], "2026-10-17")
+        refreshed = spot.build_payload(fixture(value=5), data, NOW)
+        self.assertEqual(refreshed["source"]["archive"], data["source"]["archive"])
+        self.assertEqual(refreshed["series"]["b300"]["values"][:2], [2, 4])
+        self.assertEqual(refreshed["series"]["b300"]["values"][-1], 5)
+
+    def test_archive_rejects_duplicate_and_bad_prices(self):
+        row = {"date": "2026-10-01", "gpu": "H100", "region": "eu-north1",
+               "steps": "96", "avg_usd_per_gpu_hour": "1.50"}
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            spot.archive_region_prices([row, row], "2026-10-18")
+        with self.assertRaisesRegex(ValueError, "Invalid"):
+            spot.archive_region_prices([{**row, "avg_usd_per_gpu_hour": "NaN"}], "2026-10-18")
+
     def test_midnight_is_the_previous_days_final_hour(self):
         data = spot.build_payload(fixture(), {}, NOW)
         self.assertEqual(data["labels"], ["2026-11-15"])

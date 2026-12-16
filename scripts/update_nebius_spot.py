@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import argparse
+import csv
 import json
 import math
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
+from io import TextIOWrapper
 from pathlib import Path
 from statistics import mean
 from urllib.parse import urlencode
@@ -12,6 +15,7 @@ from urllib.request import Request, urlopen
 
 API_URL = "https://api.nebius.cloud/billing/v1alpha1/spot-price/list-series"
 DOCS_URL = "https://docs.nebius.com/signup-billing/spot-prices"
+ARCHIVE_URL = "https://06.ai/data/nebius-spot-daily.csv"
 OUTPUT_PATH = Path(__file__).resolve().parents[1] / "data" / "nebius-spot-data.js"
 PREFIX = "window.nebiusSpotData = "
 UTC = timezone.utc
@@ -116,13 +120,41 @@ def daily_region_prices(raw: dict, now: datetime) -> dict:
     return daily
 
 
-def build_payload(raw: dict, existing: dict, now: datetime) -> dict:
+def archive_region_prices(rows, before: str) -> dict:
+    # The provider's "all" series can change regions. Match our fixed baskets instead.
+    markets = {(item["label"], region): (item["key"], region)
+               for item in GPU_ITEMS for region in item["regions"]}
+    archived = defaultdict(dict)
+    for row in rows:
+        pair = markets.get((row["gpu"], row["region"]))
+        day = row["date"]
+        if not pair or day >= before or int(row["steps"]) != 96:
+            continue
+        value = float(row["avg_usd_per_gpu_hour"])
+        if not math.isfinite(value) or value <= 0 or datetime.fromisoformat(day).date().isoformat() != day:
+            raise ValueError("Invalid archived Nebius daily price")
+        if day in archived[pair]:
+            raise ValueError(f"Duplicate archived price for {pair} on {day}")
+        archived[pair][day] = value
+    return archived
+
+
+def build_payload(raw: dict, existing: dict, now: datetime, *, archive_prices=None) -> dict:
     if existing and existing.get("methodVersion") != 1:
         raise ValueError("Nebius history method changed; explicit migration required")
     daily = daily_region_prices(raw, now)
     if not any(daily.values()):
         raise ValueError("No complete UTC days received; preserving stored Nebius history")
     cutoff = now.astimezone(UTC).date().isoformat()
+    archive = existing.get("source", {}).get("archive")
+    if archive_prices:
+        first_stored = existing["labels"][0]
+        days = {day for prices in archive_prices.values() for day in prices}
+        if max(days) >= first_stored or max(days) >= min(day for prices in daily.values() for day in prices):
+            raise ValueError("Archived data must precede the existing Nebius series")
+        archive = {"name": "06.ai", "url": "https://06.ai/trackers/gpu-spot-prices/",
+                   "csvUrl": ARCHIVE_URL, "start": min(days), "end": archive["end"] if archive else max(days),
+                   "stepsPerDay": 96, "aggregation": "15-minute last price"}
     regional = {}
     for config in GPU_ITEMS:
         key = config["key"]
@@ -134,6 +166,8 @@ def build_payload(raw: dict, existing: dict, now: datetime) -> dict:
             stored = dict(zip(existing.get("labels", []), previous.get("regionValues", {}).get(region, [])))
             values = {day: value for day, value in stored.items()
                       if day < cutoff and isinstance(value, (int, float)) and math.isfinite(value) and value >= 0}
+            if archive_prices:
+                values.update(archive_prices.get((key, region), {}))
             values.update({day: round(value, 8) for day, value in daily.get((key, region), {}).items()})
             regional[key][region] = values
     dates = sorted({day for regions in regional.values() for values in regions.values() for day in values})
@@ -156,7 +190,7 @@ def build_payload(raw: dict, existing: dict, now: datetime) -> dict:
     latest = max((item["latestDate"] for item in series.values()), default="")
     if not latest:
         raise ValueError("No complete fixed-region GPU averages")
-    return {"methodVersion": 1, "updatedAt": latest, "generatedAt": iso_time(now),
+    payload = {"methodVersion": 1, "updatedAt": latest, "generatedAt": iso_time(now),
         "sourceSnapshotAt": raw.get("snapshotTime", ""), "labels": labels, "series": series,
         "source": {"name": "Nebius official public SpotPriceService", "url": "https://nebius.com/spot-prices",
                    "apiUrl": API_URL, "docsUrl": DOCS_URL, "unit": "USD / GPU-hour", "timezone": "UTC"},
@@ -164,11 +198,30 @@ def build_payload(raw: dict, existing: dict, now: datetime) -> dict:
             "note": "각 지역의 공식 시간별 평균 24개를 UTC 일평균으로 만든 뒤, 고정 지역 구성으로 단순평균합니다. 시간·거래량·가동 GPU 수 가중평균이 아니며, 중단 가능한 Spot/PVM 가격으로 온디맨드·예약 계약가격과 다릅니다.",
             "coverage": "공식 API는 최근 30일만 제공합니다. 최초 확보한 완전한 일자부터 매일 누적 보관하며, 24시간 또는 고정 지역 중 하나라도 빠진 일자의 종합값은 비워둡니다. 당일 진행 중 수치는 제외합니다."}}
 
+    if archive:
+        payload["source"]["archive"] = archive
+        payload["methodology"]["note"] = "고정 지역별 UTC 일평균을 동일 비중으로 집계합니다. 중단 가능한 Spot/PVM 가격이며 온디맨드·예약 계약가격과 다릅니다."
+        payload["methodology"]["coverage"] = (
+            f"{archive['start']} ~ {archive['end']} 점선은 06.ai가 보관한 Nebius 15분 구간별 마지막 가격 96개의 일평균입니다. "
+            "이후 실선은 Nebius 공식 API의 시간별 평균 24개로 계산합니다. 고정 지역이 빠진 날과 진행 중인 당일은 제외합니다.")
+    return payload
+
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Update daily Nebius spot prices")
+    parser.add_argument("--backfill", action="store_true", help="Prepend complete archived days before the stored series")
+    args = parser.parse_args()
     now = datetime.now(UTC)
     raw = fetch_history(now)
-    payload = build_payload(raw, load_existing(), now)
+    existing = load_existing()
+    archived = None
+    if args.backfill:
+        if not existing.get("labels"):
+            raise ValueError("Backfill requires an existing official Nebius series")
+        request = Request(ARCHIVE_URL, headers={"User-Agent": "EG-Dashboard/1.0"})
+        with urlopen(request, timeout=60) as response:
+            archived = archive_region_prices(csv.DictReader(TextIOWrapper(response, encoding="utf-8-sig")), existing["labels"][0])
+    payload = build_payload(raw, existing, now, archive_prices=archived)
     temporary = OUTPUT_PATH.with_suffix(".js.tmp")
     temporary.write_text(PREFIX + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8", newline="\n")
     temporary.replace(OUTPUT_PATH)

@@ -17636,6 +17636,7 @@ function createOrnnGpuIndexChart(canvas, series) {
 
 function renderNebiusSpotPanel() {
   const series = Object.values(nebiusSpotData.series ?? {});
+  const archive = nebiusSpotData.source.archive;
   if (!series.length) return "";
   return `<article class="memory-panel nebius-spot-panel">
     <div class="us-panel-head"><div><h3>Nebius GPU 스팟 임대료 추이</h3>
@@ -17652,7 +17653,9 @@ function renderNebiusSpotPanel() {
     </div>
     <div class="memory-chart-wrap nebius-spot-chart"><canvas data-nebius-spot-chart></canvas></div>
     <div class="gpu-rental-source-note"><a href="${nebiusSpotData.source.url}" target="_blank" rel="noreferrer">Nebius 공식 가격</a>
-      <a href="${nebiusSpotData.source.docsUrl}" target="_blank" rel="noreferrer">공식 API · 집계 정의</a></div>
+      <a href="${nebiusSpotData.source.docsUrl}" target="_blank" rel="noreferrer">공식 API · 집계 정의</a>
+      ${archive ? `<a href="${archive.url}" target="_blank" rel="noreferrer">06.ai · 과거 기록</a>
+        <a href="${archive.csvUrl}" target="_blank" rel="noreferrer">지역별 CSV</a>` : ""}</div>
     <p class="openrouter-caption">${nebiusSpotData.methodology.note}</p>
     <p class="openrouter-caption">${nebiusSpotData.methodology.coverage} 확보 이력: ${nebiusSpotData.labels[0]} ~ ${nebiusSpotData.updatedAt} UTC.</p>
   </article>`;
@@ -17661,15 +17664,20 @@ function renderNebiusSpotPanel() {
 function createNebiusSpotChart() {
   const canvas = usOverviewRoot.querySelector('[data-nebius-spot-chart]');
   if (!canvas || typeof Chart === "undefined") return;
+  const archive = nebiusSpotData.source.archive;
+  const archived = day => archive && day >= archive.start && day <= archive.end;
   const payload = buildMemoryChartPayload(nebiusSpotData.labels, Object.values(nebiusSpotData.series).map(item => ({
     label: item.label, data: item.values, borderColor: item.color, backgroundColor: item.color,
     hidden: state.nebiusSpotSeries[item.key] === false, borderWidth: 2.2, tension: 0,
-    pointRadius: 2, pointHoverRadius: 5, spanGaps: false,
+    segment: {borderDash: ctx => archived(payload.labels[ctx.p0DataIndex]) ? [6, 4] : []},
+    pointRadius: ctx => archived(payload.labels[ctx.dataIndex]) ? 0 : 2,
+    pointHoverRadius: 5, spanGaps: false,
   })), state.nebiusSpotRange);
   const chart = new Chart(canvas, {type: "line", data: payload,
     options: {responsive: true, maintainAspectRatio: false, animation: false,
       interaction: {mode: "index", intersect: false}, plugins: {legend: {display: false},
         tooltip: {callbacks: {title: items => `${items[0]?.label ?? ""} UTC`,
+          footer: items => archived(items[0]?.label) ? "06.ai · 15분 종가 평균" : "Nebius · 시간별 평균",
           label: context => `${context.dataset.label}: $${context.parsed.y.toFixed(2)} / GPU-hour`}}},
       scales: {x: {grid: {display: false}, ticks: {maxRotation: 0, maxTicksLimit: 7,
         callback: value => payload.labels[value]?.slice(5) ?? ""}},
