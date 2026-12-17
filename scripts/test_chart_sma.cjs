@@ -53,8 +53,22 @@ assert.deepEqual(Array.from(periods, period => context.marketRsPeriodHistory(ran
 assert.equal(ranks(rankData.rows[2])[0], null, 'Do not invent pre-listing prices');
 assert.equal(ranks(rankData.rows[0])[1], null);
 assert.deepEqual(ranks(rankData.rows[0]).slice(5), scores.slice(5));
+vm.runInContext(section('function marketRsSmaWindow(', 'function createMarketRsChart('), context);
+const priorCloses = Array.from({length: 252}, (_, i) => i + 1);
+const currentCloses = Array.from({length: 260}, (_, i) => i + 253);
+for (const period of [10, 20, 50, 100, 200]) {
+  const withPrior = start => Array.from(context.marketRsSmaWindow(currentCloses, priorCloses, period, start));
+  const expected = currentCloses.map(price => price - (period - 1) / 2);
+  assert.deepEqual(withPrior(0), expected);
+  assert.deepEqual(withPrior(period - 2), expected.slice(period - 2));
+  assert.deepEqual(withPrior(period - 1), expected.slice(period - 1));
+  assert.deepEqual(Array.from(context.marketRsSmaWindow(currentCloses, undefined, period, 0)), sma(currentCloses, period));
+  const listing = Array.from(context.marketRsSmaWindow(currentCloses, [null, ...priorCloses.slice(2 - period)], period, 0));
+  assert.equal(listing[0], null);
+  assert.equal(listing[1], expected[1]);
+}
 const rsChart = section('function createMarketRsChart(', 'function createMarketRsVolumeChart(');
-assert.ok(rsChart.includes('calculateSmaSeries(fullPrice, series.period).slice(startIndex)'));
+assert.ok(rsChart.includes('marketRsSmaWindow('));
 assert.ok(!rsChart.includes('calculateEmaSeries'));
 assert.ok(rsChart.includes('borderDash: []'), 'SMA overlays use solid lines');
 assert.ok(!rsChart.includes('borderDash: [5, 5]'));

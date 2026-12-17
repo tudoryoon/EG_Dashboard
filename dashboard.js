@@ -13994,6 +13994,19 @@ function calculateAtrPctSeries(highValues = [], lowValues = [], closeValues = []
   });
 }
 
+function marketRsSmaWindow(prices, prior, period, startIndex) {
+  const values = calculateSmaSeries(prices, period);
+  // Fill only the leading gap so previously available averages keep their exact rounding.
+  if (prior?.length && startIndex < period - 1) {
+    const prefix = prior.slice(1 - period);
+    const early = calculateSmaSeries(prefix.concat(prices.slice(0, period - 1)), period);
+    for (let i = startIndex; i < Math.min(period - 1, prices.length); i++) {
+      values[i] = early[prefix.length + i];
+    }
+  }
+  return values.slice(startIndex);
+}
+
 function createMarketRsChart(canvas, row) {
   if (typeof Chart === "undefined" || !row) {
     return;
@@ -14043,12 +14056,11 @@ function createMarketRsChart(canvas, row) {
   }));
   const useCandlestick = state.rsPriceChartType !== "line"
     && candlestickData.some((candle) => [candle.o, candle.h, candle.l, candle.c].every(Number.isFinite));
-  const smaSeries = Object.fromEntries(
-    MARKET_RS_CHART_SERIES.filter((series) => series.period).map((series) => [
-      series.key,
-      calculateSmaSeries(fullPrice, series.period).slice(startIndex),
-    ]),
+  const smaLines = MARKET_RS_CHART_SERIES.filter(series => series.period);
+  const getSmaWindow = series => marketRsSmaWindow(
+    fullPrice, marketRsData.periodWarmup?.prices[row.ticker], series.period, startIndex,
   );
+  const smaSeries = Object.fromEntries(smaLines.map(series => [series.key, getSmaWindow(series)]));
   const edgePaddingCount = Math.max(1, Math.min(10, Math.round(selectedLabels.length * 0.012)));
   const padSeries = (values) => [
     ...Array(edgePaddingCount).fill(null),
@@ -14066,6 +14078,7 @@ function createMarketRsChart(canvas, row) {
   const paddedPrice = padSeries(selectedPrice);
   const firstDataIndex = edgePaddingCount;
   const latestDataIndex = firstDataIndex + selectedLabels.length - 1;
+  let smaReadoutIndex = latestDataIndex;
   const ratingValues = [
     ...(isMarketRsChartSeriesVisible("rs") ? selectedRatings : []),
     ...periodLines.flatMap(series => series.values),
@@ -14074,7 +14087,7 @@ function createMarketRsChart(canvas, row) {
     ...selectedPrice,
     ...(useCandlestick ? selectedHigh : []),
     ...(useCandlestick ? selectedLow : []),
-    ...MARKET_RS_CHART_SERIES.filter((series) => series.period && isMarketRsChartSeriesVisible(series.key)).flatMap((series) => smaSeries[series.key] ?? []),
+    ...smaLines.filter(series => isMarketRsChartSeriesVisible(series.key)).flatMap(series => smaSeries[series.key]),
   ].filter((value) => Number.isFinite(value));
   let ratingMin = ratingValues.length ? Math.floor((Math.min(...ratingValues) - 3) / 5) * 5 : 1;
   let ratingMax = ratingValues.length ? Math.ceil((Math.max(...ratingValues) + 3) / 5) * 5 : 99;
@@ -14190,7 +14203,7 @@ function createMarketRsChart(canvas, row) {
     })),
     priceDataset,
     ...(dailyReturnDataset ? [dailyReturnDataset] : []),
-    ...MARKET_RS_CHART_SERIES.filter((series) => series.period).map((series) => ({
+    ...smaLines.map((series) => ({
       label: series.label,
       data: paddedSmaSeries[series.key] ?? [],
       borderColor: series.color,
@@ -14253,7 +14266,8 @@ function createMarketRsChart(canvas, row) {
           ? activeDataset.data?.[activeElement?.index]?.chartDate
           : "";
         const hoveredIndex = earningsDate ? chartLabels.indexOf(earningsDate) : activeElement?.index;
-        updateMarketRsSmaReadout(chartLabels, paddedSmaSeries, paddedPrice, hoveredIndex);
+        smaReadoutIndex = hoveredIndex;
+        updateMarketRsSmaReadout(chartLabels, paddedSmaSeries, paddedPrice, smaReadoutIndex);
       },
       plugins: {
         legend: {
@@ -14432,14 +14446,26 @@ function createMarketRsChart(canvas, row) {
   updateMarketRsSmaReadout(chartLabels, paddedSmaSeries, paddedPrice, latestDataIndex);
   charts.push(chart);
 
-  // Load the prior year only when the visible RS window crosses the history boundary.
+  // RS compares with N sessions ago; an N-day SMA includes the current close.
   const incomplete = periodLines.filter(series => startIndex < series.sessions);
-  if (incomplete.length && !marketRsData.periodWarmup) {
+  const incompleteSmas = smaLines.filter(series => startIndex < series.period - 1);
+  const needsSmaHistory = Number.isFinite(fullPrice[0]) &&
+    incompleteSmas.some(series => isMarketRsChartSeriesVisible(series.key));
+  if ((incomplete.length || needsSmaHistory) && !marketRsData.periodWarmup) {
     loadMarketRsWarmup().then(() => {
       if (chart !== marketRsDetailChart || !canvas.isConnected) return;
       for (const series of incomplete) {
         const dataset = chart.data.datasets.find(item => item.rsSeriesKey === series.key);
         dataset.data = padSeries(marketRsPeriodHistory(marketRsData, row, series).slice(startIndex));
+      }
+      if (needsSmaHistory) {
+        for (const series of incompleteSmas) {
+          const dataset = chart.data.datasets.find(item => item.rsSeriesKey === series.key);
+          smaSeries[series.key] = getSmaWindow(series);
+          paddedSmaSeries[series.key] = padSeries(smaSeries[series.key]);
+          dataset.data = paddedSmaSeries[series.key];
+        }
+        updateMarketRsSmaReadout(chartLabels, paddedSmaSeries, paddedPrice, smaReadoutIndex);
       }
       fitMarketRsChartYToVisible(chart);
     }).catch(error => console.warn("RS lookback:", error));
