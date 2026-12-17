@@ -13272,6 +13272,7 @@ function calculateEmaSeries(values, period) {
 }
 
 const RS_RATING_COLOR = "#171717";
+const RS_LINE_DASH = [4, 3];
 const MARKET_RS_PERIOD_SERIES = [
   { field: "1w", sessions: 5, color: "#d02679" },
   { field: "2w", sessions: 10, color: "#008ba7" },
@@ -14123,7 +14124,7 @@ function createMarketRsChart(canvas, row) {
       borderColor: RS_RATING_COLOR,
       backgroundColor: RS_RATING_COLOR,
       borderWidth: 1.6,
-      borderDash: [4, 3],
+      borderDash: RS_LINE_DASH,
       tension: 0.18,
       spanGaps: true,
       pointRadius: (context) => (context.dataIndex === ratingLatestIndex + firstDataIndex ? 3 : 0),
@@ -14135,9 +14136,17 @@ function createMarketRsChart(canvas, row) {
     ...periodLines.map(series => ({
       label: series.label,
       data: padSeries(series.values),
-      borderColor: series.color,
+      borderColor: ({ chart }) => {
+        if (periodLines.length < 3) return series.color + "e0";
+        return series.color + (chart.width < 620 ? "80" : "bb");
+      },
       backgroundColor: series.color,
-      borderWidth: 1.6,
+      pointBorderColor: series.color,
+      pointHoverBorderColor: series.color,
+      pointHoverBackgroundColor: series.color,
+      borderWidth: 1.3,
+      borderDash: RS_LINE_DASH,
+      order: 1,
       tension: 0,
       spanGaps: false,
       pointRadius: context => context.dataIndex === latestDataIndex ? 2 : 0,
@@ -14181,9 +14190,16 @@ function createMarketRsChart(canvas, row) {
     },
   ];
 
+  // With RS overlays, paint candles at the price layer instead of behind all datasets.
+  const candleLayer = periodLines.length ? {
+    id: "marketRsCandlestick",
+    beforeDatasetDraw(chart, { index }) {
+      if (chart.data.datasets[index].isCandlestick) MARKET_RS_CANDLESTICK_PLUGIN.beforeDatasetsDraw(chart);
+    },
+  } : MARKET_RS_CANDLESTICK_PLUGIN;
   const chart = new Chart(canvas, {
     type: "line",
-    plugins: [MARKET_RS_CANDLESTICK_PLUGIN],
+    plugins: [candleLayer],
     data: {
       labels: chartLabels,
       datasets: chartDatasets,
@@ -14223,6 +14239,10 @@ function createMarketRsChart(canvas, row) {
             boxWidth: 8,
             boxHeight: 8,
             filter: (legendItem, chartData) => !chartData.datasets[legendItem.datasetIndex]?.isDailyReturn,
+            sort: (a, b, data) => {
+              const position = item => data.datasets[item.datasetIndex].isEarningsSurprise ? -1 : item.datasetIndex;
+              return position(a) - position(b);
+            },
           },
         },
         tooltip: {
