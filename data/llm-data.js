@@ -307,7 +307,7 @@ window.llmDashboardData = {
           65,
           null,
           71,
-          81.0,
+          81,
           null
         ],
         "observations": {
@@ -322,7 +322,7 @@ window.llmDashboardData = {
           "2026-10": {
             "provider": "anthropic",
             "kind": "reported",
-            "value": 81.0,
+            "value": 81,
             "date": "2026-10-31",
             "asOf": "2026-10-31",
             "observationMonth": "2026-10",
@@ -559,7 +559,7 @@ window.llmDashboardData = {
     }
   ],
   "arrRefresh": {
-    "checkedAt": "2026-12-17T01:39:47.158495+00:00",
+    "checkedAt": "2026-12-17T02:12:59.223150+00:00",
     "sources": [
       {
         "key": "tickertrends",
