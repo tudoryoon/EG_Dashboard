@@ -13503,15 +13503,15 @@ function renderRsMomentumPanel() {
         ${MARKET_RS_PERIOD_SERIES.map(s => `<button type="button" class="market-rs-chip market-rs-chart-series-chip"
           data-momentum-period="${s.field}" style="--series-color:${s.color}"><i></i>${s.field.toUpperCase()}</button>`).join("")}
       </div>
-      <label class="rs-momentum-crosses" title="1M과 3M이 모두 선택된 경우에 표시">
-        <input type="checkbox" data-momentum-crosses aria-label="1M과 3M 교차 표시">
-        <span>1M × 3M</span>
+      <label class="rs-momentum-crosses" hidden>
+        <input type="checkbox" data-momentum-crosses>
+        <span data-momentum-pair></span>
         <span class="rs-momentum-up">▲ 골든크로스</span>
         <span class="rs-momentum-down">▼ 데드크로스</span>
       </label>
     </div>
     <div class="chart-wrap rs-momentum-chart">
-      <canvas data-rs-chart="momentum" aria-label="기간별 RS 추이 및 1M과 3M 교차"></canvas>
+      <canvas data-rs-chart="momentum" aria-label="기간별 RS 추이"></canvas>
       <span role="status" hidden></span>
     </div>
   </section>`;
@@ -14558,6 +14558,12 @@ function rsMomentumCrosses(fast, slow) {
   });
 }
 
+function rsMomentumPair(periods) {
+  if (periods.length !== 2) return null;
+  const [fast, slow] = [...periods].sort((a, b) => a.sessions - b.sessions);
+  return { fast: fast.field, slow: slow.field, label: `${fast.field.toUpperCase()} × ${slow.field.toUpperCase()}` };
+}
+
 function buildRsMomentumDatasets(data, row, periods, mode, showCrosses, start, padding) {
   const pad = values => [...Array(padding).fill(null), ...values.slice(start), ...Array(padding).fill(null)];
   const lines = {};
@@ -14571,14 +14577,15 @@ function buildRsMomentumDatasets(data, row, periods, mode, showCrosses, start, p
       borderWidth: 1.8, spanGaps: false, tension: 0, pointRadius: 0, pointHoverRadius: 4,
     };
   });
-  if (showCrosses && lines["1m"] && lines["3m"]) {
-    const fast = lines["1m"];
-    const signals = rsMomentumCrosses(fast, lines["3m"]);
+  const pair = showCrosses && rsMomentumPair(periods);
+  if (pair) {
+    const fast = lines[pair.fast];
+    const signals = rsMomentumCrosses(fast, lines[pair.slow]);
     for (const direction of [1, -1]) {
       const up = direction > 0;
       const color = up ? "#09805d" : "#cf343e";
       datasets.push({
-        label: up ? "골든크로스" : "데드크로스", isCross: true,
+        label: up ? "골든크로스" : "데드크로스", isCross: true, pairLabel: pair.label,
         data: pad(signals.map((signal, i) => signal === direction ? fast[i] : null)),
         order: -1, showLine: false, pointStyle: "triangle", pointRotation: up ? 0 : 180,
         pointRadius: 6.5, pointHoverRadius: 8, pointBorderWidth: 1.3,
@@ -14610,7 +14617,7 @@ function createRsMomentumChart(canvas, row) {
         legend: { display: false },
         tooltip: {
           callbacks: {
-            label: item => item.dataset.isCross ? `1M × 3M ${item.dataset.label}`
+            label: item => item.dataset.isCross ? `${item.dataset.pairLabel} ${item.dataset.label}`
               : `${item.dataset.label}: ${item.parsed.y.toFixed(state.rsMomentumMode === "raw" ? 0 : 1)}`,
           },
         },
@@ -14647,8 +14654,11 @@ function createRsMomentumChart(canvas, row) {
       button.setAttribute("aria-pressed", String(pressed));
       button.disabled = Boolean(field && pressed && active.length === 1);
     }
-    crossToggle.disabled = !active.includes("1m") || !active.includes("3m");
-    crossToggle.checked = !crossToggle.disabled && state.rsMomentumCrosses;
+    const pair = rsMomentumPair(periods);
+    crossToggle.closest("label").hidden = !pair;
+    panel.querySelector("[data-momentum-pair]").textContent = pair?.label ?? "";
+    crossToggle.checked = Boolean(pair && state.rsMomentumCrosses);
+    canvas.setAttribute("aria-label", crossToggle.checked ? `기간별 RS 추이 및 ${pair.label} 교차` : "기간별 RS 추이");
     chart.data.datasets = buildRsMomentumDatasets(marketRsData, row, periods, state.rsMomentumMode,
       crossToggle.checked, start, firstIndex);
     const empty = !chart.data.datasets.some(d => d.data.some(Number.isFinite));

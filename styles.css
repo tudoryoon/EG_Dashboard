@@ -10751,7 +10751,7 @@ h1 {
   cursor: pointer;
 }
 .rs-momentum-crosses input { margin: 0; accent-color: #0f766e; }
-.rs-momentum-crosses:has(:disabled) { opacity: 0.56; cursor: default; }
+.rs-momentum-crosses[hidden] { display: none; }
 .rs-momentum-up { color: #09805d; }
 .rs-momentum-down { color: #cf343e; }
 
