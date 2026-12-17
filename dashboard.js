@@ -538,6 +538,9 @@ const state = {
   rsVisibleCardCount: RS_CARD_BATCH_SIZE,
   rsPriceChartType: "candle",
   rsVolumeVisible: true,
+  rsMomentumMode: "sma5",
+  rsMomentumPeriods: ["1m", "3m", "6m"],
+  rsMomentumCrosses: true,
   rsChartSeries: {
     rs: true,
     sma10: false,
@@ -13482,7 +13485,33 @@ function renderMarketRsChartControls(selected, navigationMarkup = "") {
   </div>`;
 }
 
-function renderMarketRsChartPanels(selected) {
+function renderRsMomentumPanel() {
+  return `<section class="rs-momentum" aria-label="RS Momentum">
+    <div class="rs-momentum-head">
+      <strong>RS Momentum</strong>
+      <div class="market-rs-price-style-toggle" role="group" aria-label="RS 계산 방식">
+        <button type="button" class="market-rs-price-style-button" data-momentum-mode="sma5">5일 평균</button>
+        <button type="button" class="market-rs-price-style-button" data-momentum-mode="raw">Raw</button>
+      </div>
+      <div class="market-rs-chip-row" role="group" aria-label="RS Momentum 기간">
+        ${MARKET_RS_PERIOD_SERIES.map(s => `<button type="button" class="market-rs-chip market-rs-chart-series-chip"
+          data-momentum-period="${s.field}" style="--series-color:${s.color}"><i></i>${s.field.toUpperCase()}</button>`).join("")}
+      </div>
+      <label class="rs-momentum-crosses" title="1M과 3M이 모두 선택된 경우에 표시">
+        <input type="checkbox" data-momentum-crosses aria-label="1M과 3M 교차 표시">
+        <span>1M × 3M</span>
+        <span class="rs-momentum-up">▲ 골든크로스</span>
+        <span class="rs-momentum-down">▼ 데드크로스</span>
+      </label>
+    </div>
+    <div class="chart-wrap rs-momentum-chart">
+      <canvas data-rs-chart="momentum" aria-label="기간별 RS 추이 및 1M과 3M 교차"></canvas>
+      <span role="status" hidden></span>
+    </div>
+  </section>`;
+}
+
+function renderMarketRsChartPanels(selected, showMomentum = false) {
   return `<div class="market-rs-price-pane">
     <div class="market-rs-sma-readout" data-rs-sma-readout aria-label="Selected SMA values"></div>
     <div class="chart-wrap market-rs-chart-wrap">
@@ -13493,6 +13522,7 @@ function renderMarketRsChartPanels(selected) {
     <div class="market-rs-volume-head"><strong>Volume</strong><span>Daily shares</span></div>
     <canvas data-rs-chart="volume"></canvas>
   </div>` : ""}
+  ${showMomentum ? renderRsMomentumPanel() : ""}
   <div class="market-rs-risk-chart-grid">
     <div><div class="chart-wrap market-rs-mdd-chart-wrap"><canvas data-rs-chart="mdd"></canvas></div></div>
     <div><div class="chart-wrap market-rs-mdd-chart-wrap"><canvas data-rs-chart="atr"></canvas></div></div>
@@ -13511,6 +13541,7 @@ function refreshMarketRsChartOnly() {
   destroyCharts();
   createMarketRsChart(detailCanvas, selected);
   createMarketRsVolumeChart(volumeCanvas, selected);
+  createRsMomentumChart(usOverviewRoot.querySelector('[data-rs-chart="momentum"]'), selected);
   createMarketRsMddChart(mddCanvas, selected);
   createMarketRsAtrChart(atrCanvas, selected);
 }
@@ -14007,6 +14038,15 @@ function marketRsSmaWindow(prices, prior, period, startIndex) {
   return values.slice(startIndex);
 }
 
+function marketRsDateTicks(axis, labels, first, last, range) {
+  const from = Math.max(first, Math.ceil(axis.min));
+  const to = Math.min(last, Math.floor(axis.max));
+  const visible = labels.slice(from, to + 1);
+  const ticks = buildRegularDateTickIndexes(visible, range);
+  const limit = Math.max(2, Math.floor((axis.chart.width - 100) / 54));
+  return capDateTickIndexes(visible, ticks, range, limit).map(i => ({ value: i + from }));
+}
+
 function createMarketRsChart(canvas, row) {
   if (typeof Chart === "undefined" || !row) {
     return;
@@ -14385,12 +14425,7 @@ function createMarketRsChart(canvas, row) {
           offset: true,
           grid: { display: false },
           afterBuildTicks: (axis) => {
-            const minimumIndex = Number.isFinite(axis.min) ? Math.ceil(axis.min) : 0;
-            const maximumIndex = Number.isFinite(axis.max) ? Math.floor(axis.max) : chartLabels.length - 1;
-            const indexes = buildRegularDateTickIndexes(selectedLabels, state.rsHistoryRange)
-              .map((index) => index + firstDataIndex)
-              .filter((index) => index >= minimumIndex && index <= maximumIndex);
-            axis.ticks = indexes.map((index) => ({ value: index }));
+            axis.ticks = marketRsDateTicks(axis, chartLabels, firstDataIndex, latestDataIndex, state.rsHistoryRange);
           },
           ticks: {
             color: "#8a8a83",
@@ -14491,26 +14526,158 @@ function formatMarketRsVolume(value) {
 
 function syncMarketRsVolumeChartX(priceChart = marketRsDetailChart) {
   const sourceX = priceChart?.scales?.x;
-  const targetX = marketRsVolumeChart?.options?.scales?.x;
-  if (!sourceX || !targetX) {
-    return;
+  if (!sourceX) return;
+  for (const panel of [marketRsVolumeChart, priceChart.$momentum]) {
+    const targetX = panel?.options?.scales?.x;
+    if (!targetX || (targetX.min === sourceX.min && targetX.max === sourceX.max)) continue;
+    targetX.min = sourceX.min;
+    targetX.max = sourceX.max;
+    panel.update("none");
   }
-  const nextMin = Number.isFinite(sourceX.min) ? sourceX.min : undefined;
-  const nextMax = Number.isFinite(sourceX.max) ? sourceX.max : undefined;
-  if (targetX.min === nextMin && targetX.max === nextMax) {
-    return;
+}
+
+function rsMomentumCrosses(fast, slow) {
+  let previous = 0;
+  return fast.map((value, i) => {
+    if (!Number.isFinite(value) || !Number.isFinite(slow[i])) {
+      previous = 0;
+      return 0;
+    }
+    // A tie retains the last ordering; a missing observation breaks it.
+    const side = Math.sign(value - slow[i]);
+    if (!side) return 0;
+    const crossed = previous && previous !== side;
+    previous = side;
+    return crossed ? side : 0;
+  });
+}
+
+function buildRsMomentumDatasets(data, row, periods, mode, showCrosses, start, padding) {
+  const pad = values => [...Array(padding).fill(null), ...values.slice(start), ...Array(padding).fill(null)];
+  const lines = {};
+  const datasets = periods.map(series => {
+    const raw = marketRsPeriodHistory(data, row, series);
+    // Calculate before slicing so changing the chart range cannot create or remove a signal.
+    const values = mode === "raw" ? raw : calculateSmaSeries(raw, 5);
+    lines[series.field] = values;
+    return {
+      label: series.label, data: pad(values), borderColor: series.color, backgroundColor: series.color,
+      borderWidth: 1.8, spanGaps: false, tension: 0, pointRadius: 0, pointHoverRadius: 4,
+    };
+  });
+  if (showCrosses && lines["1m"] && lines["3m"]) {
+    const fast = lines["1m"];
+    const signals = rsMomentumCrosses(fast, lines["3m"]);
+    for (const direction of [1, -1]) {
+      const up = direction > 0;
+      const color = up ? "#09805d" : "#cf343e";
+      datasets.push({
+        label: up ? "골든크로스" : "데드크로스", isCross: true,
+        data: pad(signals.map((signal, i) => signal === direction ? fast[i] : null)),
+        order: -1, showLine: false, pointStyle: "triangle", pointRotation: up ? 0 : 180,
+        pointRadius: 6.5, pointHoverRadius: 8, pointBorderWidth: 1.3,
+        pointBorderColor: "#fff", backgroundColor: color, borderColor: color,
+      });
+    }
   }
-  if (nextMin === undefined) {
-    delete targetX.min;
-  } else {
-    targetX.min = nextMin;
+  return datasets;
+}
+
+function createRsMomentumChart(canvas, row) {
+  const price = marketRsDetailChart;
+  if (!canvas || !price || !row) return;
+  const panel = canvas.closest(".rs-momentum");
+  const status = panel.querySelector('[role="status"]');
+  const crossToggle = panel.querySelector("[data-momentum-crosses]");
+  const { firstIndex, latestIndex } = price.$marketRsDataBounds;
+  const labels = price.data.labels;
+  const start = marketRsData.historyDates.length - (latestIndex - firstIndex + 1);
+  const range = state.rsHistoryRange;
+  const chart = new Chart(canvas, {
+    type: "line",
+    data: { labels: labels.slice(), datasets: [] },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: false,
+      layout: { padding: { top: 10, right: price.width - price.chartArea.right } },
+      interaction: { mode: "index", axis: "x", intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: item => item.dataset.isCross ? `1M × 3M ${item.dataset.label}`
+              : `${item.dataset.label}: ${item.parsed.y.toFixed(state.rsMomentumMode === "raw" ? 0 : 1)}`,
+          },
+        },
+      },
+      scales: {
+        x: {
+          offset: true, grid: { display: false },
+          afterBuildTicks: axis => {
+            axis.ticks = marketRsDateTicks(axis, labels, firstIndex, latestIndex, range);
+          },
+          ticks: { color: "#77786f", maxRotation: 0, callback: i => formatRangeAxisDate(labels[i], range) },
+        },
+        y: {
+          min: 0, max: 100,
+          afterFit: axis => { axis.width = Math.max(26, price.chartArea.left); },
+          afterBuildTicks: axis => { axis.ticks = [10, 30, 50, 70, 90].map(value => ({value})); },
+          ticks: { color: "#686961" },
+          border: { display: false, dash: [4, 4] },
+          grid: { color: ctx => ctx.tick.value >= 50 ? "rgba(28,28,26,0.22)" : "rgba(28,28,26,0.07)" },
+        },
+      },
+    },
+  });
+  price.$momentum = chart;
+  charts.push(chart);
+
+  function refresh() {
+    const active = state.rsMomentumPeriods;
+    const periods = MARKET_RS_PERIOD_SERIES.filter(s => active.includes(s.field));
+    for (const button of panel.querySelectorAll("button")) {
+      const field = button.dataset.momentumPeriod;
+      const pressed = field ? active.includes(field) : button.dataset.momentumMode === state.rsMomentumMode;
+      button.classList.toggle("active", pressed);
+      button.setAttribute("aria-pressed", String(pressed));
+      button.disabled = Boolean(field && pressed && active.length === 1);
+    }
+    crossToggle.disabled = !active.includes("1m") || !active.includes("3m");
+    crossToggle.checked = !crossToggle.disabled && state.rsMomentumCrosses;
+    chart.data.datasets = buildRsMomentumDatasets(marketRsData, row, periods, state.rsMomentumMode,
+      crossToggle.checked, start, firstIndex);
+    const empty = !chart.data.datasets.some(d => d.data.some(Number.isFinite));
+    status.hidden = !empty;
+    status.textContent = empty ? "선택한 기간의 RS를 계산할 거래 이력이 부족합니다." : "";
+    chart.update("none");
+
+    const extra = (state.rsMomentumMode === "sma5" ? 4 : 0) + (crossToggle.checked ? 1 : 0);
+    if (!marketRsData.periodWarmup && periods.some(s => start < s.sessions + extra)) {
+      loadMarketRsWarmup().then(() => {
+        if (chart.canvas?.isConnected) refresh();
+      }).catch(error => {
+        console.warn("RS Momentum:", error);
+        status.textContent = "2024년 기준 종가를 불러오지 못해 일부 구간이 비어 있습니다.";
+        status.hidden = false;
+      });
+    }
   }
-  if (nextMax === undefined) {
-    delete targetX.max;
-  } else {
-    targetX.max = nextMax;
-  }
-  marketRsVolumeChart.update("none");
+  panel.onclick = event => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    const field = button.dataset.momentumPeriod;
+    if (field) {
+      const active = state.rsMomentumPeriods;
+      state.rsMomentumPeriods = active.includes(field) ? active.filter(f => f !== field) : [...active, field];
+    } else {
+      state.rsMomentumMode = button.dataset.momentumMode;
+    }
+    refresh();
+  };
+  crossToggle.onchange = () => {
+    state.rsMomentumCrosses = crossToggle.checked;
+    refresh();
+  };
+  refresh();
 }
 
 function createMarketRsVolumeChart(canvas, row) {
@@ -15388,7 +15555,7 @@ function renderMarketRsOverview() {
             </div>
           </div>
           ${renderMarketRsChartControls(selected, chartNavigationMarkup)}
-          ${renderMarketRsChartPanels(selected)}
+          ${renderMarketRsChartPanels(selected, true)}
         </article>
       </section>
 
@@ -15691,6 +15858,7 @@ function renderMarketRsOverview() {
   if (detailCanvas && selected) {
     createMarketRsChart(detailCanvas, selected);
     createMarketRsVolumeChart(usOverviewRoot.querySelector('[data-rs-chart="volume"]'), selected);
+    createRsMomentumChart(usOverviewRoot.querySelector('[data-rs-chart="momentum"]'), selected);
     createMarketRsMddChart(usOverviewRoot.querySelector('[data-rs-chart="mdd"]'), selected);
     createMarketRsAtrChart(usOverviewRoot.querySelector('[data-rs-chart="atr"]'), selected);
   }

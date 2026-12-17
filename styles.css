@@ -10711,6 +10711,79 @@ h1 {
   color: #89908a;
 }
 
+.rs-momentum {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.rs-momentum-head,
+.rs-momentum-crosses {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.rs-momentum-head > strong {
+  font-size: 0.92rem;
+  color: #27302a;
+}
+
+.rs-momentum .market-rs-price-style-toggle { grid-template-columns: repeat(2, 72px); }
+.rs-momentum .market-rs-price-style-button { min-height: 28px; padding: 4px 7px; }
+.rs-momentum .market-rs-chip-row { gap: 5px; }
+.rs-momentum .market-rs-chip {
+  padding: 7px 10px;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.rs-momentum .market-rs-chip:not(.active) { opacity: 0.8; }
+.rs-momentum .market-rs-chip:disabled { cursor: default; }
+
+.rs-momentum-crosses {
+  margin-left: auto;
+  gap: 7px;
+  color: #676961;
+  font-size: 0.77rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.rs-momentum-crosses input { margin: 0; accent-color: #0f766e; }
+.rs-momentum-crosses:has(:disabled) { opacity: 0.56; cursor: default; }
+.rs-momentum-up { color: #09805d; }
+.rs-momentum-down { color: #cf343e; }
+
+.rs-momentum-chart { position: relative; height: 250px; margin-top: 6px; }
+.rs-momentum-chart [role="status"] {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: 92%;
+  padding: 6px 10px;
+  background: #fff;
+  color: var(--muted);
+  font-size: 0.82rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+@media (max-width: 740px) {
+  .rs-momentum-head { justify-content: space-between; column-gap: 5px; }
+  .rs-momentum .market-rs-chip-row {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    width: 100%;
+  }
+  .rs-momentum .market-rs-chip { padding: 7px 1px; gap: 4px; min-height: 32px; }
+  .rs-momentum .market-rs-chip i { width: 6px; height: 6px; }
+  .rs-momentum-crosses { margin-left: 0; min-height: 24px; }
+  .rs-momentum-chart { height: 215px; }
+}
+
 .market-rs-sma-readout {
   position: absolute;
   top: 42px;
