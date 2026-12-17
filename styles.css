@@ -12729,7 +12729,7 @@ h1 {
 }
 .asset-returns-head h2 { margin: 0; font-size: 22px; }
 .ramp-study { min-width: 0; padding: 12px 0; }
-.ramp-study .is-share-map > :is(.ramp-series,.ramp-plot,.ramp-growth,[data-week]) { display:none; }
+.ramp-study .is-share-map > :is(.ramp-plot-controls,.ramp-plot,.ramp-growth,[data-week]) { display:none; }
 .ramp-ms { margin:16px 0; min-width:0; }
 .ramp-ms .ms-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
 .ramp-ms h3 { margin:0; font-size:16px; }
@@ -12796,6 +12796,7 @@ h1 {
 .ai-trend-frame { position: relative; height: 135px; min-width: 0; }
 .ai-change-control { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; font-size: 12px; }
 .ai-change-control select { font: inherit; color: inherit; padding: 3px 5px; }
+.ai-change-control .ramp-summary-range { margin-left: auto; }
 .ai-change-frame { height: 200px; }
 .or-share-detail .ai-trend-frame:not(.ai-change-frame) { height:clamp(260px,42vh,440px); }
 @media (max-width: 1050px) { .ai-trends { grid-template-columns: repeat(2,minmax(0,1fr)); } }
@@ -12819,6 +12820,15 @@ h1 {
 .ramp-growth dl { margin: 6px 0; }
 .ramp-growth dd { font-size: 15px; }
 .ramp-growth .ramp-plot { height: 175px; }
+.ramp-plot-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 6px; }
+.ramp-ranges { display: inline-flex; margin-left: auto; max-width: 100%; padding: 2px; border: 1px solid #cdd7d9; border-radius: 7px; background: #f2f6f4; }
+.ramp-ranges button { flex: 1; min-width: 0; width: 44px; height: 32px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: #435853; font-size: 12px; font-weight: 600; cursor: pointer; }
+.ramp-ranges button:hover { background: #dfeae6; }
+.ramp-ranges button[aria-pressed="true"] { color: white; background: #146767; }
+@media (max-width: 620px) {
+  .ramp-ranges { width: 100%; }
+  .ramp-ranges button { height: 36px; }
+}
 .ramp-series { display: flex; flex-wrap: wrap; gap: 3px 12px; margin: 6px 0; }
 .ramp-series label { cursor: pointer; min-height: 28px; margin: 0; }
 .ramp-series input { accent-color: var(--series-color); margin: 0; }

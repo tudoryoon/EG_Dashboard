@@ -2,6 +2,35 @@ const { chromium } = require(process.env.PLAYWRIGHT_PATH || "playwright");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 
+async function verifyRampRange(panel, compact, monthly) {
+  const range = panel.locator("[data-ramp-range]");
+  const selected = () => compact ? range.inputValue() : panel.locator('[data-ramp-range][aria-pressed="true"]').innerText();
+  const choose = value => compact ? range.selectOption(value) : panel.locator(`[data-ramp-range="${value}"]`).click();
+  const changes = panel.locator(compact ? 'select[aria-label$="변화 기간"]' : ".ramp-growth select");
+  const series = () => panel.evaluate(el => [...el.querySelectorAll("canvas")].map(canvas => {
+    const chart = Chart.getChart(canvas);
+    return chart.data.datasets[0].data.map((d,i) => typeof d === "object" && d !== null
+      ? [new Date(d.x).toISOString().slice(0,10), d.y] : [chart.data.labels[i], d]);
+  }));
+  assert.equal(await selected(), "MAX");
+  await changes.selectOption("yoy");
+  const all = await series();
+  await choose(monthly ? "3M" : "1M");
+  const visible = await series();
+  assert.equal(await changes.inputValue(), "yoy");
+  const count = visible[0].length;
+  if (monthly) assert.equal(count, 3);
+  else assert(count >= 4 && count <= 31);
+  assert.deepEqual(visible, all.map(rows => rows.slice(-count)));
+  assert(Number.isFinite(visible[1][0][1]), "The first visible YoY must use the earlier history");
+  await choose("YTD");
+  const year = all[0].at(-1)[0].slice(0,4);
+  assert.deepEqual(await series(), all.map(rows => rows.filter(([d]) => d.startsWith(year))));
+  await choose("MAX");
+  assert.deepEqual(await series(), all);
+  await changes.selectOption("mom");
+}
+
 async function pair(panel) {
   return panel.evaluate(el => {
     const [line, bar] = Array.from(el.querySelectorAll("canvas"), c => Chart.getChart(c));
@@ -46,9 +75,15 @@ async function pair(panel) {
       };
       await verifyLayout();
       assert.equal(await metric.inputValue(),"token_spend");
+      for (const slot of ["adoption","spend","rampWeekly","price"]) {
+        await verifyRampRange(p.locator(`[data-slot="${slot}"]`), true, ["adoption","spend"].includes(slot));
+      }
+      await rampWeekly.locator("[data-ramp-range]").selectOption("6M");
+      assert.equal(await p.locator('[data-slot="price"] [data-ramp-range]').inputValue(), "MAX");
       const totals = {};
       for (const key of ["token_spend","token_volume"]) {
         await metric.selectOption(key);
+        assert.equal(await rampWeekly.locator("[data-ramp-range]").inputValue(), "6M");
         totals[key] = await rampWeekly.evaluate((el,key)=>{
           const rows=window.studyRampData.weekly[key];
           const peak=Math.max(...rows.map(r=>Math.max(...r.slice(1))));
@@ -58,6 +93,7 @@ async function pair(panel) {
         assert.equal(totals[key][0],totals[key][1]);
       }
       await metric.selectOption("token_spend");
+      await rampWeekly.locator("[data-ramp-range]").selectOption("MAX");
       const panels = p.locator(".ai-trends article:has(canvas)");
       const shares = p.locator('[data-slot="share"]');
       const routerRow = p.locator(".ai-trends").nth(1);
@@ -186,7 +222,8 @@ async function pair(panel) {
       assert.equal((await pair(weeklyPanel)).current[0],weeklyExpected);
       await panels.first().locator("a").click();
       await p.waitForFunction(()=>document.querySelectorAll(".ramp-study canvas").length===8);
-      for (const panel of await p.locator(".ramp-study > section").all()) {
+      for (const [slot,panel] of (await p.locator(".ramp-study > section").all()).entries()) {
+        await verifyRampRange(panel, false, slot===0 || slot===3);
         for (const period of ["yoy","mom"]) {
           await panel.locator(".ramp-growth select").selectOption(period);
           // Chart.js resizes the paired canvases asynchronously after the period changes.
@@ -209,7 +246,10 @@ async function pair(panel) {
       assert.equal(await weekly.locator("canvas").first().evaluate(c=>Chart.getChart(c).data.datasets[0].data.at(-1)),totals.token_spend[0]);
       assert.equal((await pair(weekly)).visible,1);
       await weekly.getByRole("checkbox",{name:"Anthropic",exact:true}).check();
+      await weekly.locator('[data-ramp-range="6M"]').click();
+      assert.equal((await pair(weekly)).visible,2);
       await weekly.locator("[data-mode]").selectOption("share");
+      assert(!await weekly.locator(".ramp-ranges").isVisible());
       const map=weekly.locator(".ramp-ms");
       assert(await map.isVisible() && !await weekly.locator(".ramp-growth").isVisible());
       await verifyMap(map,"token_spend");
@@ -219,6 +259,7 @@ async function pair(panel) {
       await weeks.selectOption({index:await weeks.locator("option").count()-1});
       await verifyMap(map,"token_volume");
       await weekly.locator("[data-mode]").selectOption("index");
+      assert.equal(await weekly.locator('[data-ramp-range="6M"]').getAttribute("aria-pressed"), "true");
       assert(await total.isChecked());
       assert.equal((await pair(weekly)).visible,2);
       await p.goBack();
