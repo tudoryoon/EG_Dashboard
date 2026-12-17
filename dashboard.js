@@ -539,7 +539,7 @@ const state = {
   rsPriceChartType: "candle",
   rsVolumeVisible: true,
   rsMomentumMode: "sma5",
-  rsMomentumPeriods: ["1m", "3m", "6m"],
+  rsMomentumPeriods: ["1m", "3m"],
   rsMomentumCrosses: true,
   rsChartSeries: {
     rs: true,
