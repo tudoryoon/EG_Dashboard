@@ -231,12 +231,13 @@ class IndependentBatchTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=batch.ROOT / 'output') as folder:
             root = Path(folder)
             def partial(*args, **kwargs):
-                data = {"implementationSpend": {"stale": True}, "dailyUsage": {"available": True},
+                data = {"implementationSpend7d": {"stale": True}, "implementationSpend": {"windowDays": 30},
+                        "dailyUsage": {"available": True},
                         "weeklyUsage": {"totalTokens": 42}}
                 (root / "router.js").write_text("window.openrouterRankingsData = " + json.dumps(data) + ";")
             result = batch.run_task("OpenRouter", "update_openrouter_rankings.py", ["router.js"],
                                     1, root, partial, batch.validate)
-            self.assertIn("implementationSpend", result["status"])
+            self.assertEqual(result["status"], "partial: implementationSpend7d")
             self.assertEqual(result["changed"], ["router.js"])
             output = root / "github-output"
             with patch.object(batch, 'TASKS', [()]), patch.object(batch, 'run_task', return_value=result), \

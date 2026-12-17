@@ -596,6 +596,7 @@ const state = {
   nebiusSpotRange: "max",
   nebiusSpotSeries: {},
   openrouterLeaderboardView: openrouterRankingsData.defaultLeaderboard ?? "week",
+  openrouterImplementationDays: 7,
   openrouterOpennessFilter: "all",
   openrouterScale: "linear",
   openrouterUsageCompany: "openai",
@@ -19674,13 +19675,13 @@ function aiTrendChanges(dates, values, end, cadence, points) {
   }).join(" ");
 }
 
-function renderAiTrendPlot(host, {title, route, context, dates, series, format, cadence, points, selectable = false, defaultWow = false}) {
+function renderAiTrendPlot(host, {title, route, context, dates, series, format, cadence, points, selectable = false, defaultWow = false, periodLabel = date => date}) {
   const colors = series.map((s,i)=>s.color ?? ["#136e74", "#b65029"][i % 2]);
   const visible = series.map(()=>true);
   const summaries = series.map(({label, values}, i) => {
     const end = cadence === "reports" ? values.findLastIndex(Number.isFinite) : dates.length - 1;
     if (!Number.isFinite(values[end])) return "";
-    return `<div data-summary-index="${i}"><small>${escapeHtml(label)} · ${escapeHtml(dates[end])}</small>
+    return `<div data-summary-index="${i}"><small>${escapeHtml(label)} · ${escapeHtml(periodLabel(dates[end]))}</small>
       <strong style="color:${colors[i]}">${escapeHtml(format(values[end]))}</strong>
       <div class="ai-trend-changes">${aiTrendChanges(dates, values, end, cadence, points) || "비교값 없음"}</div></div>`;
   }).join("");
@@ -19698,6 +19699,7 @@ function renderAiTrendPlot(host, {title, route, context, dates, series, format, 
   const monthly = dates[0].length === 7;
   const datesMs = dates.map(d => Date.parse(monthly ? d+"-01" : d));
   const dateLabel = x => new Date(x).toISOString().slice(0, monthly ? 7 : 10);
+  const tooltipPeriod = items => items.length ? periodLabel(dateLabel(items[0].parsed.x)) : "";
   // Pad by half a sample, not half the distance between the three visible ticks.
   const step = datesMs.slice(1).reduce((min,x,i)=>Math.min(min,x-datesMs[i]),Infinity);
   const halfStep = Number.isFinite(step) ? step/2 : 43200000;
@@ -19713,7 +19715,7 @@ function renderAiTrendPlot(host, {title, route, context, dates, series, format, 
     spanGaps:cadence === "reports",
   }))}, options:{responsive:true, maintainAspectRatio:false, animation:false, parsing:false, layout:plotLayout,
     interaction:{mode:"nearest",axis:"x",intersect:false},
-    plugins:{legend:{display:false},tooltip:{callbacks:{title:items=>items.length ? dateLabel(items[0].parsed.x) : "",
+    plugins:{legend:{display:false},tooltip:{callbacks:{title:tooltipPeriod,
       label:c=>c.dataset.label+": "+format(c.parsed.y)}}},
     scales:{x:xScale(), y:{afterFit:alignY,ticks:{maxTicksLimit:4,callback:format}}}}});
   charts.push(line);
@@ -19742,7 +19744,7 @@ function renderAiTrendPlot(host, {title, route, context, dates, series, format, 
     options:{responsive:true,maintainAspectRatio:false,animation:false,parsing:false,layout:plotLayout,
       interaction:{mode:"nearest",axis:"x",intersect:false},
       plugins:{legend:{display:false},tooltip:{callbacks:{
-        title:items=>items.length ? dateLabel(items[0].parsed.x) : "",
+        title:tooltipPeriod,
         label:c=>c.dataset.label+": "+c.parsed.y.toFixed(2)+unit}}},
       scales:{x:xScale(),y:{afterFit:alignY,...aiZeroAxis(),ticks:{maxTicksLimit:3,callback:v=>v+unit}}}}});
   charts.push(change);
@@ -19840,6 +19842,11 @@ const OPENROUTER_SHARE_MAKERS = [
   ["deepseek","DeepSeek","#7762a4"],["x-ai","Grok (xAI)","#49515c"],
 ];
 
+function openrouterWeekLabel(start) {
+  const end = new Date(Date.parse(start) + 6 * 86400000).toISOString().slice(0, 10);
+  return (start + " ~ " + (start.slice(0, 4) === end.slice(0, 4) ? end.slice(5) : end)).replaceAll("-", ".");
+}
+
 function openrouterShareSeries(usage, modelWeeks) {
   const history = usage?.companyHistory, archive = usage?.completedCompanyWeeks ?? {};
   const end = Date.parse(usage?.asOf);
@@ -19875,7 +19882,7 @@ function mountOpenrouterShare(host, detail=false) {
     }
     const models=picker.value==="models";
     renderAiTrendPlot(plot,{...openrouterShareSeries(usage,models), title:"OpenRouter · 5사 주간 토큰 점유율",
-      route:detail?null:"openrouter-share", cadence:"week", points:true, selectable:true, defaultWow:true, format:v=>v.toFixed(2)+"%",
+      route:detail?null:"openrouter-share", cadence:"week", periodLabel:openrouterWeekLabel, points:true, selectable:true, defaultWow:true, format:v=>v.toFixed(2)+"%",
       context:models?"완료 주 · 월요일(UTC) 시작 · 전체 모델 입력·출력 토큰 대비":"완료 주 · 월요일(UTC) 시작 · 기타(Others) 포함 전체 대비 · 미공개 업체는 공란"});
     if (!plot.querySelector("canvas")) plot.insertAdjacentHTML("beforeend","<p>비교 가능한 주간 데이터가 없습니다.</p>");
   }
@@ -19927,13 +19934,7 @@ async function renderAiMarketOverview() {
   const shareMap = usOverviewRoot.querySelector(".ramp-ms");
   const slots = Object.fromEntries(Array.from(usOverviewRoot.querySelectorAll("[data-slot]"), el=>[el.dataset.slot,el]));
   mountOpenrouterShare(slots.share);
-  const impl = openrouterRankingsData.implementationSpend;
-  slots.implementation.innerHTML = `<h3><a href="#/tech/ai-data/${routes.OpenRouter}">Implementation 지출 비중 ›</a></h3>` +
-    (impl?.models?.length ? `<small>OpenRouter · 최근 ${impl.windowDays}일 · ${implementationObserved(impl)}</small>
-      <strong>${(100*impl.share).toFixed(1)}%</strong><small>전체 지출 중 소프트웨어 구현</small>
-      <h4>구현 지출 내 비중 · 상위 ${impl.models.length}개 모델</h4><ol class="ai-implementation-models">${impl.models.map(m=>`<li>
-        <span>${escapeHtml(m.name)}</span><span>${(100*m.share).toFixed(1)}%</span>
-        <meter aria-hidden="true" min="0" max="1" value="${m.share}"></meter></li>`).join("")}</ol>` : '<p>공개 수치 수집 대기 중</p>');
+  mountOpenrouterImplementation(slots.implementation, routes.OpenRouter);
   const plot = (i, key, spec) => renderAiTrendPlot(slots[i], {route:routes[key], ...spec});
   const usd = (v,digits) => "$" + v.toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits});
   function rampPlots(data) {
@@ -19964,7 +19965,7 @@ async function renderAiMarketOverview() {
   const usage = openrouterRankingsData.weeklyUsage;
   const history = usage?.companyHistory;
   const weeks = (history?.dates ?? []).filter(d=>Date.parse(d)+6*86400000<=Date.parse(usage.asOf));
-  plot("usage","OpenRouter",{title:"주간 토큰 사용량",context:"OpenRouter · 완료 주 · 주 시작일",dates:weeks,
+  plot("usage","OpenRouter",{title:"주간 토큰 사용량",context:"OpenRouter · 완료 주 · 월~일 (UTC)",dates:weeks,periodLabel:openrouterWeekLabel,
     series:["OpenAI","Anthropic"].map(label=>({label,values:weeks.map(d=>history.series?.[label.toLowerCase()]?.[history.dates.indexOf(d)])})),
     format:v=>formatOpenrouterCount(v,"short"),cadence:"week"});
   const prices = buildTokenPriceChartData(tokenPriceIndexData.series ?? {},null);
@@ -25525,22 +25526,56 @@ function implementationObserved(data) {
   return `${data.stale ? "최근 수집 실패 · 이전 값" : "수집"} ${observed}`;
 }
 
-function renderOpenrouterImplementation() {
-  const data = openrouterRankingsData.implementationSpend;
-  if (!data?.models?.length) return '<article class="us-panel"><h3>Implementation 지출 비중</h3><p>공개 수치 수집 대기 중</p></article>';
-  const pct = (share, digits = 1) => (share * 100).toFixed(digits) + "%";
-  const rows = data.models.map((m, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(m.name)}</td>
+function mountOpenrouterImplementation(host, detailRoute) {
+  const title = "Implementation 지출 비중";
+  host.innerHTML = `<div class="ai-implementation-head">
+    <h3>${detailRoute ? `<a href="#/tech/ai-data/${detailRoute}">${title} ›</a>` : title}</h3>
+    <div class="openrouter-scale-toggle" role="group" aria-label="Implementation 집계 기간">
+      <button type="button" data-impl-days="7">7D</button>
+      <button type="button" data-impl-days="30">30D</button>
+    </div></div><div data-impl-content aria-live="polite"></div>`;
+  const buttons = host.querySelectorAll("[data-impl-days]");
+  const content = host.querySelector("[data-impl-content]");
+  function select(days) {
+    if (!detailRoute) state.openrouterImplementationDays = days;
+    for (const button of buttons) {
+      const active = Number(button.dataset.implDays) === days;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    }
+    const data = days === 7 ? openrouterRankingsData.implementationSpend7d : openrouterRankingsData.implementationSpend;
+    content.innerHTML = data?.windowDays === days && data.models?.length
+      ? renderOpenrouterImplementation(data, Boolean(detailRoute))
+      : `<p>최근 ${days}일 지출 비중 수집 대기 중</p>`;
+  }
+  for (const button of buttons) button.onclick = () => select(Number(button.dataset.implDays));
+  select(detailRoute ? 7 : state.openrouterImplementationDays);
+}
+
+function renderOpenrouterImplementation(data, compact) {
+  const pct = (share, digits = 2) => (share * 100).toFixed(digits) + "%";
+  const name = m => {
+    const isNew = m.share > 0 && Number.isFinite(m.deltaPp) && Math.abs(m.share * 100 - m.deltaPp) < 1e-8;
+    const badge = isNew ? ` <span class="ai-impl-new" title="직전 ${data.windowDays}일 구현 지출 비중 0%">NEW</span>` : "";
+    return escapeHtml(m.name) + badge;
+  };
+  if (compact) return `<small>OpenRouter · 최근 ${data.windowDays}일 · ${implementationObserved(data)}</small>
+    <strong>${pct(data.share)}</strong><small>전체 지출 중 소프트웨어 구현</small>
+    <h4>구현 지출 내 비중 · 상위 ${data.models.length}개 모델</h4>
+    <ol class="ai-implementation-models">${data.models.map(m=>`<li>
+      <span>${name(m)}</span><span>${pct(m.share)}</span>
+      <meter aria-hidden="true" min="0" max="1" value="${m.share}"></meter></li>`).join("")}</ol>`;
+  const rows = data.models.map((m, i) => `<tr><td>${i + 1}</td><td>${name(m)}</td>
     <td>${pct(m.share)}</td><td>${Number.isFinite(m.deltaPp) ? (m.deltaPp > 0 ? "+" : "") + m.deltaPp.toFixed(1) + "%p" : "-"}</td>
     <td>${pct(data.share * m.share, 2)}</td></tr>`).join("");
-  return `<article class="us-panel openrouter-chart-panel">
-    <div class="openrouter-section-head"><div><h3>Implementation · 전체 지출의 ${pct(data.share)}</h3>
+  return `<div class="openrouter-section-head"><div><h3>전체 지출의 ${pct(data.share)}</h3>
     <p>최근 ${data.windowDays}일 소프트웨어 구현 지출 · OpenRouter 공개 상위 ${data.models.length}개 모델</p></div>
     <div class="openrouter-source"><span>${implementationObserved(data)}</span>
     <a href="https://openrouter.ai/rankings" target="_blank" rel="noreferrer">OpenRouter · Top models by task</a></div></div>
     <div class="openrouter-usage-table-wrap"><table class="openrouter-usage-table"><thead><tr>
-    <th>순위</th><th>모델</th><th>구현 지출 내 비중</th><th>비중 변화</th><th>전체 지출 대비 구현 기여</th>
+    <th aria-label="순위">#</th><th>모델</th><th title="구현 지출 내 비중">구현 비중</th><th title="직전 ${data.windowDays}일 대비 비중 변화">변화</th><th title="전체 지출 대비 구현 기여">전체 대비</th>
     </tr></thead><tbody>${rows}</tbody></table></div>
-    <p class="openrouter-caption">전체 지출 대비 구현 기여 = 구현 작업 비중 × 해당 작업 내 모델 비중. 토큰 사용량 순위와 다르며, 순위 밖 모델의 지출 비중은 미공개입니다.</p></article>`;
+    <p class="openrouter-caption">전체 지출 대비 구현 기여 = 구현 작업 비중 × 해당 작업 내 모델 비중. NEW는 직전 ${data.windowDays}일 비중이 0%인 모델입니다. 순위 밖 모델의 지출 비중은 미공개입니다.</p>`;
 }
 
 function renderOpenrouterOverview() {
@@ -25629,7 +25664,7 @@ function renderOpenrouterOverview() {
       </div>
 
       ${renderOpenrouterUsageSection()}
-      ${renderOpenrouterImplementation()}
+      <article class="us-panel openrouter-chart-panel" data-slot="implementation"></article>
       <article class="us-panel openrouter-chart-panel">
         <div class="openrouter-section-head">
           <div>
@@ -25679,6 +25714,7 @@ function renderOpenrouterOverview() {
 
   createOpenrouterUsageChart();
   bindOpenrouterUsageControls();
+  mountOpenrouterImplementation(usOverviewRoot.querySelector('[data-slot="implementation"]'));
   createOpenrouterStackedChart(document.querySelector("#openrouter-top-models-chart"), topChart);
   if (dailyUsage?.dates?.length) {
     const coloredDailyUsage = {

@@ -31,6 +31,17 @@ class WeeklyUsageTests(unittest.TestCase):
         with patch.object(usage, "fetch_json", return_value={"data":{"spend":{"tasks":[]}}}):
             self.assertEqual(usage.refresh_implementation(prior, {}), {**prior, "stale": True})
 
+    def test_seven_day_window_rejects_silent_thirty_day_response(self):
+        task = {"tag": "software.implementation", "spendShareOfTotal": .17,
+                "models": [{"model": "openai/new", "share": .05}]}
+        raw = {"data": {"spend": {"windowDays": 30, "tasks": [task]}}}
+        previous = {"windowDays": 7, "share": .16, "history": {"2026-11-30": .16}}
+        with patch.object(usage, "fetch_json", return_value=raw) as fetch:
+            result = usage.refresh_implementation(previous, {}, 7)
+            fetch.assert_called_once_with(f"{usage.RANKINGS_API_BASE}/task-spend", params={"window": "7d"})
+            self.assertEqual(result, {**previous, "stale": True})
+            self.assertEqual(usage.refresh_implementation({"windowDays": 30, "share": .4}, {}, 7), {"stale": True})
+
     def test_cached_metadata_only_supplies_names_not_ranks_or_shares(self):
         saved = {"leaderboards": {"day": [{"modelId": "x/model", "name": "Model X"}]},
                  "implementationSpend": {"models": [{"id": "y/model", "name": "Model Y", "share": .5}]}}
@@ -142,6 +153,11 @@ class WeeklyUsageTests(unittest.TestCase):
         def fetch(path, params=None, **kwargs):
             if path == usage.DAILY_USAGE_ENDPOINT:
                 raise RuntimeError("No API key")
+            if path.endswith("/task-spend"):
+                days = int(params["window"].removesuffix("d"))
+                return {"data": {"spend": {"windowDays": days, "tasks": [{
+                    "tag": "software.implementation", "spendShareOfTotal": .17 if days == 7 else .16,
+                    "models": [{"model": f"test/model-{days}", "share": .04}]}]}}}
             if path.endswith("/models"):
                 return {"data": raw}
             return chart
@@ -151,6 +167,11 @@ class WeeklyUsageTests(unittest.TestCase):
              patch.object(usage, "fetch_json", side_effect=fetch):
             data = usage.build_payload()
         self.assertEqual(len(data["leaderboards"]["week"]), 100)
+        for key, days, share in [("implementationSpend7d", 7, .17), ("implementationSpend", 30, .16)]:
+            item = data[key]
+            self.assertEqual(item["windowDays"], days)
+            self.assertEqual(item["models"][0]["id"], f"test/model-{days}")
+            self.assertEqual(item["history"], {item["observed"]: share})
         self.assertEqual(data["weeklyUsage"]["companies"][0]["tokens"], 10500)
         snapshot = data["dailyUsage"]
         self.assertEqual(snapshot["sourceMode"], "publicDaySnapshot")

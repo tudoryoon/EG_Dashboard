@@ -112,7 +112,7 @@ def fetch_json(
         if not api_key:
             raise RuntimeError("OPENROUTER_API_KEY is not configured")
         headers["Authorization"] = f"Bearer {api_key}"
-    # Optional display names must not exhaust the 180-second rankings job.
+    # Optional display names must not exhaust the rankings job.
     timeout = (4, 6) if path == "/api/v1/models" else (6, 20)
     response = requests.get(BASE_URL + path, headers=headers, params=params, timeout=timeout)
     response.raise_for_status()
@@ -192,8 +192,9 @@ def stored_model_names(payload):
     for rows in payload.get("leaderboards", {}).values():
         for row in rows:
             names[row["modelId"]] = row["name"]
-    for row in payload.get("implementationSpend", {}).get("models", []):
-        names[row["id"]] = row["name"]
+    for key in ("implementationSpend", "implementationSpend7d"):
+        for row in payload.get(key, {}).get("models", []):
+            names[row["id"]] = row["name"]
     return names
 
 
@@ -493,10 +494,16 @@ def implementation_snapshot(raw, model_names):
             "models": sorted(models, key=lambda m: -m["share"])}
 
 
-def refresh_implementation(previous, model_names):
+def refresh_implementation(previous, model_names, window_days=30):
+    if previous.get("windowDays", window_days) != window_days:
+        previous = {}
     for attempt in range(2):
         try:
-            snapshot = implementation_snapshot(fetch_json(f"{RANKINGS_API_BASE}/task-spend"), model_names)
+            raw = fetch_json(f"{RANKINGS_API_BASE}/task-spend", params={"window": f"{window_days}d"})
+            snapshot = implementation_snapshot(raw, model_names)
+            # An unrecognized query parameter silently returns the default 30-day window.
+            if snapshot["windowDays"] != window_days:
+                raise ValueError(f"Expected {window_days} days, got {snapshot['windowDays']}")
             now = datetime.now(timezone.utc)
             observed = now.date().isoformat()
             history = {**previous.get("history", {}), observed: snapshot["share"]}
@@ -505,7 +512,7 @@ def refresh_implementation(previous, model_names):
             if attempt == 0 and isinstance(error, requests.RequestException):
                 time.sleep(2)
                 continue
-            print(f"::warning::OpenRouter implementation spend refresh failed: {error}")
+            print(f"::warning::OpenRouter {window_days}d implementation spend refresh failed: {error}")
             return {**previous, "stale": True}
 
 
@@ -573,7 +580,8 @@ def build_payload() -> dict[str, Any]:
         ],
         "charts": charts,
         "weeklyUsage": weekly_usage,
-        "implementationSpend": refresh_implementation(existing_payload.get("implementationSpend", {}), model_names),
+        "implementationSpend7d": refresh_implementation(existing_payload.get("implementationSpend7d", {}), model_names, 7),
+        "implementationSpend": refresh_implementation(existing_payload.get("implementationSpend", {}), model_names, 30),
         "dailyUsage": build_daily_usage_payload(existing_payload.get("dailyUsage"), daily_rows),
         "leaderboards": leaderboards,
     }

@@ -62,7 +62,37 @@ async function pair(panel) {
       const shares = p.locator('[data-slot="share"]');
       const routerRow = p.locator(".ai-trends").nth(1);
       assert.deepEqual(await routerRow.locator("article").evaluateAll(els=>els.map(el=>el.dataset.slot)),["usage","share","implementation"]);
-      assert.equal(await routerRow.locator("meter").count(),await p.evaluate(()=>window.openrouterRankingsData.implementationSpend.models.length));
+      const implementation = p.locator('[data-slot="implementation"]');
+      const verifySpend = async compact => {
+        for (const days of [7,30]) {
+          const button = implementation.locator(`[data-impl-days="${days}"]`);
+          if (days === 30) await button.click();
+          assert.equal(await button.getAttribute("aria-pressed"), "true");
+          const data = await p.evaluate(days => days === 7 ? window.openrouterRankingsData.implementationSpend7d
+                                                          : window.openrouterRankingsData.implementationSpend, days);
+          const content = await implementation.innerText();
+          assert(content.includes((100*data.share).toFixed(2)+"%"));
+          const rows = await implementation.locator(compact ? "li" : "tbody tr").allTextContents();
+          assert.equal(rows.length, data.models.length);
+          data.models.forEach((m,i) => assert(rows[i].includes(m.name) && rows[i].includes((100*m.share).toFixed(2)+"%")));
+        }
+      };
+      for (const panel of [shares, routerRow.locator('[data-slot="usage"]')]) {
+        const week = await panel.evaluate(el => {
+          const u = window.openrouterRankingsData.weeklyUsage;
+          const start = u.companyHistory.dates.filter(d=>Date.parse(d)+6*86400000<=Date.parse(u.asOf)).at(-1);
+          const end = new Date(Date.parse(start)+6*86400000).toISOString().slice(0,10);
+          return [start, end].map(s=>s.slice(5).replace("-","."));
+        });
+        const text = await panel.locator(".ai-trend-values").innerText();
+        assert(week.every(d=>text.includes(d)));
+      }
+      await verifySpend(true);
+      await implementation.getByRole("link").click();
+      await p.locator('.openrouter-page [data-impl-days="7"]').waitFor();
+      await verifySpend(false);
+      await p.goBack();
+      assert.equal(await routerRow.locator('[data-impl-days="7"]').getAttribute("aria-pressed"), "true");
       const verifyShares = async panel => {
         const picker=panel.getByLabel("OpenRouter 점유율 집계 기준");
         assert.equal(await picker.inputValue(),"authors");
@@ -159,6 +189,11 @@ async function pair(panel) {
       for (const panel of await p.locator(".ramp-study > section").all()) {
         for (const period of ["yoy","mom"]) {
           await panel.locator(".ramp-growth select").selectOption(period);
+          // Chart.js resizes the paired canvases asynchronously after the period changes.
+          await p.waitForFunction(el => {
+            const [line, bars] = [...el.querySelectorAll("canvas")].map(c => Chart.getChart(c));
+            return line.width === bars.width;
+          }, await panel.elementHandle(), {timeout: 3000});
           const info = await pair(panel);
           assert.deepEqual(info.types,["line","bar"]);
           assert(info.colored && info.offset < 1,JSON.stringify(info));
