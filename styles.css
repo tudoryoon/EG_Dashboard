@@ -10570,8 +10570,21 @@ h1 {
   margin-top: 0;
 }
 
-.market-rs-chart-range-row {
+.market-rs-chart-range-row,
+.market-rs-period-row {
   flex-basis: 100%;
+}
+
+.market-rs-period-row > span { letter-spacing: 0; }
+.market-rs-period-row .market-rs-chart-series-chip:not(.active) { opacity: 0.78; }
+
+@media (max-width: 620px) {
+  .market-rs-period-row .market-rs-chip-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+  .market-rs-period-row .market-rs-chip { justify-content: center; }
 }
 
 .market-rs-chart-control-row > span {
@@ -10637,6 +10650,12 @@ h1 {
   position: relative;
   height: 360px;
   margin-top: 14px;
+}
+
+.market-rs-price-pane { position: relative; margin-top: 14px; }
+.market-rs-price-pane .market-rs-chart-wrap { margin-top: 0; }
+@media (max-width: 1140px) {
+  .market-rs-price-pane .market-rs-sma-readout { position: static; max-width: 100%; margin-bottom: 6px; }
 }
 
 .market-rs-volume-toggle {

@@ -21,7 +21,29 @@ assert.match(source, /marketTrendSmas: \[20, 50, 200\]/);
 assert.match(source, /rsChartSeries: \{ rs: true, sma10: false, sma20: true, sma50: true, sma100: false, sma200: true \}/);
 const options = section('const MARKET_RS_CHART_SERIES =', 'const MARKET_RS_PRICE_CHART_TYPES');
 assert.ok(!options.includes('EMA'));
-assert.deepEqual([...options.matchAll(/period: (\d+)/g)].map(match => Number(match[1])), [10, 20, 50, 100, 200]);
+vm.runInContext(source.match(/const PRICE_SMA_COLORS = [^;]+;/)[0], context);
+vm.runInContext(section('const RS_RATING_COLOR =', 'const MARKET_RS_PRICE_CHART_TYPES'), context);
+const overlays = vm.runInContext('MARKET_RS_CHART_SERIES', context);
+assert.deepEqual(Array.from(overlays, s => s.period).filter(Boolean), [10, 20, 50, 100, 200]);
+const periods = vm.runInContext('MARKET_RS_PERIOD_SERIES', context);
+assert.deepEqual(Array.from(periods, s => s.sessions), [5, 10, 21, 63, 126, 252]);
+assert.equal(new Set([...overlays, ...periods].map(s => s.color)).size, overlays.length + periods.length);
+context.state = {rsChartSeries: defaults};
+vm.runInContext(section('function isMarketRsChartSeriesVisible(', 'function isMarketRsVolumeVisible('), context);
+assert(periods.every(s => !context.isMarketRsChartSeriesVisible(s.key)));
+const datesForRank = ["01","02","03","04","05","06","07","08","09","10","11","12"];
+const rankData = {historyDates: datesForRank, updatedAt:"12", rows: [], histories: {}};
+for (const [ticker, price] of Object.entries({A:110,B:110,C:90,D:120,INDEX:150})) {
+  rankData.rows.push({ticker, isIndex:ticker==="INDEX", rsPeriods:{"1w":27}});
+  rankData.histories[ticker] = {price:[100,100,100,100,100,price,null,price,price,price,price,price]};
+}
+const ranks = row => context.marketRsPeriodHistory(rankData, row, periods[0]);
+const scores = ranks(rankData.rows[0]);
+assert.equal(scores, ranks(rankData.rows[0]));
+assert(scores.slice(0,5).every(x => x === null));
+assert.deepEqual(rankData.rows.map(row=>ranks(row)[5]), [50,50,1,99,99]);
+assert.equal(scores[6], null);
+assert.equal(scores[11], 27); // Published adjusted-close rank supersedes reconstructed prices.
 const rsChart = section('function createMarketRsChart(', 'function createMarketRsVolumeChart(');
 assert.ok(rsChart.includes('calculateSmaSeries(fullPrice, series.period).slice(startIndex)'));
 assert.ok(!rsChart.includes('calculateEmaSeries'));

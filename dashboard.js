@@ -13272,6 +13272,58 @@ function calculateEmaSeries(values, period) {
 }
 
 const RS_RATING_COLOR = "#171717";
+const MARKET_RS_PERIOD_SERIES = [
+  { field: "1w", sessions: 5, color: "#d02679" },
+  { field: "2w", sessions: 10, color: "#008ba7" },
+  { field: "1m", sessions: 21, color: "#eb690b" },
+  { field: "3m", sessions: 63, color: "#4a51b8" },
+  { field: "6m", sessions: 126, color: "#008574" },
+  { field: "12m", sessions: 252, color: "#924620" },
+].map(series => ({ ...series, key: "rs" + series.field, label: "RS " + series.field.toUpperCase() }));
+
+const marketRsPeriodCache = new WeakMap();
+
+function marketRsPeriodHistory(data, row, { field, sessions }) {
+  const history = data.histories[row.ticker];
+  const cache = marketRsPeriodCache.get(history) ?? {};
+  if (cache[field]) return cache[field];
+
+  // Rank just this ticker against ALL, rather than sorting the universe for every date.
+  const dates = data.historyDates, prices = history.price;
+  const returns = prices.map((price,i) =>
+    price > 0 && prices[i-sessions] > 0 ? price / prices[i-sessions] - 1 : null);
+  const count = new Uint32Array(dates.length);
+  const higher = new Uint32Array(dates.length);
+  const equal = new Uint32Array(dates.length);
+  for (const peer of data.rows) {
+    if (peer.isIndex) continue;
+    const close = data.histories[peer.ticker]?.price;
+    if (!close) continue;
+    for (let i = sessions; i < dates.length; i++) {
+      if (returns[i] == null || !(close[i] > 0 && close[i-sessions] > 0)) continue;
+      const change = close[i] / close[i-sessions] - 1;
+      count[i]++;
+      if (change > returns[i]) higher[i]++;
+      else if (change === returns[i]) equal[i]++;
+    }
+  }
+  const values = dates.map((date,i) => {
+    // The published snapshot uses unrounded, adjusted prices; never approximate it.
+    if (date === (row.asOfDate ?? data.updatedAt)) return row.rsPeriods?.[field] ?? null;
+    if (!count[i] || returns[i] == null) return null;
+    if (!row.isIndex && count[i] === 1) return 99;
+    // Same tie handling and half-to-even rounding as percentile_to_rating.
+    const score = row.isIndex
+      ? 1 + 98 * (count[i] - higher[i] - equal[i] / 2) / count[i]
+      : 99 - 98 * (higher[i] + (equal[i] - 1) / 2) / (count[i] - 1);
+    const rounded = Math.round(score);
+    return score === rounded - 0.5 && rounded % 2 ? rounded - 1 : rounded;
+  });
+  cache[field] = values;
+  marketRsPeriodCache.set(history, cache);
+  return values;
+}
+
 const MARKET_RS_CHART_SERIES = [
   { key: "rs", label: "RS Rating(L)", color: RS_RATING_COLOR },
   ...Object.entries(PRICE_SMA_COLORS).map(([days, color]) => ({
@@ -13350,11 +13402,16 @@ const MARKET_RS_CANDLESTICK_PLUGIN = {
 };
 
 function isMarketRsChartSeriesVisible(key) {
-  return state.rsChartSeries?.[key] !== false;
+  return state.rsChartSeries?.[key] ?? !MARKET_RS_PERIOD_SERIES.some(series => series.key === key);
 }
 
 function isMarketRsVolumeVisible() {
   return state.rsVolumeVisible !== false;
+}
+
+function renderRsSeriesButton(series) {
+  const active = isMarketRsChartSeriesVisible(series.key);
+  return `<button type="button" class="market-rs-chip market-rs-chart-series-chip${active ? " active" : ""}" data-rs-chart-series="${series.key}" aria-pressed="${active}" style="--series-color:${series.color}"><i></i>${series.label}</button>`;
 }
 
 function renderMarketRsChartControls(selected, navigationMarkup = "") {
@@ -13376,20 +13433,26 @@ function renderMarketRsChartControls(selected, navigationMarkup = "") {
     </div>
     <div class="market-rs-chart-control-row">
       <span>Chart Lines</span>
-      <div class="market-rs-chip-row">${MARKET_RS_CHART_SERIES.map((series) => `<button type="button" class="market-rs-chip market-rs-chart-series-chip${isMarketRsChartSeriesVisible(series.key) ? " active" : ""}" data-rs-chart-series="${series.key}" aria-pressed="${isMarketRsChartSeriesVisible(series.key)}" style="--series-color:${series.color}"><i></i>${series.label}</button>`).join("")}</div>
+      <div class="market-rs-chip-row">${MARKET_RS_CHART_SERIES.map(renderRsSeriesButton).join("")}</div>
     </div>
     <div class="market-rs-chart-zoom-controls" role="group" aria-label="RS chart zoom controls">
       <button type="button" data-rs-chart-zoom="in" aria-label="Zoom in" title="Zoom in">+</button>
       <button type="button" data-rs-chart-zoom="out" aria-label="Zoom out" title="Zoom out">-</button>
       <button type="button" class="market-rs-chart-zoom-reset" data-rs-chart-zoom="reset">Reset</button>
     </div>
+    <div class="market-rs-chart-control-row market-rs-period-row">
+      <span>기간별 RS</span>
+      <div class="market-rs-chip-row" role="group" aria-label="기간별 RS">${MARKET_RS_PERIOD_SERIES.map(renderRsSeriesButton).join("")}</div>
+    </div>
   </div>`;
 }
 
 function renderMarketRsChartPanels(selected) {
-  return `<div class="chart-wrap market-rs-chart-wrap">
+  return `<div class="market-rs-price-pane">
     <div class="market-rs-sma-readout" data-rs-sma-readout aria-label="Selected SMA values"></div>
-    <canvas data-rs-chart="detail" aria-label="${escapeHtml(selected?.ticker ?? "")} 가격 및 RS 차트"></canvas>
+    <div class="chart-wrap market-rs-chart-wrap">
+      <canvas data-rs-chart="detail" aria-label="${escapeHtml(selected?.ticker ?? "")} 가격 및 RS 차트"></canvas>
+    </div>
   </div>
   ${isMarketRsVolumeVisible() && !selected?.isIndex ? `<div class="chart-wrap market-rs-volume-chart-wrap">
     <div class="market-rs-volume-head"><strong>Volume</strong><span>Daily shares</span></div>
@@ -13915,6 +13978,8 @@ function createMarketRsChart(canvas, row) {
   const selectedLabels = labels.slice(startIndex);
   const ratingSeries = getMarketRsHistoryRatingSeries(history, state.rsUniverse);
   const selectedRatings = ratingSeries.values.slice(startIndex);
+  const periodLines = MARKET_RS_PERIOD_SERIES.filter(series => isMarketRsChartSeriesVisible(series.key))
+    .map(series => ({ ...series, values: marketRsPeriodHistory(marketRsData, row, series).slice(startIndex) }));
   const fullPrice = history.price ?? [];
   const selectedPrice = fullPrice.slice(startIndex);
   const selectedOpen = (history.open ?? []).slice(startIndex);
@@ -13966,7 +14031,10 @@ function createMarketRsChart(canvas, row) {
   const paddedPrice = padSeries(selectedPrice);
   const firstDataIndex = edgePaddingCount;
   const latestDataIndex = firstDataIndex + selectedLabels.length - 1;
-  const ratingValues = selectedRatings.filter((value) => Number.isFinite(value));
+  const ratingValues = [
+    ...(isMarketRsChartSeriesVisible("rs") ? selectedRatings : []),
+    ...periodLines.flatMap(series => series.values),
+  ].filter(Number.isFinite);
   const priceValues = [
     ...selectedPrice,
     ...(useCandlestick ? selectedHigh : []),
@@ -14062,7 +14130,21 @@ function createMarketRsChart(canvas, row) {
       pointHoverRadius: 4,
       yAxisID: "y",
       hidden: !isMarketRsChartSeriesVisible("rs"),
+      rsSeriesKey: "rs",
     },
+    ...periodLines.map(series => ({
+      label: series.label,
+      data: padSeries(series.values),
+      borderColor: series.color,
+      backgroundColor: series.color,
+      borderWidth: 1.6,
+      tension: 0,
+      spanGaps: false,
+      pointRadius: context => context.dataIndex === latestDataIndex ? 2 : 0,
+      pointHoverRadius: 4,
+      yAxisID: "y",
+      rsSeriesKey: series.key,
+    })),
     priceDataset,
     ...(dailyReturnDataset ? [dailyReturnDataset] : []),
     ...MARKET_RS_CHART_SERIES.filter((series) => series.period).map((series) => ({
@@ -14078,6 +14160,7 @@ function createMarketRsChart(canvas, row) {
       pointHoverRadius: 3,
       yAxisID: "y1",
       hidden: !isMarketRsChartSeriesVisible(series.key),
+      rsSeriesKey: series.key,
       isMovingAverage: true,
     })),
     {
@@ -14126,6 +14209,14 @@ function createMarketRsChart(canvas, row) {
         legend: {
           position: "top",
           align: "start",
+          onClick(event, item, legend) {
+            const key = legend.chart.data.datasets[item.datasetIndex].rsSeriesKey;
+            if (key) {
+              usOverviewRoot.querySelector(`[data-rs-chart-series="${key}"]`)?.click();
+              return;
+            }
+            Chart.defaults.plugins.legend.onClick.call(legend, event, item, legend);
+          },
           labels: {
             color: "#66665f",
             usePointStyle: true,
@@ -14244,7 +14335,7 @@ function createMarketRsChart(canvas, row) {
           },
         },
         y: {
-          display: isMarketRsChartSeriesVisible("rs"),
+          display: isMarketRsChartSeriesVisible("rs") || periodLines.length > 0,
           position: "left",
           min: ratingMin,
           max: ratingMax,
