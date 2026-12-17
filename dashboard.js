@@ -13439,6 +13439,11 @@ const MARKET_RS_CANDLESTICK_PLUGIN = {
   },
 };
 
+function marketRsPricePeriods() {
+  // Only the briefing chart needs period overlays; screening has its own momentum panel.
+  return state.tab === "DailyBriefing" ? MARKET_RS_PERIOD_SERIES : [];
+}
+
 function isMarketRsChartSeriesVisible(key) {
   return state.rsChartSeries?.[key] ?? !MARKET_RS_PERIOD_SERIES.some(series => series.key === key);
 }
@@ -13453,6 +13458,7 @@ function renderRsSeriesButton(series) {
 }
 
 function renderMarketRsChartControls(selected, navigationMarkup = "") {
+  const pricePeriods = marketRsPricePeriods();
   const historyRangeByKey = new Map((marketRsData.historyRanges ?? []).map((range) => [range.key, range]));
   const ranges = ["1m", "3m", "6m", "1y", "3y", "ytd"].map((key) => historyRangeByKey.get(key) ?? { key, label: key.toUpperCase() });
   return `<div class="market-rs-chart-controls">
@@ -13478,10 +13484,10 @@ function renderMarketRsChartControls(selected, navigationMarkup = "") {
       <button type="button" data-rs-chart-zoom="out" aria-label="Zoom out" title="Zoom out">-</button>
       <button type="button" class="market-rs-chart-zoom-reset" data-rs-chart-zoom="reset">Reset</button>
     </div>
-    <div class="market-rs-chart-control-row market-rs-period-row">
+    ${pricePeriods.length ? `<div class="market-rs-chart-control-row market-rs-period-row">
       <span>기간별 RS</span>
-      <div class="market-rs-chip-row" role="group" aria-label="기간별 RS">${MARKET_RS_PERIOD_SERIES.map(renderRsSeriesButton).join("")}</div>
-    </div>
+      <div class="market-rs-chip-row" role="group" aria-label="기간별 RS">${pricePeriods.map(renderRsSeriesButton).join("")}</div>
+    </div>` : ""}
   </div>`;
 }
 
@@ -14066,7 +14072,7 @@ function createMarketRsChart(canvas, row) {
   const selectedLabels = labels.slice(startIndex);
   const ratingSeries = getMarketRsHistoryRatingSeries(history, state.rsUniverse);
   const selectedRatings = ratingSeries.values.slice(startIndex);
-  const periodLines = MARKET_RS_PERIOD_SERIES.filter(series => isMarketRsChartSeriesVisible(series.key))
+  const periodLines = marketRsPricePeriods().filter(series => isMarketRsChartSeriesVisible(series.key))
     .map(series => ({ ...series, values: marketRsPeriodHistory(marketRsData, row, series).slice(startIndex) }));
   const fullPrice = history.price ?? [];
   const selectedPrice = fullPrice.slice(startIndex);
