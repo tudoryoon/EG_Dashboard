@@ -7865,6 +7865,9 @@ function createLlmRevenueChart(canvas) {
               }
               const basis = point.asOf ? `기준일: ${point.asOf}` : `기준 월: ${point.observationMonth ?? panel.labels[context.dataIndex]} · 정확한 기준일 미공개`;
               const revisions = point.revisions?.map((old) => `이전 보도값 $${old.value}B에서 수정 · 매출 인식 기준 주의`) ?? [];
+              if (point.sourceKind === "filing") {
+                return [`출처: ${source}`, `${basis} · 공개일: ${point.reportedAt}`, "구분: SEC 공시 기반", point.note, ...revisions];
+              }
               return [`출처: ${source}`, `${basis} · 보도일: ${point.reportedAt}`, `구분: 언론 보도값 (공식 공시 아님)`, point.note, ...revisions];
             },
           },
@@ -19926,9 +19929,9 @@ async function renderAiMarketOverview() {
   mountOpenrouterShare(slots.share);
   const impl = openrouterRankingsData.implementationSpend;
   slots.implementation.innerHTML = `<h3><a href="#/tech/ai-data/${routes.OpenRouter}">Implementation 지출 비중 ›</a></h3>` +
-    (impl?.models?.length ? `<small>OpenRouter · 최근 ${impl.windowDays}일 · ${escapeHtml(impl.observed)} UTC${impl.stale ? " · 이전 수집값" : ""}</small>
+    (impl?.models?.length ? `<small>OpenRouter · 최근 ${impl.windowDays}일 · ${implementationObserved(impl)}</small>
       <strong>${(100*impl.share).toFixed(1)}%</strong><small>전체 지출 중 소프트웨어 구현</small>
-      <h4>구현 지출 내 모델별 비중</h4><ol class="ai-implementation-models">${impl.models.map(m=>`<li>
+      <h4>구현 지출 내 비중 · 상위 ${impl.models.length}개 모델</h4><ol class="ai-implementation-models">${impl.models.map(m=>`<li>
         <span>${escapeHtml(m.name)}</span><span>${(100*m.share).toFixed(1)}%</span>
         <meter aria-hidden="true" min="0" max="1" value="${m.share}"></meter></li>`).join("")}</ol>` : '<p>공개 수치 수집 대기 중</p>');
   const plot = (i, key, spec) => renderAiTrendPlot(slots[i], {route:routes[key], ...spec});
@@ -25514,6 +25517,14 @@ function bindOpenrouterUsageControls() {
   });
 }
 
+function implementationObserved(data) {
+  const observed = data.observedAt
+    ? new Intl.DateTimeFormat("ko-KR", {timeZone:"Asia/Seoul", dateStyle:"short", timeStyle:"short", hour12:false})
+        .format(new Date(data.observedAt)) + " KST"
+    : escapeHtml(data.observed) + " UTC";
+  return `${data.stale ? "최근 수집 실패 · 이전 값" : "수집"} ${observed}`;
+}
+
 function renderOpenrouterImplementation() {
   const data = openrouterRankingsData.implementationSpend;
   if (!data?.models?.length) return '<article class="us-panel"><h3>Implementation 지출 비중</h3><p>공개 수치 수집 대기 중</p></article>';
@@ -25523,13 +25534,13 @@ function renderOpenrouterImplementation() {
     <td>${pct(data.share * m.share, 2)}</td></tr>`).join("");
   return `<article class="us-panel openrouter-chart-panel">
     <div class="openrouter-section-head"><div><h3>Implementation · 전체 지출의 ${pct(data.share)}</h3>
-    <p>최근 ${data.windowDays}일 OpenRouter 작업별 지출 중 소프트웨어 구현에 쓰인 비중</p></div>
-    <div class="openrouter-source"><span>${data.stale ? "최근 수집 실패 · " : ""}관측 ${escapeHtml(data.observed)} UTC</span>
+    <p>최근 ${data.windowDays}일 소프트웨어 구현 지출 · OpenRouter 공개 상위 ${data.models.length}개 모델</p></div>
+    <div class="openrouter-source"><span>${implementationObserved(data)}</span>
     <a href="https://openrouter.ai/rankings" target="_blank" rel="noreferrer">OpenRouter · Top models by task</a></div></div>
     <div class="openrouter-usage-table-wrap"><table class="openrouter-usage-table"><thead><tr>
     <th>순위</th><th>모델</th><th>구현 지출 내 비중</th><th>비중 변화</th><th>전체 지출 대비 구현 기여</th>
     </tr></thead><tbody>${rows}</tbody></table></div>
-    <p class="openrouter-caption">전체 지출 대비 구현 기여 = 구현 작업 비중 × 해당 작업 내 모델 비중. 토큰 사용량이나 모델의 모든 작업 지출 점유율이 아닙니다.</p></article>`;
+    <p class="openrouter-caption">전체 지출 대비 구현 기여 = 구현 작업 비중 × 해당 작업 내 모델 비중. 토큰 사용량 순위와 다르며, 순위 밖 모델의 지출 비중은 미공개입니다.</p></article>`;
 }
 
 function renderOpenrouterOverview() {

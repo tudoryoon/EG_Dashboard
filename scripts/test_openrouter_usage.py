@@ -12,6 +12,30 @@ def raw_row(model, tokens, variant="standard", suffix="", reasoning=0):
 
 
 class WeeklyUsageTests(unittest.TestCase):
+    def test_implementation_uses_spend_and_accepts_new_models_without_a_whitelist(self):
+        task = {"tag": "software.implementation", "spendShareOfTotal": .16,
+                "models": [{"model": "openai/new-model", "share": .042}]}
+        raw = {"data": {"spend": {"windowDays": 30, "tasks": [task]},
+                        "tokens": {"windowDays": 30, "tasks": [{**task, "spendShareOfTotal": .25}]}}}
+        with patch.object(usage, "fetch_json", side_effect=[usage.requests.Timeout(), raw]), patch.object(usage.time, "sleep"):
+            actual = usage.refresh_implementation({"stale": True, "history": {"2025-01-01": .1}}, {})
+        self.assertEqual(actual["share"], .16)
+        self.assertEqual(actual["models"][0]["id"], "openai/new-model")
+        self.assertEqual(actual["models"][0]["share"], .042)
+        self.assertNotIn("stale", actual)
+        self.assertEqual(actual["observedAt"][:10], actual["observed"])
+        self.assertEqual(actual["history"]["2025-01-01"], .1)
+
+    def test_missing_implementation_does_not_redate_the_previous_snapshot(self):
+        prior = {"observed": "2026-11-01", "observedAt": "2026-11-01T01:00:00Z", "share": .1}
+        with patch.object(usage, "fetch_json", return_value={"data":{"spend":{"tasks":[]}}}):
+            self.assertEqual(usage.refresh_implementation(prior, {}), {**prior, "stale": True})
+
+    def test_cached_metadata_only_supplies_names_not_ranks_or_shares(self):
+        saved = {"leaderboards": {"day": [{"modelId": "x/model", "name": "Model X"}]},
+                 "implementationSpend": {"models": [{"id": "y/model", "name": "Model Y", "share": .5}]}}
+        self.assertEqual(usage.stored_model_names(saved), {"x/model": "Model X", "y/model": "Model Y"})
+
     def test_batch_metadata_does_not_overwrite_standard_canonical_name(self):
         catalog = {"data": [
             {"id": "openai/test:batch", "canonical_slug": "openai/test-20260101", "name": "GPT Test (batch)"},

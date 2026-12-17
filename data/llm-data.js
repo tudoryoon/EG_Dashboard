@@ -1,5 +1,5 @@
 window.llmDashboardData = {
-  "updatedAt": "2026-11-06",
+  "updatedAt": "2026-12-04",
   "colors": {
     "openai": "#111827",
     "anthropic": "#d97745"
@@ -10,36 +10,36 @@ window.llmDashboardData = {
       "kind": "reported",
       "metric": "보도된 연환산 매출 런레이트",
       "value": "$50B 내외",
-      "asOf": "2026-09 기준 · 2026-10-08 보도",
+      "asOf": "2026-11 기준 · 2026-12-03 보도",
       "tone": "openai",
-      "sourceUrl": "https://www.axios.com/2026/10/08/openai-50-billion-arr-anthropic-revenue-accounting"
+      "sourceUrl": "https://www.wsj.com/tech/ai/anthropic-ipo-openai-funding-a98add56"
     },
     {
       "provider": "Anthropic",
       "kind": "reported",
-      "metric": "보도된 연환산 매출 런레이트",
+      "metric": "공시된 연환산 매출 런레이트",
       "value": "$81B 내외",
-      "asOf": "2026-10 기준 · 2026-11-06 보도",
+      "asOf": "2026-10 기준 · 2026-11-10 공시",
       "tone": "anthropic",
-      "sourceUrl": "https://www.ft.com/content/314e17df-e7af-4814-b208-70a0557cb452?syn-25a6b1a6=1"
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026072484/anthropicpbc-sx1ax2.htm"
     },
     {
       "provider": "OpenAI",
       "kind": "tracking",
       "metric": "TickerTrends ARR 추정치",
-      "value": "$50.44B",
-      "asOf": "2026-09-29 · 게시일 기준 · 관측일 미공개",
+      "value": "$56.25B",
+      "asOf": "2026-11-25 · 관측 기준",
       "tone": "openai",
-      "sourceUrl": "https://blog.tickertrends.io/p/openai-and-anthropic-arr-tracking"
+      "sourceUrl": "https://blog.tickertrends.io/p/openai-arr-growth-slowdown"
     },
     {
       "provider": "Anthropic",
       "kind": "tracking",
       "metric": "TickerTrends ARR 추정치",
-      "value": "$76.8B",
-      "asOf": "2026-09-29 · 게시일 기준 · 관측일 미공개",
+      "value": "$82.33B",
+      "asOf": "2026-10-30 · 관측 기준",
       "tone": "anthropic",
-      "sourceUrl": "https://blog.tickertrends.io/p/openai-and-anthropic-arr-tracking"
+      "sourceUrl": "https://blog.tickertrends.io/p/anthropics-october-arr-topped-80b"
     }
   ],
   "revenue": {
@@ -63,7 +63,8 @@ window.llmDashboardData = {
       "2026-07",
       "2026-08",
       "2026-09",
-      "2026-10"
+      "2026-10",
+      "2026-11"
     ],
     "series": [
       {
@@ -88,7 +89,8 @@ window.llmDashboardData = {
           30,
           null,
           50,
-          null
+          null,
+          50
         ],
         "observations": {
           "2026-07": {
@@ -135,6 +137,26 @@ window.llmDashboardData = {
             "note": "9월 기준 약 $50B. $70B는 클라우드 파트너 몫을 gross-up한 비교치로, OpenAI에 귀속되는 매출 기준과 다름. 기준 월만 확인되어 특정 기준일은 지정하지 않음. Epoch CSV의 보도일 2026-09-08은 관측일보다 빨라 자동 반영하지 않고 원문 게시일 2026-10-08로 검증해 보완함.",
             "status": "reported",
             "reportedAt": "2026-10-08"
+          },
+          "2026-11": {
+            "provider": "openai",
+            "kind": "reported",
+            "value": 50,
+            "date": "2026-11-30",
+            "asOf": null,
+            "observationMonth": "2026-11",
+            "publishedAt": "2026-12-03",
+            "dateBasis": "month-via-epoch",
+            "sourceUrl": "https://www.wsj.com/tech/ai/anthropic-ipo-openai-funding-a98add56",
+            "sourceTitle": "Epoch AI: Nov 50B",
+            "verificationUrl": "https://epoch.ai/data/ai_companies_revenue_reports.csv",
+            "sourceName": "Epoch AI 공개 집계",
+            "qualifier": "approximately",
+            "note": "Epoch AI가 원문 출처와 함께 제공한 회사 전체 런레이트입니다. 기준 월만 표시하며 데이터셋의 일자를 정확한 관측일로 단정하지 않습니다.",
+            "originalSourceNotes": "Per WSJ: \"It ended the month of November with $50 billion in a measure of its annualized revenue, roughly where it stood two months earlier, the people said.\"",
+            "confidence": "Likely",
+            "status": "reported",
+            "reportedAt": "2026-12-03"
           }
         },
         "sourceLabels": [
@@ -155,7 +177,8 @@ window.llmDashboardData = {
           "Epoch AI 공개 집계 · 2026-10-08 · 2026-07 기준",
           null,
           "Axios / FT 정정 보도 · 2026-10-08 · 2026-09 기준",
-          null
+          null,
+          "Epoch AI 공개 집계 · 2026-12-03 · 2026-11 기준"
         ]
       },
       {
@@ -178,9 +201,10 @@ window.llmDashboardData = {
           33,
           37.3,
           42.6,
-          44.3,
+          44.5,
           50.44,
-          null
+          55.2,
+          56.25
         ],
         "sourceLabels": [
           null,
@@ -198,9 +222,10 @@ window.llmDashboardData = {
           "TickerTrends · May 30",
           "TickerTrends · Jun 25",
           "TickerTrends 추정 · 기준일 2026-07-29",
-          "TickerTrends 추정 · 기준일 2026-08-12",
+          "TickerTrends 추정 · 기준일 2026-08-27",
           "TickerTrends 추정 · 게시일 기준 · 관측일 미공개 2026-09-29",
-          null
+          "TickerTrends 추정 · 기준일 2026-10-02",
+          "TickerTrends 추정 · 기준일 2026-11-25"
         ],
         "observations": {
           "2026-07": {
@@ -216,13 +241,13 @@ window.llmDashboardData = {
           },
           "2026-08": {
             "provider": "openai",
-            "value": 44.3,
-            "date": "2026-08-12",
-            "asOf": "2026-08-12",
-            "publishedAt": "2026-08-14",
+            "value": 44.5,
+            "date": "2026-08-27",
+            "asOf": "2026-08-27",
+            "publishedAt": "2026-12-04",
             "dateBasis": "observation",
-            "sourceUrl": "https://blog.tickertrends.io/p/openai-arr-tracking-44-3b-bloomberg-40b-run-rate",
-            "sourceTitle": "OpenAI ARR Tracking Reached $44.3B as Bloomberg Reported $40B Run Rate",
+            "sourceUrl": "https://blog.tickertrends.io/p/openai-arr-growth-slowdown",
+            "sourceTitle": "TickerTrends Tracked a Slowdown in OpenAI’s ARR Growth",
             "status": "tracking"
           },
           "2026-09": {
@@ -234,6 +259,28 @@ window.llmDashboardData = {
             "dateBasis": "publication",
             "sourceUrl": "https://blog.tickertrends.io/p/openai-and-anthropic-arr-tracking",
             "sourceTitle": "OpenAI and Anthropic ARR Tracking",
+            "status": "tracking"
+          },
+          "2026-10": {
+            "provider": "openai",
+            "value": 55.2,
+            "date": "2026-10-02",
+            "asOf": "2026-10-02",
+            "publishedAt": "2026-12-04",
+            "dateBasis": "observation",
+            "sourceUrl": "https://blog.tickertrends.io/p/openai-arr-growth-slowdown",
+            "sourceTitle": "TickerTrends Tracked a Slowdown in OpenAI’s ARR Growth",
+            "status": "tracking"
+          },
+          "2026-11": {
+            "provider": "openai",
+            "value": 56.25,
+            "date": "2026-11-25",
+            "asOf": "2026-11-25",
+            "publishedAt": "2026-12-04",
+            "dateBasis": "observation",
+            "sourceUrl": "https://blog.tickertrends.io/p/openai-arr-growth-slowdown",
+            "sourceTitle": "TickerTrends Tracked a Slowdown in OpenAI’s ARR Growth",
             "status": "tracking"
           }
         }
@@ -259,8 +306,9 @@ window.llmDashboardData = {
           null,
           65,
           null,
-          null,
-          81
+          71,
+          81.0,
+          null
         ],
         "observations": {
           "2026-07": {
@@ -274,22 +322,44 @@ window.llmDashboardData = {
           "2026-10": {
             "provider": "anthropic",
             "kind": "reported",
-            "value": 81,
+            "value": 81.0,
             "date": "2026-10-31",
-            "asOf": null,
+            "asOf": "2026-10-31",
             "observationMonth": "2026-10",
-            "publishedAt": "2026-11-06",
+            "publishedAt": "2026-11-10",
             "dateBasis": "month-via-epoch",
-            "sourceUrl": "https://www.ft.com/content/314e17df-e7af-4814-b208-70a0557cb452?syn-25a6b1a6=1",
+            "sourceUrl": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026072484/anthropicpbc-sx1ax2.htm",
             "sourceTitle": "Epoch AI: October 2026 81B",
             "verificationUrl": "https://epoch.ai/data/ai_companies_revenue_reports.csv",
-            "sourceName": "Epoch AI 공개 집계",
+            "sourceName": "SEC 공시 · Epoch AI",
             "qualifier": "approximately",
-            "note": "Epoch AI가 원문 출처와 함께 제공한 회사 전체 런레이트입니다. 기준 월만 표시하며 데이터셋의 일자를 정확한 관측일로 단정하지 않습니다.",
-            "originalSourceNotes": "Annualised revenue run rate is $81bn, per FT. Presume this refers to last day of October, since Anthropic plans to report a revenue run rate amount as of Oct 31 in its S-1 filing, so FT's sources are most likely conveying this figure.",
-            "confidence": "Likely",
+            "note": "10월 말 연환산 매출 런레이트로, 11월 10일 S-1/A 공시 기준입니다.",
+            "originalSourceNotes": "Revenue run rate was $81bn as of October 31, per Anthropic's S-1 amendment. ",
+            "confidence": "Confident",
+            "sourceKind": "filing",
             "status": "reported",
-            "reportedAt": "2026-11-06"
+            "reportedAt": "2026-11-10"
+          },
+          "2026-09": {
+            "provider": "anthropic",
+            "kind": "reported",
+            "value": 71,
+            "date": "2026-09-30",
+            "asOf": "2026-09-30",
+            "observationMonth": "2026-09",
+            "publishedAt": "2026-11-10",
+            "dateBasis": "month-via-epoch",
+            "sourceUrl": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026072484/anthropicpbc-sx1ax2.htm",
+            "sourceTitle": "Epoch AI: September 2026 71B",
+            "verificationUrl": "https://epoch.ai/data/ai_companies_revenue_reports.csv",
+            "sourceName": "SEC 공시 · Epoch AI",
+            "qualifier": "approximately",
+            "note": "9월 말 런레이트는 10월 말 $81B에서 공시된 전월 대비 증가액 $10B를 뺀 값입니다.",
+            "originalSourceNotes": "per S-1: \"Additionally, our Run-Rate Revenue was approximately $81 billion as of October 31, 2026, up $10 billion from September 30, 2026\"",
+            "confidence": "Confident",
+            "sourceKind": "filing",
+            "status": "reported",
+            "reportedAt": "2026-11-10"
           }
         },
         "sourceLabels": [
@@ -309,8 +379,9 @@ window.llmDashboardData = {
           null,
           "Reuters / Bloomberg · 2026-08-17 보도 · $65B 초과",
           null,
-          null,
-          "Epoch AI 공개 집계 · 2026-11-06 · 2026-10 기준"
+          "SEC 공시 · Epoch AI · 2026-11-10 · 2026-09 기준",
+          "SEC 공시 · Epoch AI · 2026-11-10 · 2026-10 기준",
+          null
         ]
       },
       {
@@ -335,6 +406,7 @@ window.llmDashboardData = {
           74.1,
           null,
           76.8,
+          82.33,
           null
         ],
         "sourceLabels": [
@@ -355,6 +427,7 @@ window.llmDashboardData = {
           "TickerTrends 추정 · 게시일 기준 · 관측일 미공개 2026-07-23",
           null,
           "TickerTrends 추정 · 게시일 기준 · 관측일 미공개 2026-09-29",
+          "TickerTrends 추정 · 기준일 2026-10-30",
           null
         ],
         "observations": {
@@ -378,6 +451,17 @@ window.llmDashboardData = {
             "dateBasis": "publication",
             "sourceUrl": "https://blog.tickertrends.io/p/openai-and-anthropic-arr-tracking",
             "sourceTitle": "OpenAI and Anthropic ARR Tracking",
+            "status": "tracking"
+          },
+          "2026-10": {
+            "provider": "anthropic",
+            "value": 82.33,
+            "date": "2026-10-30",
+            "asOf": "2026-10-30",
+            "publishedAt": "2026-11-06",
+            "dateBasis": "observation",
+            "sourceUrl": "https://blog.tickertrends.io/p/anthropics-october-arr-topped-80b",
+            "sourceTitle": "Anthropic’s October ARR Topped $80B Consistent With TickerTrends Tracking",
             "status": "tracking"
           }
         }
@@ -456,23 +540,39 @@ window.llmDashboardData = {
     {
       "label": "Epoch AI: October 2026 81B",
       "url": "https://www.ft.com/content/314e17df-e7af-4814-b208-70a0557cb452?syn-25a6b1a6=1"
+    },
+    {
+      "label": "Epoch AI: September 2026 71B",
+      "url": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026072484/anthropicpbc-sx1ax2.htm"
+    },
+    {
+      "label": "Epoch AI: Nov 50B",
+      "url": "https://www.wsj.com/tech/ai/anthropic-ipo-openai-funding-a98add56"
+    },
+    {
+      "label": "TickerTrends Tracked a Slowdown in OpenAI’s ARR Growth",
+      "url": "https://blog.tickertrends.io/p/openai-arr-growth-slowdown"
+    },
+    {
+      "label": "Anthropic’s October ARR Topped $80B Consistent With TickerTrends Tracking",
+      "url": "https://blog.tickertrends.io/p/anthropics-october-arr-topped-80b"
     }
   ],
   "arrRefresh": {
-    "checkedAt": "2026-12-16T02:10:44.619179+00:00",
+    "checkedAt": "2026-12-17T01:39:47.158495+00:00",
     "sources": [
       {
         "key": "tickertrends",
         "url": "https://blog.tickertrends.io/feed",
         "status": "ok",
-        "observations": 2,
-        "reviewWarnings": 4
+        "observations": 9,
+        "reviewWarnings": 2
       },
       {
         "key": "epoch",
         "url": "https://epoch.ai/data/ai_companies_revenue_reports.csv",
         "status": "ok",
-        "observations": 2,
+        "observations": 5,
         "reviewWarnings": 1
       }
     ]

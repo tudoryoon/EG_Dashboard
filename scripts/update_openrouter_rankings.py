@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import subprocess
+import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -111,7 +112,9 @@ def fetch_json(
         if not api_key:
             raise RuntimeError("OPENROUTER_API_KEY is not configured")
         headers["Authorization"] = f"Bearer {api_key}"
-    response = requests.get(BASE_URL + path, headers=headers, params=params, timeout=60)
+    # Optional display names must not exhaust the 180-second rankings job.
+    timeout = (4, 6) if path == "/api/v1/models" else (6, 20)
+    response = requests.get(BASE_URL + path, headers=headers, params=params, timeout=timeout)
     response.raise_for_status()
     return response.json()
 
@@ -178,6 +181,20 @@ def display_name(model_id: str, model_names: dict[str, str]) -> str:
     normalized = normalize_model_id(model_id)
     base = normalized.split(":", 1)[0]
     return model_names.get(normalized) or model_names.get(base) or title_from_slug(base)
+
+
+def stored_model_names(payload):
+    names = {}
+    for company in payload.get("weeklyUsage", {}).get("companies", []):
+        for model in company.get("models", []):
+            if model.get("key") and ":" not in model["key"] and model.get("label"):
+                names[model["key"]] = model["label"]
+    for rows in payload.get("leaderboards", {}).values():
+        for row in rows:
+            names[row["modelId"]] = row["name"]
+    for row in payload.get("implementationSpend", {}).get("models", []):
+        names[row["id"]] = row["name"]
+    return names
 
 
 def normalize_chart_payload(raw: dict[str, Any], model_names: dict[str, str], config: dict[str, Any]) -> dict[str, Any]:
@@ -477,19 +494,24 @@ def implementation_snapshot(raw, model_names):
 
 
 def refresh_implementation(previous, model_names):
-    try:
-        snapshot = implementation_snapshot(fetch_json(f"{RANKINGS_API_BASE}/task-spend"), model_names)
-        observed = datetime.now(timezone.utc).date().isoformat()
-        history = {**previous.get("history", {}), observed: snapshot["share"]}
-        return {**snapshot, "observed": observed, "history": history}
-    except (requests.RequestException, KeyError, ValueError, TypeError) as error:
-        print(f"::warning::OpenRouter implementation spend refresh failed: {error}")
-        return {**previous, "stale": True}
+    for attempt in range(2):
+        try:
+            snapshot = implementation_snapshot(fetch_json(f"{RANKINGS_API_BASE}/task-spend"), model_names)
+            now = datetime.now(timezone.utc)
+            observed = now.date().isoformat()
+            history = {**previous.get("history", {}), observed: snapshot["share"]}
+            return {**snapshot, "observed": observed, "observedAt": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "history": history}
+        except (requests.RequestException, KeyError, ValueError, TypeError) as error:
+            if attempt == 0 and isinstance(error, requests.RequestException):
+                time.sleep(2)
+                continue
+            print(f"::warning::OpenRouter implementation spend refresh failed: {error}")
+            return {**previous, "stale": True}
 
 
 def build_payload() -> dict[str, Any]:
     existing_payload = load_existing_payload()
-    model_names = build_model_name_map()
+    model_names = build_model_name_map() or stored_model_names(existing_payload)
     charts = {}
     raw_charts = {}
     for key, config in CHART_ENDPOINTS.items():

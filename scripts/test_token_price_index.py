@@ -82,7 +82,9 @@ class TokenPriceIndexTests(unittest.TestCase):
                                                          TimeoutError("unreachable"), TimeoutError("unreachable")])
     @patch.object(token_price, "parse_public_portal_points", return_value=[point("2026-11-23", 0.6)])
     def test_product_outage_can_still_publish_overall(self, portal, fetch):
-        self.assertEqual(token_price.collect_public_points(), {"overall": [point("2026-11-23", 0.6)]})
+        fresh = token_price.collect_public_points()
+        self.assertEqual(fresh, {"overall": [point("2026-11-23", 0.6)]})
+        self.assertEqual(token_price.build_payload({}, fresh)["staleSeries"], ["closed", "open"])
         portal.assert_called_once_with("portal", "expenditure")
         self.assertEqual([call.args[0] for call in fetch.call_args_list], [
             token_price.PORTAL_URL, token_price.PORTAL_SEGMENT_URL + "?token=closed_expenditure",

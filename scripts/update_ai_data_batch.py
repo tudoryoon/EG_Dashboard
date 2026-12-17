@@ -25,6 +25,20 @@ def validate(path: Path) -> None:
         subprocess.run(["node", "-e", code, str(path)], check=True, timeout=20)
 
 
+def stale_sections(script, path):
+    # These collectors can publish good sections while preserving others from the previous run.
+    if script not in ("update_openrouter_rankings.py", "update_llm_arr.py", "update_token_price_index.py"):
+        return []
+    export = path.read_text(encoding="utf-8-sig")
+    payload = json.loads(export.split("=", 1)[1].strip().rstrip(";"))
+    if script == "update_llm_arr.py":
+        return [s["key"] for s in payload["arrRefresh"]["sources"] if s["status"] != "ok"]
+    if script == "update_token_price_index.py":
+        return payload.get("staleSeries", [])
+    return [key for key in ("implementationSpend", "weeklyUsage", "dailyUsage")
+            if not payload.get(key) or payload[key].get("stale") or payload[key].get("available") is False]
+
+
 def run_task(name, script, files, timeout, root=ROOT, execute=subprocess.run, validator=validate, script_args=()):
     before = {file: (root / file).read_bytes() if (root / file).exists() else None for file in files}
     try:
@@ -38,6 +52,10 @@ def run_task(name, script, files, timeout, root=ROOT, execute=subprocess.run, va
                     changed.append(file)
             elif before[file] is not None:
                 raise ValueError(f"Collector removed {file}")
+        stale = stale_sections(script, root / files[0])
+        if stale:
+            print(f"::warning::{name} preserved older data: {', '.join(stale)}", flush=True)
+            return {"name": name, "status": "partial: " + ", ".join(stale), "changed": changed}
         return {"name": name, "status": "updated" if changed else "unchanged", "changed": changed}
     except Exception as error:
         # A collector may fail after writing. Never publish its partial output.
@@ -54,7 +72,7 @@ def run_task(name, script, files, timeout, root=ROOT, execute=subprocess.run, va
 def main():
     results = [run_task(*task) for task in TASKS]
     changed = [file for result in results for file in result["changed"]]
-    failures = sum(result["status"] == "failed" for result in results)
+    failures = sum(result["status"] not in ("updated", "unchanged") for result in results)
     summary = "## AI data collection\n\n| Item | Result |\n| --- | --- |\n" + "".join(f"| {r['name']} | {r['status']} |\n" for r in results)
     print(summary)
     if os.getenv("GITHUB_STEP_SUMMARY"):

@@ -10,6 +10,7 @@ import subprocess
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timezone
 from email.utils import parsedate_to_datetime
+from html import unescape
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -25,7 +26,7 @@ CONTENT = "{http://purl.org/rss/1.0/modules/content/}encoded"
 PRODUCT = re.compile(r"\b(codex|claude code|chatgpt|ads|segment|valuation)\b", re.I)
 MONEY = re.compile(
     r"\b(?P<company>OpenAI|Anthropic)(?:['\u2019]s)?\s+"
-    r"(?:ARR\s+(?:read\s+)?(?:reaching|reached|of|at)|at)\s+"
+    r"(?:ARR\s+(?:read\s+)?(?:reaching|reached|of|at)|(?:company-wide\s+)?annualized revenue run[- ]rate at|at)\s+"
     r"(?:(?:roughly|about)\s+)?\$(?P<value>\d+(?:\.\d+)?)\s*(?:billion|B)\b", re.I
 )
 DATED = re.compile(
@@ -33,6 +34,12 @@ DATED = re.compile(
     r"(?:,?\s+(?P<year>20\d{2}))?\b", re.I
 )
 MONTHS = {datetime(2000, n, 1).strftime("%b").lower(): n for n in range(1, 13)}
+ARR_CHANGE = re.compile(
+    r"\b(?P<company>OpenAI|Anthropic)(?:['\u2019]s)?\s+(?:tracked\s+)?ARR\s+"
+    r"[^;$]{0,90}?\bfrom\s+\$(?P<first>\d+(?:\.\d+)?)\s*(?:billion|B)\s+"
+    r"(?P<start>on [A-Za-z]+\.? \d{1,2}(?:,? 20\d{2})?)\s+to\s+"
+    r"\$(?P<last>\d+(?:\.\d+)?)\s*(?:billion|B)\s+(?P<end>on [A-Za-z]+\.? \d{1,2}(?:,? 20\d{2})?)\b", re.I
+)
 
 
 def parse_reported_csv(text: str, today: date | None = None) -> tuple[list[dict], list[str]]:
@@ -60,13 +67,28 @@ def parse_reported_csv(text: str, today: date | None = None) -> tuple[list[dict]
             continue
         url = row["Source 1"]
         host = urlparse(url).hostname or ""
-        allowed = ("ft.com", "reuters.com", "bloomberg.com", "axios.com", "openai.com", "anthropic.com")
-        if (urlparse(url).scheme != "https" or not any(host == domain or host.endswith("." + domain) for domain in allowed)
-                or observed > today or published > today or not 0 < value < 1000):
+        allowed = ("ft.com", "reuters.com", "bloomberg.com", "axios.com", "wsj.com", "openai.com", "anthropic.com")
+        filing = host in ("sec.gov", "www.sec.gov") and urlparse(url).path.startswith("/Archives/edgar/data/")
+        if observed > today or published > today or not 0 < value < 1000:
             continue
         # Do not turn quarterly revenue, interpolation or forecasts into ARR.
         if re.search(r"\b(forecast|target|projected|expected|could reach)\b", row.get("Other revenue info", ""), re.I):
             continue
+        if urlparse(url).scheme != "https" or not (filing or any(host == domain or host.endswith("." + domain) for domain in allowed)):
+            warnings.append(f"Review Epoch source for {row.get('Id')}: {host or 'missing'}")
+            continue
+        filing_info = {}
+        if filing:
+            filing_info = {"sourceName": "SEC 공시 · Epoch AI", "sourceKind": "filing"}
+            # Epoch dates October's figure to the earlier FT story, not the linked S-1/A.
+            if url.endswith("/000162828026072484/anthropicpbc-sx1ax2.htm") and row["Company"] == "Anthropic":
+                published = date(2026, 11, 10)
+                if published > today:
+                    continue
+                if row["Date"] == "2026-09-30" and value == 71:
+                    filing_info.update(asOf=row["Date"], note="9월 말 런레이트는 10월 말 $81B에서 공시된 전월 대비 증가액 $10B를 뺀 값입니다.")
+                elif row["Date"] == "2026-10-31" and value == 81:
+                    filing_info.update(asOf=row["Date"], note="10월 말 연환산 매출 런레이트로, 11월 10일 S-1/A 공시 기준입니다.")
         points.append({
             "provider": row["Company"].lower(), "kind": "reported", "value": value,
             "date": observed.isoformat(), "asOf": None, "observationMonth": observed.isoformat()[:7],
@@ -77,6 +99,7 @@ def parse_reported_csv(text: str, today: date | None = None) -> tuple[list[dict]
                     + (" 후속 FT 보도에서 클라우드 파트너 매출을 gross-up한 이전 수치와 구분해 수정한 값입니다."
                        if "gross" in row.get("Notes", "").lower() else ""),
             "originalSourceNotes": row.get("Notes", ""), "confidence": row["Confidence"],
+            **filing_info,
         })
     return points, warnings
 
@@ -102,21 +125,29 @@ def parse_feed(xml: bytes, today: date | None = None) -> tuple[list[dict], list[
         for el in body.select("blockquote, script, style"):
             el.decompose()
         article_points = []
-        for paragraph in body.find_all("p"):
-            text = paragraph.get_text(" ", strip=True)
+        texts = [unescape(item.findtext("description", ""))]
+        texts.extend(p.get_text(" ", strip=True) for p in body.find_all("p"))
+        for text in texts:
             # Only explicit TickerTrends estimates, not reported revenue or product ARR.
-            if PRODUCT.search(text) or not re.search(r"TickerTrends.{0,70}\b(track\w*)\b|Our latest", text, re.I):
+            if PRODUCT.search(text) or not re.search(r"TickerTrends.{0,70}\b(track\w*)\b|Our latest|We tracked|tracked ARR", text, re.I):
                 continue
             if re.search(r"\b(forecast|could|would|target|projected|expected|next year)\b", text, re.I):
                 continue
+            # A dated comparison contains two observations, not a valuation range.
+            candidates = []
+            for change in ARR_CHANGE.finditer(text):
+                if re.search(r"reported|according to|forecast|target|expected", text, re.I):
+                    continue
+                for amount, stamp in [("first", "start"), ("last", "end")]:
+                    candidates.append((change["company"], float(change[amount]), " " + change[stamp]))
             for match in MONEY.finditer(text):
                 prefix = text[:match.start()]
                 if re.search(r"\b(Bloomberg|Reuters|reported|CFO)\b", prefix, re.I):
                     continue
-                value = float(match["value"])
+                candidates.append((match["company"], float(match["value"]), text[match.end():]))
+            for company, value, tail in candidates:
                 if not 0 < value < 1000:
                     continue
-                tail = text[match.end():]
                 if re.match(r"\s*(?:[-\u2013\u2014]|to\s+\$|\+)", tail):
                     continue
                 dated = DATED.match(tail)
@@ -137,7 +168,7 @@ def parse_feed(xml: bytes, today: date | None = None) -> tuple[list[dict], list[
                 elif not re.search(r"\b(latest|now|currently)\b", text, re.I):
                     continue
                 article_points.append({
-                    "provider": match["company"].lower(), "value": value,
+                    "provider": company.lower(), "value": value,
                     "date": (as_of or published).isoformat(),
                     "asOf": as_of.isoformat() if as_of else None,
                     "publishedAt": published.isoformat(),
@@ -235,9 +266,10 @@ def update_payload(payload: dict, history: list[dict]) -> dict:
         record = series["observations"][month]
         value = series["values"][labels.index(month)]
         suffix = "+" if record.get("qualifier") == "more-than" else " 내외"
+        disclosure = "공시" if record.get("sourceKind") == "filing" else "보도"
         snapshot = {"provider": "OpenAI" if provider == "openai" else "Anthropic", "kind": "reported",
-                    "metric": "보도된 연환산 매출 런레이트", "value": f"${value:g}B{suffix}",
-                    "asOf": f"{month} 기준 · {record['reportedAt']} 보도", "tone": provider,
+                    "metric": f"{disclosure}된 연환산 매출 런레이트", "value": f"${value:g}B{suffix}",
+                    "asOf": f"{month} 기준 · {record['reportedAt']} {disclosure}", "tone": provider,
                     "sourceUrl": record["sourceUrl"]}
         index = next((i for i, s in enumerate(result["snapshots"]) if s.get("tone") == provider and s.get("kind") != "tracking"), None)
         if index is None:

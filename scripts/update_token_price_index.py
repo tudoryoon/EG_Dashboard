@@ -177,9 +177,11 @@ def build_payload(previous: dict, fresh: dict[str, list[dict]]) -> dict:
     ] if comparison_date else []
     open_value = by_date["open"].get(comparison_date)
     premium = round(by_date["closed"][comparison_date] / open_value, 2) if open_value else None
+    missing = sorted(key for key in INDICES if not fresh.get(key))
 
     return {
         "updatedAt": latest["date"],
+        **({"staleSeries": missing} if missing else {}),
         "generatedAt": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
         "source": {
             "provider": "Silicon Data",

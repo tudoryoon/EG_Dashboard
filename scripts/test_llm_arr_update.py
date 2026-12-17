@@ -24,6 +24,16 @@ class PublicArrTests(unittest.TestCase):
     def parse(self, body, **kwargs):
         return arr.parse_feed(feed(body, **kwargs), date(2026, 9, 30))[0]
 
+    def test_dated_comparison_in_description_and_company_total_in_body(self):
+        xml = feed("<p>TickerTrends tracked Anthropic's company-wide annualized revenue run rate at $82.33 billion as of October 30, 2026.</p>",
+                   published="Fri, 04 Dec 2026 10:00:00 GMT")
+        xml = xml.replace(b"<item>", b"<item><description>OpenAI&amp;#8217;s tracked ARR rose from $55.20B on October 2 to $56.25B on November 25</description>")
+        points, warnings = arr.parse_feed(xml, date(2026, 12, 17))
+        self.assertFalse(warnings)
+        self.assertEqual([(p["provider"], p["asOf"], p["value"]) for p in points],
+                         [("openai", "2026-10-02", 55.2), ("openai", "2026-11-25", 56.25),
+                          ("anthropic", "2026-10-30", 82.33)])
+
     def test_latest_pair_uses_publication_not_invented_observation(self):
         p = self.parse('<p>TickerTrends latest ARR tracking places OpenAI at $50.44B and Anthropic at $76.8B in annualized revenue run-rate.</p>')
         self.assertEqual([x['value'] for x in p], [50.44, 76.8])
@@ -99,6 +109,26 @@ def reported_csv(**changes):
 
 
 class ReportedArrTests(unittest.TestCase):
+    def test_epoch_recognizes_wsj_and_sec_filings_and_flags_unreviewed_hosts(self):
+        def parse(url):
+            return arr.parse_reported_csv(reported_csv(**{"Source 1": url}), date(2026, 12, 17))
+        self.assertEqual(len(parse("https://www.wsj.com/tech/ai/article")[0]), 1)
+        filings, warnings = parse("https://www.sec.gov/Archives/edgar/data/123/report.htm")
+        self.assertEqual(filings[0]["sourceKind"], "filing")
+        self.assertFalse(warnings)
+        for url in ["https://www.sec.gov/news", "https://wsj.com.example.org/story"]:
+            points, warnings = parse(url)
+            self.assertFalse(points)
+            self.assertTrue(warnings)
+
+    def test_filing_uses_actual_publication_date_not_earlier_press_date(self):
+        text = reported_csv(**{"Company": "Anthropic", "Date": "2026-10-31",
+                               "Annualized revenue (USD)": "81000000000", "Report date": "2026-11-06",
+                               "Source 1": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026072484/anthropicpbc-sx1ax2.htm"})
+        self.assertFalse(arr.parse_reported_csv(text, date(2026, 11, 9))[0])
+        point = arr.parse_reported_csv(text, date(2026, 11, 10))[0][0]
+        self.assertEqual((point["asOf"], point["publishedAt"]), ("2026-10-31", "2026-11-10"))
+
     def test_reported_company_total_month_not_false_exact_date(self):
         points, warnings = arr.parse_reported_csv(reported_csv(), date(2026, 10, 28))
         self.assertEqual(warnings, [])
@@ -187,6 +217,33 @@ class ReportedArrTests(unittest.TestCase):
 
 
 class IndependentBatchTests(unittest.TestCase):
+    def test_partial_arr_and_token_feeds_are_reported(self):
+        with tempfile.TemporaryDirectory(dir=batch.ROOT / "output") as folder:
+            path = Path(folder) / "data.js"
+            data = {"arrRefresh": {"sources": [{"key": "epoch", "status": "ok"},
+                                               {"key": "tickertrends", "status": "failed"}]}}
+            path.write_text("window.llmDashboardData = " + json.dumps(data) + ";")
+            self.assertEqual(batch.stale_sections("update_llm_arr.py", path), ["tickertrends"])
+            path.write_text('window.tokenPriceIndexData = {"staleSeries":["closed"]};')
+            self.assertEqual(batch.stale_sections("update_token_price_index.py", path), ["closed"])
+
+    def test_partial_openrouter_refresh_publishes_good_sections_but_reports_failure(self):
+        with tempfile.TemporaryDirectory(dir=batch.ROOT / 'output') as folder:
+            root = Path(folder)
+            def partial(*args, **kwargs):
+                data = {"implementationSpend": {"stale": True}, "dailyUsage": {"available": True},
+                        "weeklyUsage": {"totalTokens": 42}}
+                (root / "router.js").write_text("window.openrouterRankingsData = " + json.dumps(data) + ";")
+            result = batch.run_task("OpenRouter", "update_openrouter_rankings.py", ["router.js"],
+                                    1, root, partial, batch.validate)
+            self.assertIn("implementationSpend", result["status"])
+            self.assertEqual(result["changed"], ["router.js"])
+            output = root / "github-output"
+            with patch.object(batch, 'TASKS', [()]), patch.object(batch, 'run_task', return_value=result), \
+                    patch.dict(batch.os.environ, {'GITHUB_OUTPUT': str(output), 'GITHUB_STEP_SUMMARY': ''}):
+                batch.main()
+            self.assertIn("failed_count=1", output.read_text())
+
     @classmethod
     def setUpClass(cls):
         (batch.ROOT / 'output').mkdir(exist_ok=True)
