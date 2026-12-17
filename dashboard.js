@@ -13283,16 +13283,47 @@ const MARKET_RS_PERIOD_SERIES = [
 ].map(series => ({ ...series, key: "rs" + series.field, label: "RS " + series.field.toUpperCase() }));
 
 const marketRsPeriodCache = new WeakMap();
+let marketRsWarmupRequest;
+
+function loadMarketRsWarmup() {
+  if (!marketRsWarmupRequest) {
+    marketRsWarmupRequest = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "./data/market-rs-warmup.js?v=" + encodeURIComponent(marketRsData.updatedAt);
+      script.onload = () => {
+        const prior = window.marketRsWarmup;
+        if (!prior?.prices || prior.dates?.length !== 252 || prior.dates.at(-1) >= marketRsData.historyDates[0]) {
+          reject(new Error("Invalid RS lookback history"));
+          return;
+        }
+        marketRsData.periodWarmup = prior;
+        resolve();
+      };
+      script.onerror = () => reject(new Error("Could not load RS lookback history"));
+      document.head.append(script);
+    }).catch(error => {
+      marketRsWarmupRequest = null;
+      throw error;
+    });
+  }
+  return marketRsWarmupRequest;
+}
 
 function marketRsPeriodHistory(data, row, { field, sessions }) {
   const history = data.histories[row.ticker];
-  const cache = marketRsPeriodCache.get(history) ?? {};
+  const warmup = data.periodWarmup;
+  const previous = marketRsPeriodCache.get(history);
+  const cache = previous && previous.warmup === warmup ? previous : { warmup };
   if (cache[field]) return cache[field];
 
   // Rank just this ticker against ALL, rather than sorting the universe for every date.
   const dates = data.historyDates, prices = history.price;
-  const returns = prices.map((price,i) =>
-    price > 0 && prices[i-sessions] > 0 ? price / prices[i-sessions] - 1 : null);
+  const offset = (warmup?.dates.length ?? 0) - sessions;
+  const prior = warmup?.prices[row.ticker];
+  const returns = prices.map((price, i) => {
+    const base = i < sessions ? prior?.[offset + i] : prices[i - sessions];
+    return price > 0 && base > 0 ? price / base - 1 : null;
+  });
   const count = new Uint32Array(dates.length);
   const higher = new Uint32Array(dates.length);
   const equal = new Uint32Array(dates.length);
@@ -13300,9 +13331,12 @@ function marketRsPeriodHistory(data, row, { field, sessions }) {
     if (peer.isIndex) continue;
     const close = data.histories[peer.ticker]?.price;
     if (!close) continue;
-    for (let i = sessions; i < dates.length; i++) {
-      if (returns[i] == null || !(close[i] > 0 && close[i-sessions] > 0)) continue;
-      const change = close[i] / close[i-sessions] - 1;
+    const peerPrior = warmup?.prices[peer.ticker];
+    for (let i = peerPrior ? 0 : sessions; i < dates.length; i++) {
+      if (returns[i] == null || !(close[i] > 0)) continue;
+      const base = i < sessions ? peerPrior[offset + i] : close[i - sessions];
+      if (!(base > 0)) continue;
+      const change = close[i] / base - 1;
       count[i]++;
       if (change > returns[i]) higher[i]++;
       else if (change === returns[i]) equal[i]++;
@@ -14397,6 +14431,19 @@ function createMarketRsChart(canvas, row) {
   attachMarketRsYAxisDrag(chart);
   updateMarketRsSmaReadout(chartLabels, paddedSmaSeries, paddedPrice, latestDataIndex);
   charts.push(chart);
+
+  // Load the prior year only when the visible RS window crosses the history boundary.
+  const incomplete = periodLines.filter(series => startIndex < series.sessions);
+  if (incomplete.length && !marketRsData.periodWarmup) {
+    loadMarketRsWarmup().then(() => {
+      if (chart !== marketRsDetailChart || !canvas.isConnected) return;
+      for (const series of incomplete) {
+        const dataset = chart.data.datasets.find(item => item.rsSeriesKey === series.key);
+        dataset.data = padSeries(marketRsPeriodHistory(marketRsData, row, series).slice(startIndex));
+      }
+      fitMarketRsChartYToVisible(chart);
+    }).catch(error => console.warn("RS lookback:", error));
+  }
 }
 
 function formatMarketRsVolume(value) {

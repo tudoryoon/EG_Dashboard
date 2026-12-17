@@ -44,6 +44,15 @@ assert(scores.slice(0,5).every(x => x === null));
 assert.deepEqual(rankData.rows.map(row=>ranks(row)[5]), [50,50,1,99,99]);
 assert.equal(scores[6], null);
 assert.equal(scores[11], 27); // Published adjusted-close rank supersedes reconstructed prices.
+// Simulate lazy loading after the first chart render. Each period has a different base day.
+const warmPrices = {A: Array(252).fill(null), B: Array(252).fill(100), D: Array(252).fill(200)};
+for (const [i, period] of periods.entries()) warmPrices.A[252 - period.sessions] = i % 2 ? 150 : 50;
+rankData.periodWarmup = {dates: Array(252), prices: warmPrices};
+assert.deepEqual(Array.from(periods, period => context.marketRsPeriodHistory(rankData, rankData.rows[0], period)[0]),
+  [99, 50, 99, 50, 99, 50]);
+assert.equal(ranks(rankData.rows[2])[0], null, 'Do not invent pre-listing prices');
+assert.equal(ranks(rankData.rows[0])[1], null);
+assert.deepEqual(ranks(rankData.rows[0]).slice(5), scores.slice(5));
 const rsChart = section('function createMarketRsChart(', 'function createMarketRsVolumeChart(');
 assert.ok(rsChart.includes('calculateSmaSeries(fullPrice, series.period).slice(startIndex)'));
 assert.ok(!rsChart.includes('calculateEmaSeries'));

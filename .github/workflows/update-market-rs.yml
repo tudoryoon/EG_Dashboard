@@ -109,6 +109,11 @@ jobs:
         continue-on-error: true
         run: python scripts/update_market_breadth.py
 
+      - name: Refresh 2024 lookback closes for period RS charts
+        if: steps.refresh-guard.outputs.refresh_breadth == 'true' || steps.refresh-guard.outputs.refresh_rs == 'true'
+        continue-on-error: true
+        run: python scripts/update_market_rs_warmup.py
+
       - name: Refresh Daily Briefing reported EPS before financial prioritization
         id: earnings-daily
         if: steps.refresh-guard.outputs.refresh_earnings_daily == 'true'
@@ -138,19 +143,19 @@ jobs:
 
       - name: Commit updated market RS history
         run: |
-          if git diff --quiet -- data/market-rs-data.js data/market-trend-score-data.js data/market-rs-financials-data.js data/market-canslim-earnings-data.js data/market-rs-nasdaq100-snapshot.json data/sec-company-tickers-cache.json data/market-rs-financial-adjustments.json data/market-breadth-data.js data/market-breadth-warmup.json.gz; then
+          if git diff --quiet -- data/market-rs-data.js data/market-trend-score-data.js data/market-rs-financials-data.js data/market-canslim-earnings-data.js data/market-rs-nasdaq100-snapshot.json data/sec-company-tickers-cache.json data/market-rs-financial-adjustments.json data/market-breadth-data.js data/market-breadth-warmup.json.gz data/market-rs-warmup.js; then
             echo "No market RS changes detected."
             exit 0
           fi
           # Refreshes can take a while. Rebase generated files onto the latest
           # main before changing index.html cache keys to avoid cross-job races.
-          git stash push -- data/market-rs-data.js data/market-trend-score-data.js data/market-rs-financials-data.js data/market-canslim-earnings-data.js data/market-rs-nasdaq100-snapshot.json data/sec-company-tickers-cache.json data/market-rs-financial-adjustments.json data/market-breadth-data.js data/market-breadth-warmup.json.gz
+          git stash push -- data/market-rs-data.js data/market-trend-score-data.js data/market-rs-financials-data.js data/market-canslim-earnings-data.js data/market-rs-nasdaq100-snapshot.json data/sec-company-tickers-cache.json data/market-rs-financial-adjustments.json data/market-breadth-data.js data/market-breadth-warmup.json.gz data/market-rs-warmup.js
           git pull --rebase origin main
           git stash pop
           python scripts/bump_data_cache_versions.py data/market-rs-data.js data/market-trend-score-data.js data/market-rs-financials-data.js data/market-canslim-earnings-data.js data/market-breadth-data.js
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/market-rs-data.js data/market-trend-score-data.js data/market-rs-financials-data.js data/market-canslim-earnings-data.js data/market-rs-nasdaq100-snapshot.json data/sec-company-tickers-cache.json data/market-rs-financial-adjustments.json data/market-breadth-data.js data/market-breadth-warmup.json.gz index.html
+          git add data/market-rs-data.js data/market-trend-score-data.js data/market-rs-financials-data.js data/market-canslim-earnings-data.js data/market-rs-nasdaq100-snapshot.json data/sec-company-tickers-cache.json data/market-rs-financial-adjustments.json data/market-breadth-data.js data/market-breadth-warmup.json.gz data/market-rs-warmup.js index.html
           git commit -m "Update market RS history" || exit 0
           git pull --rebase origin main
           git push
