@@ -19,6 +19,8 @@ import requests
 import yfinance as yf
 from curl_cffi import requests as curl_requests
 
+from market_listing_dates import exclude_predecessor_prices
+
 
 WIKI_HEADERS = {"User-Agent": "Mozilla/5.0"}
 # Persist the dashboard chart from this date onward. Daily refreshes only need
@@ -1836,6 +1838,7 @@ def build_payload(
     stock_high = high_frame.drop(columns=[BENCHMARK_SYMBOL], errors="ignore")
     stock_low = low_frame.drop(columns=[BENCHMARK_SYMBOL], errors="ignore")
     stock_volume = volume_frame.drop(columns=[BENCHMARK_SYMBOL], errors="ignore")
+    exclude_predecessor_prices(stock_raw_close, stock_adjusted_close, stock_open, stock_high, stock_low, stock_volume)
     market_caps: dict[str, int] = {}
     eligible_tickers: list[str] = []
     for _, member in universe.iterrows():

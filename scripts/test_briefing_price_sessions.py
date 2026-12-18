@@ -11,6 +11,19 @@ import update_market_briefing as briefing
 
 
 class BriefingSessionTests(unittest.TestCase):
+    def test_aglt_does_not_inherit_a_return_from_churchill(self):
+        dates = pd.bdate_range("2026-11-04", periods=3)
+        quotes = pd.DataFrame({("AGLT", "Close"): [10., 20., 22.], ("QQQ", "Close"): [50., 51., 52.]}, index=dates)
+        with patch.object(briefing.yf, "download", return_value=quotes), \
+             patch.object(briefing, "fill_latest_chart_close_gaps"), \
+             patch.object(briefing, "fill_missing_recent_session_gaps"):
+            closes = briefing.fetch_price_frame(["AGLT", "QQQ"])
+        self.assertEqual(closes["QQQ"].tolist(), [50., 51., 52.])
+        history = {"robotics": [{"date": day.date().isoformat()} for day in dates]}
+        panels = [{"items": [{"ticker": "AGLT"}]}]
+        result = briefing.build_stock_correlation_history(closes, panels, history)
+        self.assertEqual(result["returns"]["AGLT"], [None, None, 10.])
+
     def test_cash_proxy_prior_quote_weekend_and_exchange_holiday(self):
         dates = ["2026-09-04", "2026-09-08", "2026-09-09"]
         daily, used = briefing.align_correlation_risk_free(dates, {

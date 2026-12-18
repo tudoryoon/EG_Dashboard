@@ -1,6 +1,22 @@
 {
   "policy": "Remove only separately quantified, non-recurring operating items. Keep reported results when no defensible bridge is available.",
   "quarterOverrides": {
+    "AGLT": [
+      {
+        "period": "FY2026 Q3", "periodStart": "2026-07-01", "periodEnd": "2026-09-30",
+        "filed": "2026-11-16", "currency": "USD", "appendIfMissing": true,
+        "source": "https://www.sec.gov/Archives/edgar/data/2074973/000121390026120842/ea0312344-s1a1_agility.htm",
+        "values": {"revenue": 186499, "grossMarginPct": -915.5, "operatingMarginPct": -44084.4, "ocf": -45477515, "fcf": -49913080},
+        "note": "Legacy Agility (USD), nine months less six months. Net sales 360861 - 174362; FCF = operating cash flow less purchases of property and equipment. H1: https://www.sec.gov/Archives/edgar/data/2074973/000121390026118037/ea0311221-s1_agility.htm"
+      },
+      {
+        "period": "FY2025 Q3", "periodStart": "2025-07-01", "periodEnd": "2025-09-30",
+        "filed": "2026-11-16", "currency": "USD", "appendIfMissing": true,
+        "source": "https://www.sec.gov/Archives/edgar/data/2074973/000121390026120842/ea0312344-s1a1_agility.htm",
+        "values": {"revenue": 1114592, "grossMarginPct": -87.2, "operatingMarginPct": -2362.4, "ocf": -24113794, "fcf": -24429401},
+        "note": "Legacy Agility comparative figures (USD), nine months less six months. Net sales 1739458 - 624866; FCF = operating cash flow less purchases of property and equipment. H1: https://www.sec.gov/Archives/edgar/data/2074973/000121390026118037/ea0311221-s1_agility.htm"
+      }
+    ],
     "ANT": [
       {
         "period": "FY2026 Q3", "periodStart": "2026-07-01", "periodEnd": "2026-09-30",

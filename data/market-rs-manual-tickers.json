@@ -34,6 +34,17 @@
       "sharesOutstanding": 205370944
     },
     {
+      "ticker": "AGLT",
+      "name": "Agility Robotics, Inc.",
+      "memberships": {
+        "sp500": false,
+        "nasdaq100": false,
+        "dowjones": false,
+        "russell2000": false
+      },
+      "sharesOutstanding": 242089880
+    },
+    {
       "ticker": "AIRR",
       "name": "First Trust RBA American Industrial RenaissanceTM ETF",
       "memberships": {

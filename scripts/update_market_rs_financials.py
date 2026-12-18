@@ -1788,6 +1788,9 @@ def main() -> None:
                         raise ValueError(f"No currency-tagged quarterly statements for {ticker}")
                     profile["source"] = "Yahoo Finance quarterly financial statements"
                     profile["basis"] = f"Reported quarterly statements in {profile['currency']}; no FX conversion."
+                if ticker == "AGLT":
+                    # Pre-merger 10-Qs under this CIK describe Churchill XI, not Legacy Agility.
+                    profile["quarters"] = [q for q in profile["quarters"] if (q.get("periodEnd") or "") >= "2026-11-04"]
                 profile = apply_verified_quarters(profile, verified_quarters.get(ticker, []))
                 recompute_quarterly_changes(profile["quarters"])
                 profile["quarters"] = profile["quarters"][:8]

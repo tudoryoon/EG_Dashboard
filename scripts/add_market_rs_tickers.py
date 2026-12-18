@@ -13,6 +13,7 @@ import pandas as pd
 import yfinance as yf
 
 import update_market_rs as rs
+from market_listing_dates import FIRST_TRADING_DATES
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -122,7 +123,7 @@ def download_ohlcv(ticker: str) -> pd.DataFrame:
     # symbol needs the persisted lookback window to calculate RS and Trend.
     frame = yf.download(
         tickers=ticker,
-        start=rs.HISTORY_START_DATE.strftime("%Y-%m-%d"),
+        start=max(rs.HISTORY_START_DATE.strftime("%Y-%m-%d"), FIRST_TRADING_DATES.get(ticker, "")),
         auto_adjust=False,
         progress=False,
         threads=False,

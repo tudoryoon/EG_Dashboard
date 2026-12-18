@@ -22,6 +22,7 @@ import yfinance as yf
 
 from fedwatch_data import build_fedwatch_snapshot as build_official_fedwatch_snapshot
 from index_price_history import item_to_frame, repair_recent_index_frames
+from market_listing_dates import exclude_predecessor_prices
 
 
 OUTPUT_PATH = Path(__file__).resolve().parents[1] / "data" / "market-briefing-data.js"
@@ -443,6 +444,7 @@ SECTOR_GROUPS = [
             {"ticker": "SYM", "label": "SYM US", "name": "Symbotic", "query": "Symbotic stock"},
             {"ticker": "RR", "label": "RR US", "name": "Richtech Robotics", "query": "Richtech Robotics stock"},
             {"ticker": "SERV", "label": "SERV US", "name": "Serve Robotics", "query": "Serve Robotics stock"},
+            {"ticker": "AGLT", "label": "AGLT US", "name": "Agility Robotics", "query": "Agility Robotics AGLT stock"},
         ],
     },
     {
@@ -1022,7 +1024,9 @@ def fetch_price_frame(symbols: list[str]) -> pd.DataFrame:
             close_map[symbol] = close.rename(symbol)
     fill_latest_chart_close_gaps(close_map)
     fill_missing_recent_session_gaps(close_map)
-    return pd.concat(close_map.values(), axis=1).sort_index() if close_map else pd.DataFrame()
+    closes = pd.concat(close_map.values(), axis=1).sort_index() if close_map else pd.DataFrame()
+    exclude_predecessor_prices(closes)
+    return closes
 
 
 def fetch_ohlc_frames(symbols: list[str]) -> dict[str, pd.DataFrame]:
