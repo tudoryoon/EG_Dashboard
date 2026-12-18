@@ -11376,6 +11376,9 @@ function renderMarketRsProvisionalBadge(row) {
     return "";
   }
   const sessions = Number.isFinite(Number(row.historySessions)) ? ` · ${Number(row.historySessions)}거래일` : "";
+  if (Number.isFinite(row.rsRatingAll) && row.rsPeriods?.["1m"] == null && row.historySessions <= 21) {
+    return `<span class="market-rs-provisional-badge" title="첫 거래일 종가부터 같은 기간의 종목별 수익률을 비교한 점수입니다${sessions}">잠정 RS</span>`;
+  }
   return `<span class="market-rs-provisional-badge" title="상장 이력 부족으로 새로 활성화되는 기간 비중을 21거래일 동안 점진 적용 중입니다${sessions}">잠정 RS</span>`;
 }
 

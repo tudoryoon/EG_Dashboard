@@ -60,15 +60,17 @@ class TrendHistoryTests(unittest.TestCase):
         self.assertEqual(full["AAA"]["score"][-53:], recent["AAA"]["score"][-53:])
 
     def test_new_listing_keeps_existing_readiness_rules(self):
-        source, market = fixture(tickers=("IPO", "DRAM", "SPCX", "QNDX"))
+        source, market = fixture(tickers=("IPO", "DRAM", "SPCX", "QNDX", "AGLT", "ANT"))
         for history in source["histories"].values():
             history["price"][:350] = [None] * 350
         rows, histories = build(source, market)
         self.assertTrue(all(value is None for value in histories["IPO"]["score"]))
         self.assertIsNone(histories["DRAM"]["score"][398])
         self.assertIsNotNone(histories["DRAM"]["score"][399])
-        self.assertIsNone(histories["SPCX"]["score"][368])
-        self.assertIsNotNone(histories["SPCX"]["score"][369])
+        for ticker in ("SPCX", "AGLT", "ANT"):
+            self.assertIsNone(histories[ticker]["score"][368])
+            self.assertIsNotNone(histories[ticker]["score"][369])
+            self.assertEqual(next(r for r in rows if r["ticker"] == ticker)["scoreBasis"], "available-history-provisional")
         self.assertIsNone(histories["QNDX"]["score"][398])
         self.assertIsNotNone(histories["QNDX"]["score"][399])
         qndx = next(row for row in rows if row["ticker"] == "QNDX")

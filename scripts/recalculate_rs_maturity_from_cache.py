@@ -55,7 +55,7 @@ def main() -> None:
     period_ratings = rs.build_period_rs_ratings(close_frame)
     limited_history = rs.identify_limited_history_tickers(close_frame)
     provisional = rs.rs_provisional_status(period_ratings, limited_history)
-    ramped_ratings = rs.weighted_rs_rating(period_ratings, limited_history)
+    ramped_ratings = rs.weighted_rs_rating(period_ratings, limited_history, close_frame)
 
     histories = payload.get("histories") or {}
     mature_snapshots = {

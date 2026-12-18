@@ -27,6 +27,8 @@ ATR_MIN_PERIODS = 2
 # Newly listed names can be scored before a full 200-session history is
 # available, once the ticker-specific minimum is met.
 PROVISIONAL_LONG_TREND_MIN_PERIODS_BY_TICKER = {
+    "AGLT": 20,
+    "ANT": 20,
     "DRAM": 50,
     "QNDX": 50,
     "SKHY": 100,

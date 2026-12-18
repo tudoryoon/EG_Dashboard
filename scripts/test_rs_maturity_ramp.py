@@ -47,6 +47,24 @@ def main() -> None:
     assert not bool(detected["MATURE"])
     assert bool(detected["NEW"])
 
+    for symbol in ("AGLT", "ANT"):
+        close[symbol] = close["NEW"]
+        close.loc[dates[listing_offset], symbol] = 100
+    periods = rs.build_period_rs_ratings(close)
+    periods["1m"].loc[dates[listing_offset + 23], "ANT"] = float("nan")
+    scores = rs.weighted_rs_rating(periods, rs.identify_limited_history_tickers(close), close)
+    for symbol in ("AGLT", "ANT"):
+        assert pd.isna(scores[symbol].iloc[listing_offset + 18])
+        for day in (19, 20):
+            end = listing_offset + day
+            matched = close.iloc[[end]].div(close.iloc[listing_offset]).sub(1)
+            assert scores[symbol].iloc[end] == rs.percentile_to_rating(matched)[symbol].iloc[0]
+            assert scores[symbol].iloc[end] != periods["2w"][symbol].iloc[end]
+            assert pd.isna(periods["1m"][symbol].iloc[listing_offset + day])
+        assert scores[symbol].iloc[listing_offset + 21] == periods["1m"][symbol].iloc[listing_offset + 21]
+    assert pd.isna(scores["ANT"].iloc[listing_offset + 23])
+    assert pd.isna(scores["NEW"].iloc[listing_offset + 19])
+
     singleton = pd.DataFrame([[1.0, None], [2.0, 3.0]], columns=["A", "B"])
     singleton_rating = rs.percentile_to_rating(singleton)
     assert singleton_rating.iloc[0]["A"] == 99

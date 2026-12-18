@@ -110,6 +110,8 @@ COLOR_BY_UNIVERSE = {
 }
 RS_WEIGHTS = {"1m": 0.20, "3m": 0.40, "6m": 0.20, "12m": 0.20}
 RS_MATURITY_RAMP_SESSIONS = 21
+EARLY_RS_TICKERS = {"AGLT", "ANT"}
+EARLY_RS_MIN_SESSIONS = 20
 RS_NEW_LISTING_GRACE_SESSIONS = 5
 ATR_WINDOW = 21
 ATR_MIN_PERIODS = 2
@@ -1705,6 +1707,7 @@ def rs_period_maturity_multiplier(history_sessions: int, period_key: str) -> flo
 def weighted_rs_rating(
     period_ratings: dict[str, pd.DataFrame],
     limited_history: pd.Series | None = None,
+    close_frame: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     first = next(iter(period_ratings.values()))
     weighted_sum = pd.DataFrame(0.0, index=first.index, columns=first.columns)
@@ -1722,7 +1725,22 @@ def weighted_rs_rating(
         weighted_sum = weighted_sum.add(component.fillna(0).mul(active_weight), fill_value=0)
         weight_sum = weight_sum.add(active_weight, fill_value=0)
 
-    return weighted_sum.div(weight_sum.where(weight_sum > 0)).round().clip(lower=1, upper=99)
+    rating = weighted_sum.div(weight_sum.where(weight_sum > 0)).round().clip(lower=1, upper=99)
+    # Before the first 21-session return, compare every peer over the same
+    # listing-to-date window. Do not shorten the published 1M series.
+    if close_frame is not None:
+        for ticker in EARLY_RS_TICKERS.intersection(rating.columns):
+            if not limited_history[ticker]:
+                continue
+            dates = close_frame[ticker].dropna().index
+            early = dates[EARLY_RS_MIN_SESSIONS - 1:LOOKBACKS["1m"]]
+            if early.empty:
+                continue
+            base = close_frame.loc[dates[0], rating.columns]
+            returns = close_frame.loc[early, rating.columns].div(base.where(base > 0)).sub(1)
+            rank = percentile_to_rating(returns)[ticker]
+            rating.loc[early, ticker] = rating.loc[early, ticker].fillna(rank)
+    return rating
 
 
 def rs_provisional_status(
@@ -1873,7 +1891,7 @@ def build_payload(
     period_rs_ratings_all = build_period_rs_ratings(stock_adjusted_close)
     limited_history = identify_limited_history_tickers(stock_adjusted_close)
     provisional_status = rs_provisional_status(period_rs_ratings_all, limited_history)
-    rs_rating_all = weighted_rs_rating(period_rs_ratings_all, limited_history)
+    rs_rating_all = weighted_rs_rating(period_rs_ratings_all, limited_history, stock_adjusted_close)
 
     rs_ratings_by_universe = {"all": rs_rating_all}
     for key in UNIVERSES:
@@ -1888,6 +1906,7 @@ def build_payload(
         rs_ratings_by_universe[key] = weighted_rs_rating(
             subset_period_ratings,
             limited_history.reindex(tickers).fillna(False),
+            stock_adjusted_close,
         )
 
     latest_date = rs_rating_all.dropna(how="all").index.max()

@@ -253,7 +253,7 @@ def compute_history_rating(
     else:
         period_ratings = rs.build_period_rs_ratings(price_frame)
         limited_history = rs.identify_limited_history_tickers(price_frame)
-        weighted = rs.weighted_rs_rating(period_ratings, limited_history)
+        weighted = rs.weighted_rs_rating(period_ratings, limited_history, price_frame)
         series = weighted[ticker] if ticker in weighted.columns else pd.Series(index=price_frame.index, dtype=float)
         values = [None if pd.isna(value) else int(value) for value in series.tolist()]
     if values and latest_rating is not None:
@@ -540,6 +540,8 @@ def main() -> None:
         latest_rating = row.get("rsRatingAll")
         history_rating = compute_history_rating(payload, ticker, row.pop("_historyPriceSeries"), latest_rating)
         history["rsRatingAll"] = history_rating
+        if latest_rating is None and ticker in rs.EARLY_RS_TICKERS and history_rating:
+            row["rsRatingAll"] = history_rating[-1]
         update_new_high_flags(row, history)
         row.pop("_history", None)
         row.pop("_latestRatingRef", None)
