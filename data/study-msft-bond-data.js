@@ -11,8 +11,8 @@ window.studyMsftBondData = {
     "maturityDate": "2035-02-12",
     "name": "Microsoft 3.500% Senior Unsecured Notes 2035"
   },
-  "updatedAt": "2026-12-15",
-  "checkedAt": "2026-12-17T01:50:06+00:00",
+  "updatedAt": "2026-12-16",
+  "checkedAt": "2026-12-18T00:47:39+00:00",
   "defaultRange": "3m",
   "source": {
     "name": "iShares LQD official holdings",
@@ -26,7 +26,7 @@ window.studyMsftBondData = {
   },
   "coverage": {
     "startDate": "2025-07-25",
-    "endDate": "2026-12-16",
+    "endDate": "2026-12-17",
     "missingWeekdays": [
       "2025-09-01",
       "2025-11-27",
@@ -39,7 +39,7 @@ window.studyMsftBondData = {
       "2026-07-03",
       "2026-09-07",
       "2026-11-26",
-      "2026-12-16"
+      "2026-12-17"
     ],
     "unavailableDates": [
       "2025-09-01",
@@ -53,7 +53,7 @@ window.studyMsftBondData = {
       "2026-07-03",
       "2026-09-07",
       "2026-11-26",
-      "2026-12-16"
+      "2026-12-17"
     ],
     "notHeldDates": [],
     "errors": [],
@@ -3583,6 +3583,16 @@ window.studyMsftBondData = {
       "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239566&userType=individual&component=holdings&asOfDate=20261215",
       "firstCollectedAt": "2026-12-17T01:50:06+00:00",
       "lastCollectedAt": "2026-12-17T01:50:06+00:00"
+    },
+    {
+      "date": "2026-12-16",
+      "ytmPct": 5.11,
+      "pricePer100": 89.3,
+      "sourceSha256": "c036cd8996e3f19c06c397b99864f05538a155244ff807125dd785499d2df695",
+      "yieldToWorstPct": 5.11,
+      "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239566&userType=individual&component=holdings&asOfDate=20261216",
+      "firstCollectedAt": "2026-12-18T00:47:39+00:00",
+      "lastCollectedAt": "2026-12-18T00:47:39+00:00"
     }
   ]
 };
