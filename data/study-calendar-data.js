@@ -1,15 +1,15 @@
 window.studyCalendarData = {
-  "updatedAt": "2026-12-17",
+  "updatedAt": "2026-12-18",
   "timezone": "America/New_York",
   "displayTimezone": "Asia/Seoul",
-  "calendarToday": "2026-12-16",
+  "calendarToday": "2026-12-17",
   "coverage": {
-    "dailyBriefingUniverse": 234,
+    "dailyBriefingUniverse": 235,
     "matchedEarnings": 9,
     "matchedMacro": 4,
     "windowStart": "2026-12-14",
     "windowEnd": "2027-01-10",
-    "earningsEligible": 233
+    "earningsEligible": 234
   },
   "earningsAudit": {
     "collectionEnd": "2027-02-07",
@@ -49,7 +49,7 @@ window.studyCalendarData = {
         "name": "AbbVie",
         "date": "2027-02-03",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-03"
         ]
@@ -66,8 +66,8 @@ window.studyCalendarData = {
         "ticker": "ACN",
         "name": "Accenture",
         "date": "2026-12-17",
-        "status": "cross-checked",
-        "verificationStatus": "cross-checked",
+        "status": "cached",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2026-12-17"
         ]
@@ -79,6 +79,12 @@ window.studyCalendarData = {
         "dateRange": [
           "2027-02-17"
         ]
+      },
+      {
+        "ticker": "AGLT",
+        "name": "Agility Robotics",
+        "status": "unconfirmed",
+        "dateRange": []
       },
       {
         "ticker": "AKAM",
@@ -109,7 +115,7 @@ window.studyCalendarData = {
         "name": "AMD",
         "date": "2027-02-02",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-02"
         ]
@@ -119,7 +125,7 @@ window.studyCalendarData = {
         "name": "Amgen",
         "date": "2027-02-02",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-02"
         ]
@@ -137,7 +143,7 @@ window.studyCalendarData = {
         "name": "Amazon",
         "date": "2027-02-04",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-04"
         ]
@@ -169,7 +175,7 @@ window.studyCalendarData = {
         "name": "Amphenol",
         "date": "2027-01-27",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-27"
         ]
@@ -178,8 +184,8 @@ window.studyCalendarData = {
         "ticker": "APLD",
         "name": "Applied Digital",
         "date": "2027-01-06",
-        "status": "cross-checked",
-        "verificationStatus": "cross-checked",
+        "status": "cached",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-06"
         ]
@@ -197,7 +203,7 @@ window.studyCalendarData = {
         "name": "Arm",
         "date": "2027-02-03",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-03"
         ]
@@ -206,8 +212,8 @@ window.studyCalendarData = {
         "ticker": "ARQQ",
         "name": "Arqit Quantum",
         "date": "2026-12-17",
-        "status": "cross-checked",
-        "verificationStatus": "cross-checked",
+        "status": "cached",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2026-12-17"
         ]
@@ -217,7 +223,7 @@ window.studyCalendarData = {
         "name": "ASML",
         "date": "2027-01-27",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-27"
         ]
@@ -235,7 +241,7 @@ window.studyCalendarData = {
         "name": "ASE Technology",
         "date": "2027-02-04",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-04"
         ]
@@ -245,7 +251,7 @@ window.studyCalendarData = {
         "name": "ATI",
         "date": "2027-02-02",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-02"
         ]
@@ -271,7 +277,7 @@ window.studyCalendarData = {
         "name": "Barrick Mining",
         "date": "2027-02-04",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-04"
         ]
@@ -281,7 +287,7 @@ window.studyCalendarData = {
         "name": "Boeing",
         "date": "2027-01-26",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-26"
         ]
@@ -299,7 +305,7 @@ window.studyCalendarData = {
         "name": "Bank of America",
         "date": "2027-01-15",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-15"
         ]
@@ -309,7 +315,7 @@ window.studyCalendarData = {
         "name": "Bloom Energy",
         "date": "2027-02-04",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-04"
         ]
@@ -318,8 +324,8 @@ window.studyCalendarData = {
         "ticker": "BHP",
         "name": "BHP",
         "date": "2026-12-22",
-        "status": "single-source",
-        "verificationStatus": "single-source",
+        "status": "cached",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2026-12-22"
         ]
@@ -348,7 +354,7 @@ window.studyCalendarData = {
         "name": "BitMine",
         "date": "2027-01-12",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-12"
         ]
@@ -372,7 +378,7 @@ window.studyCalendarData = {
         "name": "Citigroup",
         "date": "2027-01-14",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-14"
         ]
@@ -400,8 +406,8 @@ window.studyCalendarData = {
         "ticker": "CCL",
         "name": "Carnival",
         "date": "2026-12-18",
-        "status": "cross-checked",
-        "verificationStatus": "cross-checked",
+        "status": "cached",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2026-12-18"
         ]
@@ -435,7 +441,7 @@ window.studyCalendarData = {
         "name": "Celestica",
         "date": "2027-01-27",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-27"
         ]
@@ -445,7 +451,7 @@ window.studyCalendarData = {
         "name": "Coherent",
         "date": "2027-02-03",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-03"
         ]
@@ -463,7 +469,7 @@ window.studyCalendarData = {
         "name": "ConocoPhillips",
         "date": "2027-02-04",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-04"
         ]
@@ -548,7 +554,7 @@ window.studyCalendarData = {
         "name": "Cognizant",
         "date": "2027-02-03",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-03"
         ]
@@ -566,7 +572,7 @@ window.studyCalendarData = {
         "name": "Chevron",
         "date": "2027-01-29",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-29"
         ]
@@ -664,7 +670,7 @@ window.studyCalendarData = {
         "name": "e.l.f. Beauty",
         "date": "2027-02-03",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-03"
         ]
@@ -698,7 +704,7 @@ window.studyCalendarData = {
         "name": "Eaton",
         "date": "2027-02-02",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-02"
         ]
@@ -745,7 +751,7 @@ window.studyCalendarData = {
         "name": "F5, Inc.",
         "date": "2027-01-26",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-26"
         ]
@@ -763,7 +769,7 @@ window.studyCalendarData = {
         "name": "Fluence Energy",
         "date": "2027-02-03",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-03"
         ]
@@ -789,7 +795,7 @@ window.studyCalendarData = {
         "name": "Fortinet",
         "date": "2027-02-04",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-04"
         ]
@@ -799,7 +805,7 @@ window.studyCalendarData = {
         "name": "Genpact",
         "date": "2027-02-04",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-04"
         ]
@@ -809,7 +815,7 @@ window.studyCalendarData = {
         "name": "General Dynamics",
         "date": "2027-01-27",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-27"
         ]
@@ -830,7 +836,7 @@ window.studyCalendarData = {
         "name": "GE Vernova",
         "date": "2027-01-27",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-27"
         ]
@@ -867,7 +873,7 @@ window.studyCalendarData = {
         "name": "Galaxy Digital",
         "date": "2027-02-02",
         "status": "outside-window",
-        "verificationStatus": "single-source",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-02"
         ]
@@ -888,7 +894,7 @@ window.studyCalendarData = {
         "name": "Alphabet",
         "date": "2027-02-03",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-03"
         ]
@@ -917,7 +923,7 @@ window.studyCalendarData = {
         "name": "Huntington Ingalls",
         "date": "2027-02-04",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-04"
         ]
@@ -951,7 +957,7 @@ window.studyCalendarData = {
         "name": "IBM",
         "date": "2027-01-27",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-27"
         ]
@@ -961,7 +967,7 @@ window.studyCalendarData = {
         "name": "Illumina",
         "date": "2027-02-04",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-04"
         ]
@@ -989,7 +995,7 @@ window.studyCalendarData = {
         "name": "Iris Energy",
         "date": "2027-02-04",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-04"
         ]
@@ -1010,7 +1016,7 @@ window.studyCalendarData = {
         "name": "Gartner",
         "date": "2027-02-02",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-02"
         ]
@@ -1031,7 +1037,7 @@ window.studyCalendarData = {
         "name": "JPMorgan",
         "date": "2027-01-14",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-14"
         ]
@@ -1114,7 +1120,7 @@ window.studyCalendarData = {
         "name": "Lumentum",
         "date": "2027-02-02",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-02"
         ]
@@ -1124,7 +1130,7 @@ window.studyCalendarData = {
         "name": "Eli Lilly",
         "date": "2027-02-03",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-03"
         ]
@@ -1145,7 +1151,7 @@ window.studyCalendarData = {
         "name": "Lam Research",
         "date": "2027-01-27",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-27"
         ]
@@ -1171,7 +1177,7 @@ window.studyCalendarData = {
         "name": "Southwest Airlines",
         "date": "2027-01-27",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-27"
         ]
@@ -1181,7 +1187,7 @@ window.studyCalendarData = {
         "name": "Las Vegas Sands",
         "date": "2027-01-27",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-27"
         ]
@@ -1218,7 +1224,7 @@ window.studyCalendarData = {
         "name": "Meta",
         "date": "2027-01-27",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-27"
         ]
@@ -1244,7 +1250,7 @@ window.studyCalendarData = {
         "name": "Marathon Petroleum",
         "date": "2027-02-02",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-02"
         ]
@@ -1254,7 +1260,7 @@ window.studyCalendarData = {
         "name": "Merck",
         "date": "2027-02-02",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-02"
         ]
@@ -1291,7 +1297,7 @@ window.studyCalendarData = {
         "name": "Microsoft",
         "date": "2027-01-27",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-27"
         ]
@@ -1301,7 +1307,7 @@ window.studyCalendarData = {
         "name": "MicroStrategy",
         "date": "2027-02-04",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-04"
         ]
@@ -1310,8 +1316,8 @@ window.studyCalendarData = {
         "ticker": "MU",
         "name": "Micron",
         "date": "2026-12-17",
-        "status": "cross-checked",
-        "verificationStatus": "cross-checked",
+        "status": "cached",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2026-12-17"
         ]
@@ -1356,7 +1362,7 @@ window.studyCalendarData = {
         "name": "Netflix",
         "date": "2027-01-21",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-21"
         ]
@@ -1365,8 +1371,8 @@ window.studyCalendarData = {
         "ticker": "NKE",
         "name": "Nike",
         "date": "2026-12-17",
-        "status": "cross-checked",
-        "verificationStatus": "cross-checked",
+        "status": "cached",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2026-12-17"
         ]
@@ -1376,7 +1382,7 @@ window.studyCalendarData = {
         "name": "Northrop Grumman",
         "date": "2027-01-26",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-26"
         ]
@@ -1386,7 +1392,7 @@ window.studyCalendarData = {
         "name": "ServiceNow",
         "date": "2027-01-27",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-27"
         ]
@@ -1428,7 +1434,7 @@ window.studyCalendarData = {
         "name": "Novo Nordisk",
         "date": "2027-02-03",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-03"
         ]
@@ -1438,7 +1444,7 @@ window.studyCalendarData = {
         "name": "Novartis",
         "date": "2027-02-03",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-03"
         ]
@@ -1510,8 +1516,8 @@ window.studyCalendarData = {
         "ticker": "ORCL",
         "name": "Oracle",
         "date": "2026-12-14",
-        "status": "single-source",
-        "verificationStatus": "single-source",
+        "status": "cached",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2026-12-14"
         ]
@@ -1521,7 +1527,7 @@ window.studyCalendarData = {
         "name": "Blue Owl Capital",
         "date": "2027-02-04",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-04"
         ]
@@ -1619,7 +1625,7 @@ window.studyCalendarData = {
         "name": "Qualcomm",
         "date": "2027-02-03",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-03"
         ]
@@ -1637,7 +1643,7 @@ window.studyCalendarData = {
         "name": "Roblox",
         "date": "2027-02-04",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-04"
         ]
@@ -1666,7 +1672,7 @@ window.studyCalendarData = {
         "name": "Reddit",
         "date": "2027-02-04",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-04"
         ]
@@ -1698,11 +1704,11 @@ window.studyCalendarData = {
       {
         "ticker": "RR",
         "name": "Richtech Robotics",
-        "date": "2026-12-16",
+        "date": "2026-12-18",
         "status": "conflict",
         "verificationStatus": "conflict",
         "candidateDates": [
-          "2026-12-16",
+          "2026-12-18",
           "2027-01-19"
         ]
       },
@@ -1711,7 +1717,7 @@ window.studyCalendarData = {
         "name": "RTX",
         "date": "2027-01-26",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-26"
         ]
@@ -1721,7 +1727,7 @@ window.studyCalendarData = {
         "name": "Starbucks",
         "date": "2027-01-27",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-27"
         ]
@@ -1779,7 +1785,7 @@ window.studyCalendarData = {
         "name": "SLB",
         "date": "2027-01-22",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-22"
         ]
@@ -1789,7 +1795,7 @@ window.studyCalendarData = {
         "name": "Super Micro",
         "date": "2027-02-02",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-02"
         ]
@@ -1807,7 +1813,7 @@ window.studyCalendarData = {
         "name": "Sandisk",
         "date": "2027-02-04",
         "status": "outside-window",
-        "verificationStatus": "single-source",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-02-04"
         ]
@@ -1833,7 +1839,7 @@ window.studyCalendarData = {
         "name": "SpaceX",
         "date": "2027-01-19",
         "status": "outside-window",
-        "verificationStatus": "single-source",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-19"
         ]
@@ -1862,7 +1868,7 @@ window.studyCalendarData = {
         "name": "Seagate",
         "date": "2027-01-26",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-26"
         ]
@@ -1883,7 +1889,7 @@ window.studyCalendarData = {
         "name": "AT&T",
         "date": "2027-01-27",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-27"
         ]
@@ -1928,7 +1934,7 @@ window.studyCalendarData = {
         "name": "Tesla",
         "date": "2027-01-27",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-27"
         ]
@@ -1975,7 +1981,7 @@ window.studyCalendarData = {
         "name": "Texas Instruments",
         "date": "2027-01-26",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-26"
         ]
@@ -2031,7 +2037,7 @@ window.studyCalendarData = {
         "name": "Union Pacific",
         "date": "2027-01-26",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-26"
         ]
@@ -2041,7 +2047,7 @@ window.studyCalendarData = {
         "name": "UPS",
         "date": "2027-01-26",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-26"
         ]
@@ -2123,7 +2129,7 @@ window.studyCalendarData = {
         "name": "Wells Fargo",
         "date": "2027-01-14",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-14"
         ]
@@ -2149,7 +2155,7 @@ window.studyCalendarData = {
         "name": "Exxon Mobil",
         "date": "2027-01-29",
         "status": "outside-window",
-        "verificationStatus": "cross-checked",
+        "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-29"
         ]
@@ -2165,33 +2171,32 @@ window.studyCalendarData = {
     ],
     "sources": {
       "Nasdaq": {
-        "successfulChecks": 30,
-        "failedChecks": 10,
+        "successfulChecks": 0,
+        "failedChecks": 40,
         "lastSuccessAt": "2026-12-17T11:10:11+09:00",
         "warnings": [
-          "2026-12-23: RuntimeError: Nasdaq earnings request failed for 2026-12-23: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)",
-          "2026-12-24: RuntimeError: Nasdaq earnings request failed for 2026-12-24: Nasdaq missing rows; not a verified empty day",
-          "2026-12-25: RuntimeError: Nasdaq earnings request failed for 2026-12-25: Nasdaq missing rows; not a verified empty day",
-          "2026-12-29: RuntimeError: Nasdaq earnings request failed for 2026-12-29: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)",
-          "2026-12-31: RuntimeError: Nasdaq earnings request failed for 2026-12-31: Nasdaq missing rows; not a verified empty day",
-          "2027-01-01: RuntimeError: Nasdaq earnings request failed for 2027-01-01: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)",
-          "2027-01-25: RuntimeError: Nasdaq earnings request failed for 2027-01-25: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)",
-          "2027-01-28: RuntimeError: Nasdaq earnings request failed for 2027-01-28: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)"
+          "2026-12-14: RuntimeError: Nasdaq earnings request failed for 2026-12-14: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)",
+          "2026-12-15: RuntimeError: Nasdaq earnings request failed for 2026-12-15: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)",
+          "2026-12-16: RuntimeError: Nasdaq earnings request failed for 2026-12-16: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)",
+          "2026-12-17: RuntimeError: Nasdaq earnings request failed for 2026-12-17: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)",
+          "2026-12-18: RuntimeError: Nasdaq earnings request failed for 2026-12-18: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)",
+          "2026-12-21: RuntimeError: Nasdaq earnings request failed for 2026-12-21: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)",
+          "2026-12-22: RuntimeError: Nasdaq earnings request failed for 2026-12-22: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)",
+          "2026-12-23: RuntimeError: Nasdaq earnings request failed for 2026-12-23: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)"
         ]
       },
       "Yahoo": {
-        "successfulChecks": 233,
+        "successfulChecks": 234,
         "failedChecks": 0,
-        "lastSuccessAt": "2026-12-17T11:10:11+09:00",
+        "lastSuccessAt": "2026-12-18T11:09:55+09:00",
         "warnings": []
       }
     },
-    "checkedAt": "2026-12-17T11:10:11+09:00",
+    "checkedAt": "2026-12-18T11:09:55+09:00",
     "counts": {
       "outside-window": 222,
-      "cross-checked": 6,
-      "unconfirmed": 2,
-      "single-source": 2,
+      "cached": 8,
+      "unconfirmed": 3,
       "excluded-etf": 1,
       "conflict": 1
     }
@@ -2223,10 +2228,10 @@ window.studyCalendarData = {
           "sector": "네오클라우드",
           "sourceLabel": "Nasdaq",
           "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-14",
-          "verificationStatus": "single-source",
-          "verificationLabel": "예상·단일 출처",
-          "stale": false,
-          "note": "예상·단일 출처 · Nasdaq · 회계분기 종료 Nov/2026 · EPS 컨센서스 $1.56",
+          "verificationStatus": "cached",
+          "verificationLabel": "이전 일정 유지·재확인",
+          "stale": true,
+          "note": "이전 일정 유지·재확인 · Nasdaq · 회계분기 종료 Nov/2026 · EPS 컨센서스 $1.56",
           "evidence": [
             {
               "source": "Nasdaq",
@@ -2251,44 +2256,6 @@ window.studyCalendarData = {
           "kstDate": "2026-12-15"
         },
         {
-          "ticker": "RR",
-          "date": "2026-12-16",
-          "usDate": "2026-12-16",
-          "kstDate": "2026-12-16",
-          "time": "시간 미정",
-          "session": "",
-          "kind": "earnings",
-          "confirmed": false,
-          "title": "Richtech Robotics (RR) 실적 발표",
-          "sector": "로봇",
-          "sourceLabel": "Yahoo",
-          "sourceUrl": "https://finance.yahoo.com/quote/RR/",
-          "verificationStatus": "conflict",
-          "verificationLabel": "날짜 불일치·재확인",
-          "stale": false,
-          "note": "날짜 불일치·재확인 · Yahoo · Yahoo 2026-12-16, Nasdaq 2027-01-19",
-          "evidence": [
-            {
-              "source": "Yahoo",
-              "date": "2026-12-16",
-              "session": "",
-              "url": "https://finance.yahoo.com/quote/RR/",
-              "fetchedAt": "2026-12-17T11:10:11+09:00",
-              "providerEstimate": true,
-              "dateRange": null
-            },
-            {
-              "source": "Nasdaq",
-              "date": "2027-01-19",
-              "session": "",
-              "url": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-19",
-              "fetchedAt": "2026-12-17T11:10:11+09:00",
-              "providerEstimate": null,
-              "dateRange": null
-            }
-          ]
-        },
-        {
           "ticker": "MU",
           "date": "2026-12-17",
           "usDate": "2026-12-17",
@@ -2301,10 +2268,10 @@ window.studyCalendarData = {
           "sector": "반도체(대형주)",
           "sourceLabel": "Nasdaq + Yahoo",
           "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-17",
-          "verificationStatus": "cross-checked",
-          "verificationLabel": "예상·교차 확인",
-          "stale": false,
-          "note": "예상·교차 확인 · Nasdaq + Yahoo · 회계분기 종료 Nov/2026 · EPS 컨센서스 $38.22",
+          "verificationStatus": "cached",
+          "verificationLabel": "이전 일정 유지·재확인",
+          "stale": true,
+          "note": "이전 일정 유지·재확인 · Nasdaq + Yahoo · 회계분기 종료 Nov/2026 · EPS 컨센서스 $38.22",
           "evidence": [
             {
               "source": "Nasdaq",
@@ -2320,7 +2287,7 @@ window.studyCalendarData = {
               "date": "2026-12-17",
               "session": "",
               "url": "https://finance.yahoo.com/quote/MU/",
-              "fetchedAt": "2026-12-17T11:10:11+09:00",
+              "fetchedAt": "2026-12-18T11:09:55+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2339,10 +2306,10 @@ window.studyCalendarData = {
           "sector": "경기 소비재",
           "sourceLabel": "Nasdaq + Yahoo",
           "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-17",
-          "verificationStatus": "cross-checked",
-          "verificationLabel": "예상·교차 확인",
-          "stale": false,
-          "note": "예상·교차 확인 · Nasdaq + Yahoo · 회계분기 종료 Nov/2026 · EPS 컨센서스 $0.36",
+          "verificationStatus": "cached",
+          "verificationLabel": "이전 일정 유지·재확인",
+          "stale": true,
+          "note": "이전 일정 유지·재확인 · Nasdaq + Yahoo · 회계분기 종료 Nov/2026 · EPS 컨센서스 $0.36",
           "evidence": [
             {
               "source": "Nasdaq",
@@ -2358,7 +2325,7 @@ window.studyCalendarData = {
               "date": "2026-12-17",
               "session": "",
               "url": "https://finance.yahoo.com/quote/NKE/",
-              "fetchedAt": "2026-12-17T11:10:11+09:00",
+              "fetchedAt": "2026-12-18T11:09:55+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2377,10 +2344,10 @@ window.studyCalendarData = {
           "sector": "IT 컨설팅",
           "sourceLabel": "Nasdaq + Yahoo",
           "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-17",
-          "verificationStatus": "cross-checked",
-          "verificationLabel": "예상·교차 확인",
-          "stale": false,
-          "note": "예상·교차 확인 · Nasdaq + Yahoo · 회계분기 종료 Nov/2026 · EPS 컨센서스 $3.90",
+          "verificationStatus": "cached",
+          "verificationLabel": "이전 일정 유지·재확인",
+          "stale": true,
+          "note": "이전 일정 유지·재확인 · Nasdaq + Yahoo · 회계분기 종료 Nov/2026 · EPS 컨센서스 $3.90",
           "evidence": [
             {
               "source": "Nasdaq",
@@ -2396,7 +2363,7 @@ window.studyCalendarData = {
               "date": "2026-12-17",
               "session": "",
               "url": "https://finance.yahoo.com/quote/ACN/",
-              "fetchedAt": "2026-12-17T11:10:11+09:00",
+              "fetchedAt": "2026-12-18T11:09:55+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2415,10 +2382,10 @@ window.studyCalendarData = {
           "sector": "양자보안",
           "sourceLabel": "Nasdaq + Yahoo",
           "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-17",
-          "verificationStatus": "cross-checked",
-          "verificationLabel": "예상·교차 확인",
-          "stale": false,
-          "note": "예상·교차 확인 · Nasdaq + Yahoo · 회계분기 종료 Sep/2026",
+          "verificationStatus": "cached",
+          "verificationLabel": "이전 일정 유지·재확인",
+          "stale": true,
+          "note": "이전 일정 유지·재확인 · Nasdaq + Yahoo · 회계분기 종료 Sep/2026",
           "evidence": [
             {
               "source": "Nasdaq",
@@ -2434,7 +2401,7 @@ window.studyCalendarData = {
               "date": "2026-12-17",
               "session": "",
               "url": "https://finance.yahoo.com/quote/ARQQ/",
-              "fetchedAt": "2026-12-17T11:10:11+09:00",
+              "fetchedAt": "2026-12-18T11:09:55+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2465,10 +2432,10 @@ window.studyCalendarData = {
           "sector": "여행 & 레저",
           "sourceLabel": "Nasdaq + Yahoo",
           "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-18",
-          "verificationStatus": "cross-checked",
-          "verificationLabel": "예상·교차 확인",
-          "stale": false,
-          "note": "예상·교차 확인 · Nasdaq + Yahoo · 회계분기 종료 Nov/2026 · EPS 컨센서스 $0.23",
+          "verificationStatus": "cached",
+          "verificationLabel": "이전 일정 유지·재확인",
+          "stale": true,
+          "note": "이전 일정 유지·재확인 · Nasdaq + Yahoo · 회계분기 종료 Nov/2026 · EPS 컨센서스 $0.23",
           "evidence": [
             {
               "source": "Nasdaq",
@@ -2484,8 +2451,46 @@ window.studyCalendarData = {
               "date": "2026-12-18",
               "session": "",
               "url": "https://finance.yahoo.com/quote/CCL/",
-              "fetchedAt": "2026-12-17T11:10:11+09:00",
+              "fetchedAt": "2026-12-18T11:09:55+09:00",
               "providerEstimate": false,
+              "dateRange": null
+            }
+          ]
+        },
+        {
+          "ticker": "RR",
+          "date": "2026-12-18",
+          "usDate": "2026-12-18",
+          "kstDate": "2026-12-18",
+          "time": "시간 미정",
+          "session": "",
+          "kind": "earnings",
+          "confirmed": false,
+          "title": "Richtech Robotics (RR) 실적 발표",
+          "sector": "로봇",
+          "sourceLabel": "Yahoo",
+          "sourceUrl": "https://finance.yahoo.com/quote/RR/",
+          "verificationStatus": "conflict",
+          "verificationLabel": "날짜 불일치·재확인",
+          "stale": false,
+          "note": "날짜 불일치·재확인 · Yahoo · Yahoo 2026-12-18, Nasdaq 2027-01-19",
+          "evidence": [
+            {
+              "source": "Yahoo",
+              "date": "2026-12-18",
+              "session": "",
+              "url": "https://finance.yahoo.com/quote/RR/",
+              "fetchedAt": "2026-12-18T11:09:55+09:00",
+              "providerEstimate": true,
+              "dateRange": null
+            },
+            {
+              "source": "Nasdaq",
+              "date": "2027-01-19",
+              "session": "",
+              "url": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-19",
+              "fetchedAt": "2026-12-17T11:10:11+09:00",
+              "providerEstimate": null,
               "dateRange": null
             }
           ]
@@ -2511,10 +2516,10 @@ window.studyCalendarData = {
           "sector": "원자재",
           "sourceLabel": "Nasdaq",
           "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-22",
-          "verificationStatus": "single-source",
-          "verificationLabel": "예상·단일 출처",
-          "stale": false,
-          "note": "예상·단일 출처 · Nasdaq · 회계분기 종료 Sep/2026",
+          "verificationStatus": "cached",
+          "verificationLabel": "이전 일정 유지·재확인",
+          "stale": true,
+          "note": "이전 일정 유지·재확인 · Nasdaq · 회계분기 종료 Sep/2026",
           "evidence": [
             {
               "source": "Nasdaq",
@@ -2577,10 +2582,10 @@ window.studyCalendarData = {
           "sector": "네오클라우드",
           "sourceLabel": "Nasdaq + Yahoo",
           "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-06",
-          "verificationStatus": "cross-checked",
-          "verificationLabel": "예상·교차 확인",
-          "stale": false,
-          "note": "예상·교차 확인 · Nasdaq + Yahoo · 회계분기 종료 Nov/2026 · EPS 컨센서스 ($0.47)",
+          "verificationStatus": "cached",
+          "verificationLabel": "이전 일정 유지·재확인",
+          "stale": true,
+          "note": "이전 일정 유지·재확인 · Nasdaq + Yahoo · 회계분기 종료 Nov/2026 · EPS 컨센서스 ($0.47)",
           "evidence": [
             {
               "source": "Nasdaq",
@@ -2596,7 +2601,7 @@ window.studyCalendarData = {
               "date": "2027-01-06",
               "session": "",
               "url": "https://finance.yahoo.com/quote/APLD/",
-              "fetchedAt": "2026-12-17T11:10:11+09:00",
+              "fetchedAt": "2026-12-18T11:09:55+09:00",
               "providerEstimate": true,
               "dateRange": null
             }
