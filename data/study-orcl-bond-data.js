@@ -11,8 +11,8 @@ window.studyOrclBondData = {
     "maturityDate": "2031-02-04",
     "name": "Oracle 4.950% Senior Unsecured Notes 2031"
   },
-  "updatedAt": "2026-12-16",
-  "checkedAt": "2026-12-18T00:47:35+00:00",
+  "updatedAt": "2026-12-17",
+  "checkedAt": "2026-12-19T00:41:59+00:00",
   "defaultRange": "3m",
   "source": {
     "name": "iShares LQD official holdings",
@@ -26,7 +26,7 @@ window.studyOrclBondData = {
   },
   "coverage": {
     "startDate": "2026-02-04",
-    "endDate": "2026-12-17",
+    "endDate": "2026-12-18",
     "missingWeekdays": [
       "2026-02-16",
       "2026-04-03",
@@ -34,7 +34,7 @@ window.studyOrclBondData = {
       "2026-07-03",
       "2026-09-07",
       "2026-11-26",
-      "2026-12-17"
+      "2026-12-18"
     ],
     "unavailableDates": [
       "2026-02-16",
@@ -43,7 +43,7 @@ window.studyOrclBondData = {
       "2026-07-03",
       "2026-09-07",
       "2026-11-26",
-      "2026-12-17"
+      "2026-12-18"
     ],
     "notHeldDates": [],
     "errors": [],
@@ -2253,6 +2253,16 @@ window.studyOrclBondData = {
       "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239566&userType=individual&component=holdings&asOfDate=20261216",
       "firstCollectedAt": "2026-12-18T00:47:35+00:00",
       "lastCollectedAt": "2026-12-18T00:47:35+00:00"
+    },
+    {
+      "date": "2026-12-17",
+      "ytmPct": 8.06,
+      "pricePer100": 89.16,
+      "sourceSha256": "c61afcbdaf61e000a115c30a58d69eb27b0b061ada49c03a3f9bc44c8b24515b",
+      "yieldToWorstPct": 8.06,
+      "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239566&userType=individual&component=holdings&asOfDate=20261217",
+      "firstCollectedAt": "2026-12-19T00:41:59+00:00",
+      "lastCollectedAt": "2026-12-19T00:41:59+00:00"
     }
   ]
 };
