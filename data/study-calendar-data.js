@@ -1,8 +1,8 @@
 window.studyCalendarData = {
-  "updatedAt": "2026-12-18",
+  "updatedAt": "2026-12-19",
   "timezone": "America/New_York",
   "displayTimezone": "Asia/Seoul",
-  "calendarToday": "2026-12-17",
+  "calendarToday": "2026-12-18",
   "coverage": {
     "dailyBriefingUniverse": 235,
     "matchedEarnings": 9,
@@ -862,9 +862,8 @@ window.studyCalendarData = {
         "name": "Corning",
         "date": "2027-01-27",
         "status": "outside-window",
-        "verificationStatus": "conflict",
+        "verificationStatus": "cached",
         "candidateDates": [
-          "2027-01-26",
           "2027-01-27"
         ]
       },
@@ -1704,11 +1703,11 @@ window.studyCalendarData = {
       {
         "ticker": "RR",
         "name": "Richtech Robotics",
-        "date": "2026-12-18",
+        "date": "2026-12-28",
         "status": "conflict",
         "verificationStatus": "conflict",
         "candidateDates": [
-          "2026-12-18",
+          "2026-12-28",
           "2027-01-19"
         ]
       },
@@ -2188,11 +2187,11 @@ window.studyCalendarData = {
       "Yahoo": {
         "successfulChecks": 234,
         "failedChecks": 0,
-        "lastSuccessAt": "2026-12-18T11:09:55+09:00",
+        "lastSuccessAt": "2026-12-19T11:10:22+09:00",
         "warnings": []
       }
     },
-    "checkedAt": "2026-12-18T11:09:55+09:00",
+    "checkedAt": "2026-12-19T11:10:22+09:00",
     "counts": {
       "outside-window": 222,
       "cached": 8,
@@ -2266,12 +2265,12 @@ window.studyCalendarData = {
           "confirmed": false,
           "title": "Micron (MU) 실적 발표",
           "sector": "반도체(대형주)",
-          "sourceLabel": "Nasdaq + Yahoo",
+          "sourceLabel": "Nasdaq",
           "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-17",
           "verificationStatus": "cached",
           "verificationLabel": "이전 일정 유지·재확인",
           "stale": true,
-          "note": "이전 일정 유지·재확인 · Nasdaq + Yahoo · 회계분기 종료 Nov/2026 · EPS 컨센서스 $38.22",
+          "note": "이전 일정 유지·재확인 · Nasdaq · 회계분기 종료 Nov/2026 · EPS 컨센서스 $38.22",
           "evidence": [
             {
               "source": "Nasdaq",
@@ -2280,15 +2279,6 @@ window.studyCalendarData = {
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-17",
               "fetchedAt": "2026-12-17T11:10:11+09:00",
               "providerEstimate": null,
-              "dateRange": null
-            },
-            {
-              "source": "Yahoo",
-              "date": "2026-12-17",
-              "session": "",
-              "url": "https://finance.yahoo.com/quote/MU/",
-              "fetchedAt": "2026-12-18T11:09:55+09:00",
-              "providerEstimate": false,
               "dateRange": null
             }
           ]
@@ -2304,12 +2294,12 @@ window.studyCalendarData = {
           "confirmed": false,
           "title": "Nike (NKE) 실적 발표",
           "sector": "경기 소비재",
-          "sourceLabel": "Nasdaq + Yahoo",
+          "sourceLabel": "Nasdaq",
           "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-17",
           "verificationStatus": "cached",
           "verificationLabel": "이전 일정 유지·재확인",
           "stale": true,
-          "note": "이전 일정 유지·재확인 · Nasdaq + Yahoo · 회계분기 종료 Nov/2026 · EPS 컨센서스 $0.36",
+          "note": "이전 일정 유지·재확인 · Nasdaq · 회계분기 종료 Nov/2026 · EPS 컨센서스 $0.36",
           "evidence": [
             {
               "source": "Nasdaq",
@@ -2318,15 +2308,6 @@ window.studyCalendarData = {
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-17",
               "fetchedAt": "2026-12-17T11:10:11+09:00",
               "providerEstimate": null,
-              "dateRange": null
-            },
-            {
-              "source": "Yahoo",
-              "date": "2026-12-17",
-              "session": "",
-              "url": "https://finance.yahoo.com/quote/NKE/",
-              "fetchedAt": "2026-12-18T11:09:55+09:00",
-              "providerEstimate": false,
               "dateRange": null
             }
           ]
@@ -2342,12 +2323,12 @@ window.studyCalendarData = {
           "confirmed": false,
           "title": "Accenture (ACN) 실적 발표",
           "sector": "IT 컨설팅",
-          "sourceLabel": "Nasdaq + Yahoo",
+          "sourceLabel": "Nasdaq",
           "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-17",
           "verificationStatus": "cached",
           "verificationLabel": "이전 일정 유지·재확인",
           "stale": true,
-          "note": "이전 일정 유지·재확인 · Nasdaq + Yahoo · 회계분기 종료 Nov/2026 · EPS 컨센서스 $3.90",
+          "note": "이전 일정 유지·재확인 · Nasdaq · 회계분기 종료 Nov/2026 · EPS 컨센서스 $3.90",
           "evidence": [
             {
               "source": "Nasdaq",
@@ -2356,15 +2337,6 @@ window.studyCalendarData = {
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-17",
               "fetchedAt": "2026-12-17T11:10:11+09:00",
               "providerEstimate": null,
-              "dateRange": null
-            },
-            {
-              "source": "Yahoo",
-              "date": "2026-12-17",
-              "session": "",
-              "url": "https://finance.yahoo.com/quote/ACN/",
-              "fetchedAt": "2026-12-18T11:09:55+09:00",
-              "providerEstimate": false,
               "dateRange": null
             }
           ]
@@ -2380,12 +2352,12 @@ window.studyCalendarData = {
           "confirmed": false,
           "title": "Arqit Quantum (ARQQ) 실적 발표",
           "sector": "양자보안",
-          "sourceLabel": "Nasdaq + Yahoo",
+          "sourceLabel": "Nasdaq",
           "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-17",
           "verificationStatus": "cached",
           "verificationLabel": "이전 일정 유지·재확인",
           "stale": true,
-          "note": "이전 일정 유지·재확인 · Nasdaq + Yahoo · 회계분기 종료 Sep/2026",
+          "note": "이전 일정 유지·재확인 · Nasdaq · 회계분기 종료 Sep/2026",
           "evidence": [
             {
               "source": "Nasdaq",
@@ -2394,15 +2366,6 @@ window.studyCalendarData = {
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-17",
               "fetchedAt": "2026-12-17T11:10:11+09:00",
               "providerEstimate": null,
-              "dateRange": null
-            },
-            {
-              "source": "Yahoo",
-              "date": "2026-12-17",
-              "session": "",
-              "url": "https://finance.yahoo.com/quote/ARQQ/",
-              "fetchedAt": "2026-12-18T11:09:55+09:00",
-              "providerEstimate": false,
               "dateRange": null
             }
           ]
@@ -2451,46 +2414,8 @@ window.studyCalendarData = {
               "date": "2026-12-18",
               "session": "",
               "url": "https://finance.yahoo.com/quote/CCL/",
-              "fetchedAt": "2026-12-18T11:09:55+09:00",
+              "fetchedAt": "2026-12-19T11:10:22+09:00",
               "providerEstimate": false,
-              "dateRange": null
-            }
-          ]
-        },
-        {
-          "ticker": "RR",
-          "date": "2026-12-18",
-          "usDate": "2026-12-18",
-          "kstDate": "2026-12-18",
-          "time": "시간 미정",
-          "session": "",
-          "kind": "earnings",
-          "confirmed": false,
-          "title": "Richtech Robotics (RR) 실적 발표",
-          "sector": "로봇",
-          "sourceLabel": "Yahoo",
-          "sourceUrl": "https://finance.yahoo.com/quote/RR/",
-          "verificationStatus": "conflict",
-          "verificationLabel": "날짜 불일치·재확인",
-          "stale": false,
-          "note": "날짜 불일치·재확인 · Yahoo · Yahoo 2026-12-18, Nasdaq 2027-01-19",
-          "evidence": [
-            {
-              "source": "Yahoo",
-              "date": "2026-12-18",
-              "session": "",
-              "url": "https://finance.yahoo.com/quote/RR/",
-              "fetchedAt": "2026-12-18T11:09:55+09:00",
-              "providerEstimate": true,
-              "dateRange": null
-            },
-            {
-              "source": "Nasdaq",
-              "date": "2027-01-19",
-              "session": "",
-              "url": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-19",
-              "fetchedAt": "2026-12-17T11:10:11+09:00",
-              "providerEstimate": null,
               "dateRange": null
             }
           ]
@@ -2561,7 +2486,46 @@ window.studyCalendarData = {
       "label": "3주차",
       "range": "2026.12.28 - 01.03",
       "status": "예정",
-      "events": []
+      "events": [
+        {
+          "ticker": "RR",
+          "date": "2026-12-28",
+          "usDate": "2026-12-28",
+          "kstDate": "2026-12-28",
+          "time": "시간 미정",
+          "session": "",
+          "kind": "earnings",
+          "confirmed": false,
+          "title": "Richtech Robotics (RR) 실적 발표",
+          "sector": "로봇",
+          "sourceLabel": "Yahoo",
+          "sourceUrl": "https://finance.yahoo.com/quote/RR/",
+          "verificationStatus": "conflict",
+          "verificationLabel": "날짜 불일치·재확인",
+          "stale": false,
+          "note": "날짜 불일치·재확인 · Yahoo · Yahoo 2026-12-28, Nasdaq 2027-01-19",
+          "evidence": [
+            {
+              "source": "Yahoo",
+              "date": "2026-12-28",
+              "session": "",
+              "url": "https://finance.yahoo.com/quote/RR/",
+              "fetchedAt": "2026-12-19T11:10:22+09:00",
+              "providerEstimate": true,
+              "dateRange": null
+            },
+            {
+              "source": "Nasdaq",
+              "date": "2027-01-19",
+              "session": "",
+              "url": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-19",
+              "fetchedAt": "2026-12-17T11:10:11+09:00",
+              "providerEstimate": null,
+              "dateRange": null
+            }
+          ]
+        }
+      ]
     },
     {
       "key": "week-4",
@@ -2601,7 +2565,7 @@ window.studyCalendarData = {
               "date": "2027-01-06",
               "session": "",
               "url": "https://finance.yahoo.com/quote/APLD/",
-              "fetchedAt": "2026-12-18T11:09:55+09:00",
+              "fetchedAt": "2026-12-19T11:10:22+09:00",
               "providerEstimate": true,
               "dateRange": null
             }
