@@ -1,8 +1,8 @@
 window.studyCalendarData = {
-  "updatedAt": "2026-12-19",
+  "updatedAt": "2026-12-20",
   "timezone": "America/New_York",
   "displayTimezone": "Asia/Seoul",
-  "calendarToday": "2026-12-18",
+  "calendarToday": "2026-12-19",
   "coverage": {
     "dailyBriefingUniverse": 235,
     "matchedEarnings": 9,
@@ -2187,11 +2187,11 @@ window.studyCalendarData = {
       "Yahoo": {
         "successfulChecks": 234,
         "failedChecks": 0,
-        "lastSuccessAt": "2026-12-19T11:10:22+09:00",
+        "lastSuccessAt": "2026-12-20T11:10:31+09:00",
         "warnings": []
       }
     },
-    "checkedAt": "2026-12-19T11:10:22+09:00",
+    "checkedAt": "2026-12-20T11:10:31+09:00",
     "counts": {
       "outside-window": 222,
       "cached": 8,
@@ -2393,12 +2393,12 @@ window.studyCalendarData = {
           "confirmed": false,
           "title": "Carnival (CCL) 실적 발표",
           "sector": "여행 & 레저",
-          "sourceLabel": "Nasdaq + Yahoo",
+          "sourceLabel": "Nasdaq",
           "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-18",
           "verificationStatus": "cached",
           "verificationLabel": "이전 일정 유지·재확인",
           "stale": true,
-          "note": "이전 일정 유지·재확인 · Nasdaq + Yahoo · 회계분기 종료 Nov/2026 · EPS 컨센서스 $0.23",
+          "note": "이전 일정 유지·재확인 · Nasdaq · 회계분기 종료 Nov/2026 · EPS 컨센서스 $0.23",
           "evidence": [
             {
               "source": "Nasdaq",
@@ -2407,15 +2407,6 @@ window.studyCalendarData = {
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-18",
               "fetchedAt": "2026-12-17T11:10:11+09:00",
               "providerEstimate": null,
-              "dateRange": null
-            },
-            {
-              "source": "Yahoo",
-              "date": "2026-12-18",
-              "session": "",
-              "url": "https://finance.yahoo.com/quote/CCL/",
-              "fetchedAt": "2026-12-19T11:10:22+09:00",
-              "providerEstimate": false,
               "dateRange": null
             }
           ]
@@ -2510,7 +2501,7 @@ window.studyCalendarData = {
               "date": "2026-12-28",
               "session": "",
               "url": "https://finance.yahoo.com/quote/RR/",
-              "fetchedAt": "2026-12-19T11:10:22+09:00",
+              "fetchedAt": "2026-12-20T11:10:31+09:00",
               "providerEstimate": true,
               "dateRange": null
             },
@@ -2565,7 +2556,7 @@ window.studyCalendarData = {
               "date": "2027-01-06",
               "session": "",
               "url": "https://finance.yahoo.com/quote/APLD/",
-              "fetchedAt": "2026-12-19T11:10:22+09:00",
+              "fetchedAt": "2026-12-20T11:10:31+09:00",
               "providerEstimate": true,
               "dateRange": null
             }
