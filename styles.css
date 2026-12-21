@@ -16,6 +16,17 @@
   box-sizing: border-box;
 }
 
+html.phone-desktop-view {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Chart gestures set inline touch-action. Leave page pinch zoom to the phone. */
+.phone-desktop-view [data-market-trend="sma"],
+.phone-desktop-view [data-rs-chart="detail"] {
+  touch-action: pan-y pinch-zoom !important;
+}
+
 body {
   margin: 0;
   min-height: 100vh;

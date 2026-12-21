@@ -3126,7 +3126,7 @@ function createMarketTrendChart(canvas, rangeKey, indexKey, customStart = "", cu
               speed: 0.08,
             },
             pinch: {
-              enabled: true,
+              enabled: !document.documentElement.classList.contains("phone-desktop-view"),
             },
             mode: "x",
             onZoomComplete: ({ chart: activeChart }) => fitMarketTrendChartYToVisible(activeChart),
@@ -14419,7 +14419,7 @@ function createMarketRsChart(canvas, row) {
               speed: 0.08,
             },
             pinch: {
-              enabled: true,
+              enabled: !document.documentElement.classList.contains("phone-desktop-view"),
             },
             mode: "x",
             onZoomComplete: ({ chart: activeChart }) => {
