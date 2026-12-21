@@ -1,8 +1,8 @@
 window.studyCalendarData = {
-  "updatedAt": "2026-12-20",
+  "updatedAt": "2026-12-21",
   "timezone": "America/New_York",
   "displayTimezone": "Asia/Seoul",
-  "calendarToday": "2026-12-19",
+  "calendarToday": "2026-12-20",
   "coverage": {
     "dailyBriefingUniverse": 235,
     "matchedEarnings": 9,
@@ -2187,11 +2187,11 @@ window.studyCalendarData = {
       "Yahoo": {
         "successfulChecks": 234,
         "failedChecks": 0,
-        "lastSuccessAt": "2026-12-20T11:10:31+09:00",
+        "lastSuccessAt": "2026-12-21T11:09:37+09:00",
         "warnings": []
       }
     },
-    "checkedAt": "2026-12-20T11:10:31+09:00",
+    "checkedAt": "2026-12-21T11:09:37+09:00",
     "counts": {
       "outside-window": 222,
       "cached": 8,
@@ -2501,7 +2501,7 @@ window.studyCalendarData = {
               "date": "2026-12-28",
               "session": "",
               "url": "https://finance.yahoo.com/quote/RR/",
-              "fetchedAt": "2026-12-20T11:10:31+09:00",
+              "fetchedAt": "2026-12-21T11:09:37+09:00",
               "providerEstimate": true,
               "dateRange": null
             },
@@ -2556,7 +2556,7 @@ window.studyCalendarData = {
               "date": "2027-01-06",
               "session": "",
               "url": "https://finance.yahoo.com/quote/APLD/",
-              "fetchedAt": "2026-12-20T11:10:31+09:00",
+              "fetchedAt": "2026-12-21T11:09:37+09:00",
               "providerEstimate": true,
               "dateRange": null
             }
