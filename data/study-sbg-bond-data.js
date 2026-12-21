@@ -12,8 +12,8 @@ window.studySbgBondData = {
     "maturityDate": "2032-04-01",
     "name": "SoftBank Group 9.250% Senior Unsecured Notes 2032 (144A)"
   },
-  "updatedAt": "2026-12-17",
-  "checkedAt": "2026-12-19T00:42:04+00:00",
+  "updatedAt": "2026-12-18",
+  "checkedAt": "2026-12-21T00:30:58+00:00",
   "defaultRange": "3m",
   "source": {
     "name": "iShares HYG official holdings",
@@ -29,12 +29,10 @@ window.studySbgBondData = {
     "startDate": "2026-09-29",
     "endDate": "2026-12-18",
     "missingWeekdays": [
-      "2026-11-26",
-      "2026-12-18"
+      "2026-11-26"
     ],
     "unavailableDates": [
-      "2026-11-26",
-      "2026-12-18"
+      "2026-11-26"
     ],
     "notHeldDates": [],
     "errors": [],
@@ -610,6 +608,16 @@ window.studySbgBondData = {
       "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239565&userType=individual&component=holdings&asOfDate=20261217",
       "firstCollectedAt": "2026-12-19T00:42:04+00:00",
       "lastCollectedAt": "2026-12-19T00:42:04+00:00"
+    },
+    {
+      "date": "2026-12-18",
+      "ytmPct": 10.44,
+      "pricePer100": 95.24,
+      "sourceSha256": "0fd5a41722b3ee10fc48c9610fd1ccc3c58a5881f942cd590cc63da27daffd5a",
+      "yieldToWorstPct": 10.44,
+      "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239565&userType=individual&component=holdings&asOfDate=20261218",
+      "firstCollectedAt": "2026-12-21T00:30:58+00:00",
+      "lastCollectedAt": "2026-12-21T00:30:58+00:00"
     }
   ]
 };

@@ -11,8 +11,8 @@ window.studyCrwvBondData = {
     "maturityDate": "2031-02-01",
     "name": "CoreWeave 9.000% Senior Notes 2031 (144A)"
   },
-  "updatedAt": "2026-12-17",
-  "checkedAt": "2026-12-19T00:41:57+00:00",
+  "updatedAt": "2026-12-18",
+  "checkedAt": "2026-12-21T00:30:52+00:00",
   "defaultRange": "3m",
   "source": {
     "name": "iShares HYG official holdings",
@@ -38,8 +38,7 @@ window.studyCrwvBondData = {
       "2026-05-25",
       "2026-07-03",
       "2026-09-07",
-      "2026-11-26",
-      "2026-12-18"
+      "2026-11-26"
     ],
     "unavailableDates": [
       "2025-09-01",
@@ -52,8 +51,7 @@ window.studyCrwvBondData = {
       "2026-05-25",
       "2026-07-03",
       "2026-09-07",
-      "2026-11-26",
-      "2026-12-18"
+      "2026-11-26"
     ],
     "notHeldDates": [],
     "errors": [],
@@ -3599,6 +3597,16 @@ window.studyCrwvBondData = {
       "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239565&userType=individual&component=holdings&asOfDate=20261217",
       "firstCollectedAt": "2026-12-19T00:41:57+00:00",
       "lastCollectedAt": "2026-12-19T00:41:57+00:00"
+    },
+    {
+      "date": "2026-12-18",
+      "ytmPct": 15.58,
+      "pricePer100": 80.49,
+      "sourceSha256": "0fd5a41722b3ee10fc48c9610fd1ccc3c58a5881f942cd590cc63da27daffd5a",
+      "yieldToWorstPct": 15.58,
+      "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239565&userType=individual&component=holdings&asOfDate=20261218",
+      "firstCollectedAt": "2026-12-21T00:30:52+00:00",
+      "lastCollectedAt": "2026-12-21T00:30:52+00:00"
     }
   ]
 };
