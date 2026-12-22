@@ -12,7 +12,7 @@ window.studyEqixBondData = {
     "name": "Equinix 2.500% Senior Unsecured Notes 2031"
   },
   "updatedAt": "2026-12-18",
-  "checkedAt": "2026-12-21T00:30:55+00:00",
+  "checkedAt": "2026-12-22T02:45:12+00:00",
   "defaultRange": "3m",
   "source": {
     "name": "iShares LQD official holdings",
@@ -26,7 +26,7 @@ window.studyEqixBondData = {
   },
   "coverage": {
     "startDate": "2025-07-25",
-    "endDate": "2026-12-18",
+    "endDate": "2026-12-21",
     "missingWeekdays": [
       "2025-09-01",
       "2025-11-27",
@@ -38,7 +38,8 @@ window.studyEqixBondData = {
       "2026-05-25",
       "2026-07-03",
       "2026-09-07",
-      "2026-11-26"
+      "2026-11-26",
+      "2026-12-21"
     ],
     "unavailableDates": [
       "2025-09-01",
@@ -51,7 +52,8 @@ window.studyEqixBondData = {
       "2026-05-25",
       "2026-07-03",
       "2026-09-07",
-      "2026-11-26"
+      "2026-11-26",
+      "2026-12-21"
     ],
     "notHeldDates": [],
     "errors": [],
@@ -3608,9 +3610,9 @@ window.studyEqixBondData = {
       "pricePer100": 87.15,
       "sourceSha256": "935271c3b4704274c4c7def426d96d2bdade2055f958ff2ff9e863c6d1ac7ea1",
       "yieldToWorstPct": 5.85,
-      "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239566&userType=individual&component=holdings&asOfDate=20261218",
+      "sourceUrl": "https://www.ishares.com/us/products/239566/ishares-iboxx-investment-grade-corporate-bond-etf/latest-holdings.csv",
       "firstCollectedAt": "2026-12-21T00:30:55+00:00",
-      "lastCollectedAt": "2026-12-21T00:30:55+00:00"
+      "lastCollectedAt": "2026-12-22T02:45:12+00:00"
     }
   ]
 };
