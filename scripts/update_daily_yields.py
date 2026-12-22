@@ -86,6 +86,22 @@ def validate_history(result: dict, existing: dict | None) -> None:
         raise ValueError("Response would truncate saved yield history")
 
 
+def retain_treasury_tail(fred: dict, saved: dict) -> dict:
+    # A lagging FRED file must not undo the morning Treasury update. Replace
+    # provisional observations individually once all three FRED fields arrive.
+    pending = set(saved.get("treasuryDates", [])) - set(fred["dates"])
+    if not pending:
+        return fred
+    dates = sorted(pending.union(fred["dates"]))
+    series = {}
+    for key, values in fred["series"].items():
+        points = {d: v for d, v in zip(saved["dates"], saved["series"][key]) if d in pending}
+        points.update(zip(fred["dates"], values))
+        series[key] = [points[d] for d in dates]
+    return {**fred, "dates": dates, "updatedAt": dates[-1], "series": series,
+            "treasuryDates": sorted(pending)}
+
+
 def fetch_daily_yields(existing: dict) -> dict:
     results = {}
     for key, url, parser in [
@@ -98,6 +114,8 @@ def fetch_daily_yields(existing: dict) -> dict:
                 response = requests.get(url, timeout=(15, 60))
                 response.raise_for_status()
                 result = parser(response.content)
+                if key == "dailyYieldDecomposition":
+                    result = retain_treasury_tail(result, existing.get(key, {}))
                 validate_history(result, existing.get(key))
                 results[key] = result
                 break

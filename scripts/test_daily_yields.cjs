@@ -48,6 +48,8 @@ assert.equal((html.match(/data-daily-yield-component=/g) || []).length, 6);
 context.marketMacroData = {dailyYieldDecomposition: {dates: ['2026-01-02'], series: {real: [-.5], bei: [2], nominal: [1.5]}}};
 context.state.dailyYieldMode = 'stacked';
 assert.equal(run("buildDailyYieldPayload('daily').datasets[0].data[0]"), -.5);
+context.marketMacroData.dailyYieldDecomposition.treasuryDates = ['2026-01-02'];
+assert.ok(run('renderDailyYieldPanels()').includes('미 재무부 · BEI 직접 계산'));
 context.marketMacroData.dailyYieldDecomposition.series.real[0] = null;
 assert.equal(run("buildDailyYieldPayload('daily').rows.length"), 0);
 assert.ok(run('renderDailyYieldPanels()').includes('수신 대기'));

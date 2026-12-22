@@ -12,10 +12,15 @@ permissions:
 jobs:
   update-fx-and-commodity-dashboard:
     runs-on: ubuntu-latest
+    concurrency:
+      group: market-macro-snapshot
+      cancel-in-progress: false
     timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -31,15 +36,4 @@ jobs:
           python scripts/update_commodity_dashboards.py
 
       - name: Commit updated FX and commodity dashboard history
-        run: |
-          if git diff --quiet -- data/market-macro-data.js; then
-            echo "No FX or commodity dashboard changes detected."
-            exit 0
-          fi
-          python scripts/bump_data_cache_versions.py data/market-macro-data.js
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/market-macro-data.js index.html
-          git commit -m "Update FX and commodity dashboard history" || exit 0
-          git pull --rebase origin main
-          git push
+        run: bash scripts/publish_macro.sh data/market-macro-data.js "Update FX and commodity dashboard history"

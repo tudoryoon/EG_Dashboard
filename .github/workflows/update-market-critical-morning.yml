@@ -33,6 +33,19 @@ permissions:
   contents: write
 
 jobs:
+  # Independent of the QQQ freshness guard, including both Cloudflare calls.
+  treasury:
+    if: inputs.dry_run != 'true'
+    uses: ./.github/workflows/refresh-morning-yields.yml
+    with:
+      early_check: true
+
+  macro-releases:
+    if: inputs.dispatch_source == 'cloudflare' && inputs.dry_run != 'true'
+    uses: ./.github/workflows/update-macro-data.yml
+    with:
+      skip_if_current: true
+
   scorecards:
     uses: ./.github/workflows/refresh-market-scorecard.yml
     with:

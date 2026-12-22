@@ -936,8 +936,8 @@ def main() -> None:
 
     existing = read_existing_payload()
     add_nominal_gdp(panels["gdp"])
-    # Some FX/commodity sessions are retained only by the dedicated daily updater.
-    price_panels = ("fx_dashboard", "energy", "natural_gas", "metals", "strategic", "food")
+    # Dedicated morning collectors may already have newer observations.
+    price_panels = ("policy", "rates", "dxy", "fx_dashboard", "energy", "natural_gas", "metals", "strategic", "food")
     for panel_key in price_panels:
         saved = existing.get("panels", {}).get(panel_key, {}).get("series", {})
         for key, item in panels[panel_key]["series"].items():

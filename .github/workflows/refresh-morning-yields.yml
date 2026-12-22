@@ -1,0 +1,46 @@
+name: Refresh Total Dashboard US yields
+
+on:
+  workflow_call:
+    inputs:
+      early_check:
+        type: boolean
+        default: false
+  workflow_dispatch:
+  schedule:
+    # 09:17 KST: independent final check after the briefing and macro runs.
+    - cron: "17 0 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  treasury:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    concurrency:
+      group: market-macro-snapshot
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install requests pandas_market_calendars
+      - run: python -m unittest discover -s scripts -p "test_morning_yields.py"
+      - name: Check latest completed US bond session
+        id: collect
+        continue-on-error: true
+        run: python scripts/refresh_morning_yields.py
+      - name: Publish available observations independently
+        run: bash scripts/publish_macro.sh data/market-macro-data.js "Refresh Total Dashboard Treasury yields"
+      - name: Flag missing observations after the morning retries
+        if: steps.collect.outcome == 'failure'
+        run: |
+          if [[ "${{ inputs.early_check }}" != 'true' ]]; then
+            echo "::error::US Treasury data still stale after morning checks."
+            exit 1
+          fi
+          echo "::warning::Treasury publication pending; later runs will recheck."

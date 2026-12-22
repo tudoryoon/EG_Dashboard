@@ -5,6 +5,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const code = fs.readFileSync(path.join(root, 'dashboard.js'), 'utf8');
 const context = vm.createContext({ window: {}, console });
+vm.runInContext(code.slice(code.indexOf('const YIELD_PAIRS ='), code.indexOf('const YIELD_CURVE_WINDOWS =')), context);
 vm.runInContext(fs.readFileSync(path.join(root, 'data/macro-indicators-data.js'), 'utf8'), context);
 vm.runInContext(fs.readFileSync(path.join(root, 'data/market-macro-data.js'), 'utf8'), context);
 vm.runInContext(fs.readFileSync(path.join(root, 'data/market-price-data.js'), 'utf8'), context);

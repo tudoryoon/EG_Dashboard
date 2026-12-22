@@ -4407,7 +4407,7 @@ function renderDailyYieldPanels() {
     return `<section class="total-spread-panel yield-decomposition-panel daily-yield-panel">
       <div class="total-spread-head">
         <div><h3>${acm ? "10Y 기간 프리미엄 · ACM" : "10Y 명목금리 · 실질금리 + BEI"}</h3>
-          <p>${acm ? "뉴욕 연준 ACM · 일별 추정" : "FRED · 동일 날짜 일별 관측"} · 기준 ${latest?.date || "-"}</p></div>
+          <p>${acm ? "뉴욕 연준 ACM · 일별 추정" : data?.treasuryDates?.includes(latest?.date) ? "미 재무부 · BEI 직접 계산" : "FRED · 동일 날짜 일별 관측"} · 기준 ${latest?.date || "-"}</p></div>
         <div class="yield-decomposition-controls">
           <div class="m7-range-row" role="group" aria-label="일별 금리 기간">${rangeButtons}</div>
           ${acm ? "" : `<div class="total-curve-window" role="group" aria-label="일별 금리 표시 방식">
@@ -4427,7 +4427,8 @@ function renderDailyYieldPanels() {
           <a href="https://www.newyorkfed.org/research/data_indicators/term-premia-tabs" target="_blank" rel="noopener noreferrer">뉴욕 연준 · ACM</a>
           <a href="https://www.newyorkfed.org/medialibrary/media/research/data_indicators/ACMTermPremium.xls" target="_blank" rel="noopener noreferrer">원본 Excel · ACM Daily</a>`
         : `<p>10Y 명목금리(DGS10) = TIPS 실질금리(DFII10) + BEI(T10YIE). BEI는 순수 기대인플레이션이 아니라 인플레이션 위험·유동성 프리미엄 등이 포함된 인플레이션 보상입니다. TIPS 실질금리도 DKW의 기대 실질금리와 다릅니다.</p>
-          <p>원천 최신일: 명목 ${data?.sourceDates?.nominal || "-"} · 실질 ${data?.sourceDates?.real || "-"} · BEI ${data?.sourceDates?.bei || "-"}. 세 수치가 모두 공개된 동일 날짜만 합산합니다. 원천 반올림에 따른 미세한 차이는 유지합니다.</p>
+          <p>FRED 최신일: 명목 ${data?.sourceDates?.nominal || "-"} · 실질 ${data?.sourceDates?.real || "-"} · BEI ${data?.sourceDates?.bei || "-"}. FRED 발표 전에는 미 재무부의 같은 날짜 10년 명목금리에서 실질금리를 빼서 BEI를 산출하고, 세 지표가 모두 나오면 FRED 값으로 대체합니다.</p>
+          <a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates" target="_blank" rel="noopener noreferrer">미 재무부 · 명목·실질 수익률</a>
           <a href="https://fred.stlouisfed.org/series/DGS10" target="_blank" rel="noopener noreferrer">FRED · 명목금리</a>
           <a href="https://fred.stlouisfed.org/series/DFII10" target="_blank" rel="noopener noreferrer">FRED · TIPS 실질금리</a>
           <a href="https://fred.stlouisfed.org/series/T10YIE" target="_blank" rel="noopener noreferrer">FRED · BEI</a>`}

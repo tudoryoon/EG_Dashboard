@@ -125,6 +125,11 @@ def main() -> None:
             latest_dates.append(keep_existing_latest(existing_series, f"{key} ({symbol})", error))
             continue
         fx_panel["series"][key] = merge_series(fx_panel["series"][key], dates, values)
+        if key == "dxy":
+            # Total Dashboard reads the separate DXY panel, not fx_dashboard.
+            dxy = payload["panels"]["dxy"]["series"]
+            merged = fx_panel["series"][key]
+            dxy[key] = merge_series(dxy[key], merged["dates"], merged["values"])
         latest_dates.append(fx_panel["series"][key]["dates"][-1])
         updated_count += 1
         print(f"{key}: {fx_panel['series'][key]['dates'][-1]} {fx_panel['series'][key]['values'][-1]}")
