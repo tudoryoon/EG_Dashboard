@@ -5,7 +5,8 @@ on:
     branches: [main]
     paths: ["scripts/update_cyber_weekly.py", "scripts/cyber_umd.py", ".github/workflows/update-cyber-weekly.yml"]
   schedule:
-    # Daily at 12:43 KST. Only completed UTC weeks are published.
+    # Backup only: Cloudflare dispatches this at 09:41 KST, after the UTC day closes.
+    # Only completed UTC weeks are published.
     - cron: "43 3 * * *"
 permissions:
   contents: write

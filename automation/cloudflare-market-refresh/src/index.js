@@ -32,6 +32,7 @@ const SEOUL_DISPATCHES = {
   "09:15": { workflow: "update-msci-acwi.yml", label: "msci-acwi-1", days: TUE_SAT },
   "09:17": { workflow: "refresh-morning-yields.yml", label: "treasury-final-check" },
   "09:30": { workflow: "update-msci-acwi.yml", label: "msci-acwi-2", days: TUE_SAT },
+  "09:41": { workflow: "update-cyber-weekly.yml", label: "cybersecurity" },
   "10:00": { workflow: "update-msci-acwi.yml", label: "msci-acwi-3", days: TUE_SAT },
   "10:07": { workflow: "update-etf-status.yml", label: "etf-status-final" },
   "11:08": {

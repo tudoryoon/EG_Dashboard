@@ -80,6 +80,7 @@ test("moved datasets run at their Korean times in both US seasons", () => {
     assert.equal(at("07:46")?.workflow, "update-market-macro-afternoon.yml");
     assert.equal(at("08:23")?.workflow, "update-fx-dashboard.yml");
     assert.equal(at("09:17")?.workflow, "refresh-morning-yields.yml");
+    assert.equal(at("09:41")?.workflow, "update-cyber-weekly.yml");
     assert.equal(at("13:10")?.workflow, "update-market-macro-afternoon.yml");
     assert.deepEqual(at("23:33")?.inputs, { credit_only: "true" });
   }

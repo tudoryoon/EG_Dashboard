@@ -40,6 +40,7 @@ Fixed Korean time:
 | 08:23 | `update-fx-dashboard.yml` | daily |
 | 09:15, 09:30, 10:00 | `update-msci-acwi.yml` | Tue-Sat |
 | 09:17 | `refresh-morning-yields.yml` | daily |
+| 09:41 | `update-cyber-weekly.yml` (after 09:00, when the UTC day closes) | daily |
 | 11:08 | `update-openrouter-rankings.yml` | daily |
 | 12:28 | `update-dram-spot.yml` | daily |
 | 23:33 | `update-market-prices.yml` (`credit_only`) | Mon-Fri |
