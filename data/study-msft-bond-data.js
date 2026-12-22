@@ -12,7 +12,7 @@ window.studyMsftBondData = {
     "name": "Microsoft 3.500% Senior Unsecured Notes 2035"
   },
   "updatedAt": "2026-12-18",
-  "checkedAt": "2026-12-22T02:45:13+00:00",
+  "checkedAt": "2026-12-22T06:20:14+00:00",
   "defaultRange": "3m",
   "source": {
     "name": "iShares LQD official holdings",
@@ -3612,7 +3612,7 @@ window.studyMsftBondData = {
       "yieldToWorstPct": 5.16,
       "sourceUrl": "https://www.ishares.com/us/products/239566/ishares-iboxx-investment-grade-corporate-bond-etf/latest-holdings.csv",
       "firstCollectedAt": "2026-12-21T00:30:56+00:00",
-      "lastCollectedAt": "2026-12-22T02:45:13+00:00"
+      "lastCollectedAt": "2026-12-22T06:20:14+00:00"
     }
   ]
 };
