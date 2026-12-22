@@ -3,11 +3,15 @@ name: Update M7 Prices
 on:
   workflow_dispatch:
   schedule:
-    # 22:35 UTC = 07:35 KST. Non-critical morning follow-up.
-    - cron: "35 22 * * *"
+    # Backup only: Cloudflare dispatches this at 17:16 New York time. GitHub cron can run hours late.
+    - cron: "35 23 * * *"
 
 permissions:
   contents: write
+
+concurrency:
+  group: update-m7-prices
+  cancel-in-progress: false
 
 jobs:
   update-m7-prices:
@@ -16,6 +20,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -61,22 +67,4 @@ jobs:
           fi
 
       - name: Commit updated M7 and memory comparison history
-        run: |
-          changed_files=()
-          if ! git diff --quiet -- data/m7-price-data.js; then
-            changed_files+=(data/m7-price-data.js)
-          fi
-          if ! git diff --quiet -- data/study-data.js; then
-            changed_files+=(data/study-data.js)
-          fi
-          if [ "${#changed_files[@]}" -eq 0 ]; then
-            echo "No M7 or NVDA vs Memory changes detected."
-            exit 0
-          fi
-          python scripts/bump_data_cache_versions.py "${changed_files[@]}"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "${changed_files[@]}" index.html
-          git commit -m "Update M7 and memory comparison history" || exit 0
-          git pull --rebase origin main
-          git push
+        run: bash scripts/publish_data.sh "Update M7 and memory comparison history" data/m7-price-data.js data/study-data.js

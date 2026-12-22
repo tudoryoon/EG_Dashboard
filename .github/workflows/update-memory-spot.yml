@@ -3,8 +3,8 @@ name: Update Other Memory Data
 on:
   workflow_dispatch:
   schedule:
-    # 22:50 UTC = 07:50 KST. Non-critical morning follow-up.
-    - cron: "50 22 * * *"
+    # Backup only: Cloudflare dispatches this at 07:50 KST. GitHub cron can run hours late.
+    - cron: "50 23 * * *"
 
 permissions:
   contents: write
@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -36,15 +38,4 @@ jobs:
         run: python scripts/update_memory_spot.py --scope other
 
       - name: Commit updated memory data history
-        run: |
-          if git diff --quiet -- data/memory-data-history.js; then
-            echo "No memory data changes detected."
-            exit 0
-          fi
-          python scripts/bump_data_cache_versions.py data/memory-data-history.js
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/memory-data-history.js index.html
-          git commit -m "Update memory data history" || exit 0
-          git pull --rebase origin main
-          git push
+        run: bash scripts/publish_data.sh "Update memory data history" data/memory-data-history.js

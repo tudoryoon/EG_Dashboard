@@ -127,7 +127,8 @@ def normalize_column(name: object) -> str:
 
 
 def fetch_bytes(url: str) -> bytes:
-    response = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=90)
+    # EIA rejects requests that pretend to be a browser (403). Use the client's own name.
+    response = requests.get(url, timeout=90)
     response.raise_for_status()
     return response.content
 
@@ -188,22 +189,28 @@ def read_excel_rows(content: bytes) -> pd.DataFrame:
 
 def read_eia_power_rows() -> pd.DataFrame:
     frames = []
+    failures = []
     for url in current_year_urls():
         try:
             frames.append(clean_power_frame(read_excel_rows(fetch_bytes(url))))
-        except Exception:
-            continue
+        except Exception as error:
+            failures.append(url)
+            print(f"::warning::EIA file unavailable: {url}: {error}")
 
     try:
         archive = zipfile.ZipFile(io.BytesIO(fetch_bytes(EIA_ARCHIVE_ZIP_URL)))
         for name in archive.namelist():
             if name.lower().endswith((".xls", ".xlsx")):
                 frames.append(clean_power_frame(read_excel_rows(archive.read(name))))
-    except Exception:
-        pass
+    except Exception as error:
+        failures.append(EIA_ARCHIVE_ZIP_URL)
+        print(f"::warning::EIA file unavailable: {EIA_ARCHIVE_ZIP_URL}: {error}")
 
     if not frames:
         raise RuntimeError("No EIA ICE power price files were loaded")
+    if failures:
+        # Publishing a partial download would silently delete years of history.
+        raise RuntimeError(f"Incomplete EIA download ({len(failures)} files); keeping the published history")
     return pd.concat(frames, ignore_index=True)
 
 

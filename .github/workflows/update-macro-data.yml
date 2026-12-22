@@ -8,10 +8,8 @@ on:
         default: false
   workflow_dispatch:
   schedule:
-    # Daily 07:29 KST backstop for US macro releases.
-    - cron: "29 22 * * *"
-    # Saturday 02:33 UTC = Saturday 11:33 KST, after Friday US releases.
-    - cron: "33 2 * * 6"
+    # Backup only: Cloudflare dispatches this at 07:29 KST, plus Saturday 11:33 KST. GitHub cron can run hours late.
+    - cron: "29 23 * * *"
 
 permissions:
   contents: write

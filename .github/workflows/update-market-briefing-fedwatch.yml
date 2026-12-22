@@ -11,10 +11,8 @@ on:
       - .github/workflows/update-market-briefing-fedwatch.yml
   workflow_dispatch:
   schedule:
-    # Capture the official CME probability table at 05:15/06:15 KST
-    # Tuesday-Saturday, without reconstructing it from settlement prices.
-    - cron: "15 20 * * 1-5"
-    - cron: "15 21 * * 1-5"
+    # Backup only: Cloudflare dispatches this at 16:20 and 17:35 New York time. GitHub cron can run hours late.
+    - cron: "15 22 * * 1-5"
 
 permissions:
   contents: write

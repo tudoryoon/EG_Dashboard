@@ -23,7 +23,12 @@ function validateModel(model, session, sample = false) {
   if (!sample && (!session || date !== session.sessionDate)) throw new Error(`Weekly data is stale: expected ${session?.sessionDate}, received ${date}. Previous archive is preserved.`);
   if (model.missing) throw new Error(`${model.missing} Daily Briefing equities lack current RS prices`);
   if (model.indices.length !== 6 || model.indices.some(row => row.asOf !== date || !Number.isFinite(row.price))) throw new Error('Index dates or prices are incomplete');
-  if (!model.sectors.length || model.sectors.some(row => !Number.isFinite(row.week) || !Number.isFinite(row.month))) throw new Error('Sector returns are incomplete');
+  // A sector made of newly listed stocks has no 1W/1M return yet and prints as "-".
+  // A gap next to a valid 3M return, or in many sectors at once, is a data failure.
+  const gaps = model.sectors.filter(row => !Number.isFinite(row.week) || !Number.isFinite(row.month));
+  if (!model.sectors.length || gaps.some(row => Number.isFinite(row.quarter)) || gaps.length * 10 > model.sectors.length) {
+    throw new Error(`Sector returns are incomplete: ${gaps.map(row => row.label).join(', ') || 'no sectors'}`);
+  }
   const selected = reportModel.select(model);
   if (selected.week.length !== 10 || selected.month.length !== 10) throw new Error('Insufficient weekly/monthly leaders');
   return selected;

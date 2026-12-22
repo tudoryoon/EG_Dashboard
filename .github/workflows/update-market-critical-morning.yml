@@ -25,9 +25,8 @@ on:
         default: "manual"
         type: string
   schedule:
-    # Daily Briefing runs at 06:21 and 06:35 KST (21:21/21:35 UTC).
-    - cron: "21 21 * * *"
-    - cron: "35 21 * * *"
+    # Backup only: Cloudflare dispatches this at 16:42 and 17:12 New York time. GitHub cron can run hours late.
+    - cron: "5 23 * * *"
 
 permissions:
   contents: write

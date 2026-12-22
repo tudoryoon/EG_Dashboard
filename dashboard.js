@@ -1123,14 +1123,35 @@ function formatKstDateTime(dateText) {
   }).format(date);
 }
 
-async function refreshBrandMeta() {
+let dashboardPublishedAt = "";
+
+function dashboardFreshnessView() {
+  const view = {
+    Screening: state.screeningView,
+    Market: state.marketView === "Index" ? `Index/${state.marketIndexView}` : state.marketView,
+    Tech: state.techView === "AIData" ? `AIData/${state.aiMarketView}` : state.techView,
+    Flows: state.flowsView,
+    Research: state.researchView,
+  }[state.tab];
+  return view ? `${state.tab}/${view}` : state.tab;
+}
+
+function renderBrandMeta() {
   if (!brandMeta) {
     return;
   }
+  const freshness = window.EgDataFreshness?.describe(dashboardFreshnessView(), window) ?? null;
+  const published = dashboardPublishedAt ? `배포 ${dashboardPublishedAt} KST` : "";
+  brandMeta.textContent = freshness?.text ?? published;
+  brandMeta.classList.toggle("is-stale", Boolean(freshness?.stale));
+  brandMeta.title = [...(freshness?.items ?? []).map((item) => `${item.label}: ${item.date || "-"}${item.stale ? " (지연)" : ""}`), published]
+    .filter(Boolean)
+    .join("\n");
+}
 
-  const fallbackDate = [marketPriceData.updatedAt, m7PriceData.updatedAt].filter(Boolean).sort().slice(-1)[0];
-  if (fallbackDate) {
-    brandMeta.textContent = `Updated ${fallbackDate} KST`;
+async function refreshBrandMeta() {
+  if (!brandMeta) {
+    return;
   }
 
   try {
@@ -1141,11 +1162,8 @@ async function refreshBrandMeta() {
       return;
     }
     const payload = await response.json();
-    const committedAt = payload?.commit?.committer?.date;
-    const formatted = formatKstDateTime(committedAt);
-    if (formatted) {
-      brandMeta.textContent = `Updated ${formatted} KST`;
-    }
+    dashboardPublishedAt = formatKstDateTime(payload?.commit?.committer?.date);
+    renderBrandMeta();
   } catch (error) {
     console.warn("Failed to refresh brand meta", error);
   }
@@ -1162,7 +1180,7 @@ function setHeaderRefreshState(nextState) {
   headerRefreshState = nextState;
   const labels = {
     checking: ["확인 중", "업데이트 확인 중"],
-    current: ["최신", "새 버전 확인"],
+    current: ["최신 버전", "새 버전 확인"],
     available: ["업데이트 있음", "새 버전으로 새로고침"],
     error: ["확인 실패", "다시 확인"],
   };
@@ -26251,6 +26269,7 @@ function render() {
     }
   }
   headerCalendarLink?.classList.toggle("active", state.tab === "Research" && state.researchView === "Calendar");
+  renderBrandMeta();
   renderCountries();
   renderSubtabs();
   renderNestedSubtabs();

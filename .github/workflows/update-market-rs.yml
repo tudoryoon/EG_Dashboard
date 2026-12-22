@@ -31,10 +31,8 @@ on:
       - "scripts/update_market_rs.py"
       - "data/market-rs-manual-tickers.json"
   schedule:
-    # 21:27 UTC = 06:27 KST. Main RS / Trend Score run.
-    - cron: "27 21 * * *"
-    # 21:45 UTC = 06:45 KST. Backup RS / Trend Score run.
-    - cron: "45 21 * * *"
+    # Backup only: Cloudflare dispatches this at 16:57 and 17:25 New York time. GitHub cron can run hours late.
+    - cron: "15 23 * * *"
 
 permissions:
   contents: write
@@ -65,7 +63,7 @@ jobs:
           # a full universe or unrelated financial/news recollection.
           REFRESH_IF_STALE: ${{ github.event_name == 'push' && 'true' || inputs.refresh_if_stale }}
           PRICES_ONLY: ${{ github.event_name == 'push' && 'true' || inputs.prices_only }}
-          FULL_EARNINGS_ALLOWED: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '45 21 * * *' }}
+          FULL_EARNINGS_ALLOWED: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' }}
         run: |
           python scripts/test_market_rs_refresh_guard.py
           python scripts/market_rs_refresh_guard.py >> "$GITHUB_OUTPUT"
@@ -142,23 +140,7 @@ jobs:
           python scripts/update_market_canslim_earnings.py --scope all
 
       - name: Commit updated market RS history
-        run: |
-          if git diff --quiet -- data/market-rs-data.js data/market-trend-score-data.js data/market-rs-financials-data.js data/market-canslim-earnings-data.js data/market-rs-nasdaq100-snapshot.json data/sec-company-tickers-cache.json data/market-rs-financial-adjustments.json data/market-breadth-data.js data/market-breadth-warmup.json.gz data/market-rs-warmup.js; then
-            echo "No market RS changes detected."
-            exit 0
-          fi
-          # Refreshes can take a while. Rebase generated files onto the latest
-          # main before changing index.html cache keys to avoid cross-job races.
-          git stash push -- data/market-rs-data.js data/market-trend-score-data.js data/market-rs-financials-data.js data/market-canslim-earnings-data.js data/market-rs-nasdaq100-snapshot.json data/sec-company-tickers-cache.json data/market-rs-financial-adjustments.json data/market-breadth-data.js data/market-breadth-warmup.json.gz data/market-rs-warmup.js
-          git pull --rebase origin main
-          git stash pop
-          python scripts/bump_data_cache_versions.py data/market-rs-data.js data/market-trend-score-data.js data/market-rs-financials-data.js data/market-canslim-earnings-data.js data/market-breadth-data.js
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/market-rs-data.js data/market-trend-score-data.js data/market-rs-financials-data.js data/market-canslim-earnings-data.js data/market-rs-nasdaq100-snapshot.json data/sec-company-tickers-cache.json data/market-rs-financial-adjustments.json data/market-breadth-data.js data/market-breadth-warmup.json.gz data/market-rs-warmup.js index.html
-          git commit -m "Update market RS history" || exit 0
-          git pull --rebase origin main
-          git push
+        run: bash scripts/publish_data.sh "Update market RS history" data/market-rs-data.js data/market-trend-score-data.js data/market-rs-financials-data.js data/market-canslim-earnings-data.js data/market-rs-nasdaq100-snapshot.json data/sec-company-tickers-cache.json data/market-rs-financial-adjustments.json data/market-breadth-data.js data/market-breadth-warmup.json.gz data/market-rs-warmup.js
 
       # Validation remains visible in the run, but a recoverable coverage or
       # provider-lag warning must not discard already-generated daily data.

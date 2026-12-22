@@ -23,8 +23,8 @@ on:
         default: false
         type: boolean
   schedule:
-    # Sunday-Friday 21:23 UTC = Monday-Saturday 06:23 KST.
-    - cron: "23 21 * * 0-5"
+    # Backup only: Cloudflare dispatches this at 06:23 KST, Monday through Saturday. GitHub cron can run hours late.
+    - cron: "23 22 * * 0-5"
 
 permissions:
   contents: write

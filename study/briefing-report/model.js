@@ -58,7 +58,8 @@
       sectors: (briefing.rotationSignal?.sectors || []).map(item => ({
         key: item.key, label: item.label, score: number(item.score),
         day: number(item.returns?.['1d']), week: number(item.returns?.['1w']),
-        month: number(item.returns?.['1m']), excess: number(item.excessReturns?.['1w']),
+        month: number(item.returns?.['1m']), quarter: number(item.returns?.['3m']),
+        excess: number(item.excessReturns?.['1w']),
       })),
       benchmark: briefing.rotationSignal?.benchmark || {}, rows,
     };

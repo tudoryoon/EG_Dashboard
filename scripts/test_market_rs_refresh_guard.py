@@ -212,9 +212,8 @@ class RefreshPlanTest(unittest.TestCase):
             block = text.split(f'      - name: {name}\n', 1)[1].split('\n      - name:', 1)[0]
             self.assertIn(f"if: steps.refresh-guard.outputs.{output} == 'true'", block)
             self.assertNotIn('outputs.should_run', block)
-        crons = re.findall(r'- cron: "([^"]+)"', text)
         allowed = re.search(r'FULL_EARNINGS_ALLOWED: (.*)', text).group(1)
-        self.assertIn(f"github.event.schedule == '{crons[1]}'", allowed)
+        self.assertIn("github.event_name == 'schedule'", allowed)
         self.assertIn("github.event_name == 'workflow_dispatch'", allowed)
 
 

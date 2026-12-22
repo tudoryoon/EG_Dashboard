@@ -33,16 +33,19 @@ GitHub Pages dashboard for market, macro, M7, Taiwan revenue, memory spot, cloud
 
 ## Automated In GitHub
 
+Time-sensitive workflows are started by the Cloudflare Worker in
+`automation/cloudflare-market-refresh` (see its README for the timetable). The
+GitHub cron in each workflow is a late backup, not the expected refresh time.
+Collectors publish through `scripts/publish_data.sh`, which commits only changed
+files and retries when another collector pushes first.
+
 - `/.github/workflows/update-m7-prices.yml`
   - runs daily
-  - scheduled at `22:35 UTC` / `07:35 KST`
   - updates `data/m7-price-data.js`
   - sources: Yahoo Finance
 
 - `/.github/workflows/update-market-critical-morning.yml`
-  - runs daily at `20:21 UTC` / `05:21 KST` and `20:35 UTC` / `05:35 KST`
   - updates `data/market-briefing-data.js` and `data/market-price-data.js`
-  - Cloudflare Worker also dispatches this workflow at 16:42 and 17:12 New York time
 
 - `/.github/workflows/update-market-briefing.yml`
   - manual fallback via `workflow_dispatch`
@@ -50,8 +53,6 @@ GitHub Pages dashboard for market, macro, M7, Taiwan revenue, memory spot, cloud
   - sources: Yahoo Finance and Google News/public news feeds used by the briefing script
 
 - `/.github/workflows/update-market-rs.yml`
-  - runs daily at `20:27 UTC` / `05:27 KST` and `20:45 UTC` / `05:45 KST`
-  - Cloudflare Worker also dispatches this workflow at 16:57 and 17:25 New York time
   - updates `data/market-rs-data.js` and `data/market-trend-score-data.js`
   - sources: Yahoo Finance and constituent tables used by the RS pipeline
 
@@ -62,24 +63,20 @@ GitHub Pages dashboard for market, macro, M7, Taiwan revenue, memory spot, cloud
 
 - `/.github/workflows/update-fx-dashboard.yml`
   - runs daily
-  - scheduled at `23:23 UTC` / `08:23 KST`
   - updates the FX and commodity panels inside `data/market-macro-data.js`
   - sources: Yahoo Finance daily FX/futures with existing historical data preserved
 
 - `/.github/workflows/update-memory-spot.yml`
   - runs daily
-  - scheduled at `22:50 UTC` / `07:50 KST`
   - updates `data/memory-data-history.js`
 
 - `/.github/workflows/update-ornn-gpu-index.yml`
   - runs daily
-  - scheduled at `23:07 UTC` / `08:07 KST`
   - updates `data/ornn-gpu-index-data.js`
   - source: Ornn public Compute Price Index API behind `dashboard.ornnai.com`
 
 - `/.github/workflows/update-infra-grid-status.yml`
   - runs daily
-  - scheduled at `23:47 UTC` / `08:47 KST`
   - updates `data/infra-grid-status-data.js`
   - source: EIA Wholesale Electricity Market Data / ICE
 
@@ -134,5 +131,5 @@ GitHub Pages dashboard for market, macro, M7, Taiwan revenue, memory spot, cloud
 ## Deployment
 
 - push to `main` -> GitHub Pages deploy
-- the header `Updated ... KST` is fetched from the latest `main` commit time
+- the header shows the current view's data date from `data-freshness.js` and flags late data; the publish time is in its tooltip
 - the default landing tab is `Daily Briefing`

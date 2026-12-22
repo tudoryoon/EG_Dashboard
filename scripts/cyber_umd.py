@@ -38,13 +38,19 @@ def as_day(value):
 
 
 def aggregate(rows, through):
-    ids, daily, monthly = set(), Counter(), Counter()
+    ids, daily, monthly = {}, Counter(), Counter()
     for slug, event, reported in rows:
         if not slug and not event and not reported:
             continue
-        if not slug or slug in ids:
-            raise ValueError("Invalid or duplicate UMD event ID")
-        ids.add(slug)
+        if not slug:
+            raise ValueError("Missing UMD event ID")
+        if slug in ids:
+            # UMD sometimes lists one event twice with a revised classification.
+            # Count it once, but never guess between conflicting dates.
+            if ids[slug] != (event, reported):
+                raise ValueError(f"Conflicting dates for duplicate UMD event ID {slug}")
+            continue
+        ids[slug] = (event, reported)
         day = as_day(event)
         if day and date(2014, 1, 1) <= day <= through:
             monthly[day.isoformat()[:7]] += 1

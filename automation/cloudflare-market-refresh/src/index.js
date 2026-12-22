@@ -1,27 +1,62 @@
 const NEW_YORK = "America/New_York";
+const SEOUL = "Asia/Seoul";
 
-const DISPATCHES = {
-  "16:42": {
-    workflow: "update-market-critical-morning.yml",
-    label: "daily-briefing-primary",
+const STALE_ONLY = { refresh_if_stale: "true", dispatch_source: "cloudflare" };
+
+// Weekdays in New York. Follows the US close through daylight saving time.
+const NEW_YORK_DISPATCHES = {
+  "16:20": { workflow: "update-market-briefing-fedwatch.yml", label: "fedwatch-primary" },
+  "16:42": { workflow: "update-market-critical-morning.yml", label: "daily-briefing-primary", inputs: STALE_ONLY },
+  "16:57": { workflow: "update-market-rs.yml", label: "market-rs-primary", inputs: STALE_ONLY },
+  "17:05": { workflow: "update-market-prices.yml", label: "index-vix-credit-valuation" },
+  "17:12": { workflow: "update-market-critical-morning.yml", label: "daily-briefing-freshness-retry", inputs: STALE_ONLY },
+  "17:16": { workflow: "update-m7-prices.yml", label: "m7-prices" },
+  "17:25": { workflow: "update-market-rs.yml", label: "market-rs-freshness-retry", inputs: STALE_ONLY },
+  "17:35": { workflow: "update-market-briefing-fedwatch.yml", label: "fedwatch-retry" },
+  "17:38": { workflow: "update-market-prices.yml", label: "index-vix-credit-valuation-retry" },
+};
+
+const MON_SAT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const TUE_SAT = MON_SAT.slice(1);
+const MON_FRI = MON_SAT.slice(0, 5);
+
+// Fixed Korean time, for sources that do not follow the US close.
+// `days` are Seoul weekdays; omitted means daily.
+const SEOUL_DISPATCHES = {
+  "06:18": { workflow: "update-etf-status.yml", label: "etf-status-early" },
+  "06:23": { workflow: "update-study-cds.yml", label: "cds-and-bonds", days: MON_SAT },
+  "07:29": { workflow: "update-macro-data.yml", label: "macro-releases" },
+  "07:46": { workflow: "update-market-macro-afternoon.yml", label: "market-macro-full" },
+  "07:50": { workflow: "update-memory-spot.yml", label: "memory-other" },
+  "08:23": { workflow: "update-fx-dashboard.yml", label: "fx-and-commodities" },
+  "09:15": { workflow: "update-msci-acwi.yml", label: "msci-acwi-1", days: TUE_SAT },
+  "09:17": { workflow: "refresh-morning-yields.yml", label: "treasury-final-check" },
+  "09:30": { workflow: "update-msci-acwi.yml", label: "msci-acwi-2", days: TUE_SAT },
+  "10:00": { workflow: "update-msci-acwi.yml", label: "msci-acwi-3", days: TUE_SAT },
+  "10:07": { workflow: "update-etf-status.yml", label: "etf-status-final" },
+  "11:08": {
+    workflow: "update-openrouter-rankings.yml",
+    label: "ai-data-daily-follow-up",
+    inputs: { dispatch_source: "cloudflare" },
   },
-  "16:57": {
-    workflow: "update-market-rs.yml",
-    label: "market-rs-primary",
+  "11:33": { workflow: "update-macro-data.yml", label: "macro-friday-releases", days: ["Sat"] },
+  "12:28": {
+    workflow: "update-dram-spot.yml",
+    label: "dram-spot-follow-up",
+    inputs: { dispatch_source: "cloudflare" },
   },
-  "17:12": {
-    workflow: "update-market-critical-morning.yml",
-    label: "daily-briefing-freshness-retry",
-  },
-  "17:25": {
-    workflow: "update-market-rs.yml",
-    label: "market-rs-freshness-retry",
+  "13:10": { workflow: "update-market-macro-afternoon.yml", label: "market-macro-recheck" },
+  "23:33": {
+    workflow: "update-market-prices.yml",
+    label: "credit-spreads-after-fred",
+    days: MON_FRI,
+    inputs: { credit_only: "true" },
   },
 };
 
-function newYorkScheduleParts(timestamp) {
+function localScheduleParts(timestamp, timeZone) {
   const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: NEW_YORK,
+    timeZone,
     weekday: "short",
     hour: "2-digit",
     minute: "2-digit",
@@ -33,29 +68,18 @@ function newYorkScheduleParts(timestamp) {
   return { weekday: values.weekday, time: `${values.hour}:${values.minute}` };
 }
 
+const newYorkScheduleParts = (timestamp) => localScheduleParts(timestamp, NEW_YORK);
+
+// The two tables can meet in the same minute when US daylight saving time changes.
 function workForScheduledTime(timestamp) {
-  const seoulTime = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-  }).format(new Date(timestamp));
-  if (seoulTime === "11:08") {
-    return {
-      workflow: "update-openrouter-rankings.yml",
-      label: "ai-data-daily-follow-up",
-      inputs: { dispatch_source: "cloudflare" },
-    };
-  }
-  if (seoulTime === "12:28") {
-    return {
-      workflow: "update-dram-spot.yml",
-      label: "dram-spot-follow-up",
-      inputs: { dispatch_source: "cloudflare" },
-    };
-  }
-  const { weekday, time } = newYorkScheduleParts(timestamp);
-  if (["Sat", "Sun"].includes(weekday)) {
-    return null;
-  }
-  return DISPATCHES[time] ?? null;
+  const seoul = localScheduleParts(timestamp, SEOUL);
+  const newYork = newYorkScheduleParts(timestamp);
+  const work = [];
+  const fixed = SEOUL_DISPATCHES[seoul.time];
+  if (fixed && (!fixed.days || fixed.days.includes(seoul.weekday))) work.push(fixed);
+  const market = NEW_YORK_DISPATCHES[newYork.time];
+  if (market && MON_FRI.includes(newYork.weekday)) work.push(market);
+  return work;
 }
 
 async function dispatchWorkflow(env, work, scheduledTime) {
@@ -77,10 +101,8 @@ async function dispatchWorkflow(env, work, scheduledTime) {
       },
       body: JSON.stringify({
         ref: "main",
-        inputs: work.inputs ?? {
-          refresh_if_stale: "true",
-          dispatch_source: "cloudflare",
-        },
+        // GitHub rejects inputs that a workflow does not declare.
+        ...(work.inputs && { inputs: work.inputs }),
       }),
     },
   );
@@ -95,11 +117,9 @@ async function dispatchWorkflow(env, work, scheduledTime) {
 export default {
   async scheduled(controller, env, ctx) {
     const scheduledTime = controller.scheduledTime || Date.now();
-    const work = workForScheduledTime(scheduledTime);
-    if (!work) {
-      return;
+    for (const work of workForScheduledTime(scheduledTime)) {
+      ctx.waitUntil(dispatchWorkflow(env, work, new Date(scheduledTime).toISOString()));
     }
-    ctx.waitUntil(dispatchWorkflow(env, work, new Date(scheduledTime).toISOString()));
   },
 
   async fetch() {
@@ -107,4 +127,4 @@ export default {
   },
 };
 
-export { newYorkScheduleParts, workForScheduledTime };
+export { NEW_YORK_DISPATCHES, SEOUL_DISPATCHES, newYorkScheduleParts, workForScheduledTime };

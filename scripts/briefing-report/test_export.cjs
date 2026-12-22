@@ -24,6 +24,16 @@ test('sample mode never bypasses consistency checks', () => {
   const broken = build(); broken.sectors[0].month = null;
   assert.throws(() => validateModel(broken, null, true), /Sector/);
 });
+test('a newly listed sector may lack returns, but a real gap still fails', () => {
+  const model = build();
+  model.sectors = Array.from({length: 20}, (_, i) => ({label: `S${i}`, week: 1, month: 2, quarter: 3}));
+  Object.assign(model.sectors[0], {month: null, quarter: null});
+  assert.equal(validateModel(model, null, true).week.length, 10);
+  model.sectors[0].quarter = 5;
+  assert.throws(() => validateModel(model, null, true), /Sector.*S0/);
+  model.sectors.slice(0, 3).forEach(row => Object.assign(row, {month: null, quarter: null}));
+  assert.throws(() => validateModel(model, null, true), /Sector/);
+});
 test('archive manifests reject unsafe dates and incomplete files', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eg-archive-test-'));
   try {

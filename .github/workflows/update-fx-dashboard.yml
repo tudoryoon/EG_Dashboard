@@ -3,8 +3,8 @@ name: Update FX And Commodity Dashboard
 on:
   workflow_dispatch:
   schedule:
-    # 23:23 UTC = 08:23 KST. GitHub scheduled runs can be delayed.
-    - cron: "23 23 * * *"
+    # Backup only: Cloudflare dispatches this at 08:23 KST. GitHub cron can run hours late.
+    - cron: "23 0 * * *"
 
 permissions:
   contents: write

@@ -8,8 +8,8 @@ on:
         default: false
   workflow_dispatch:
   schedule:
-    # 09:17 KST: independent final check after the briefing and macro runs.
-    - cron: "17 0 * * *"
+    # Backup only: Cloudflare dispatches this at 09:17 KST. GitHub cron can run hours late.
+    - cron: "17 1 * * *"
 
 permissions:
   contents: write

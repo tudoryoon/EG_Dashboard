@@ -8,12 +8,8 @@ on:
         type: boolean
         default: false
   schedule:
-    # 21:45 UTC = 06:45 KST. Run after the 06:35 briefing-only update.
-    - cron: "45 21 * * *"
-    # 22:25 UTC = 07:25 KST. Backup run after the 06:45 RS backup.
-    - cron: "25 22 * * *"
-    # 14:33 UTC = 23:33 KST. Recheck credit after FRED morning publication in CST/CDT.
-    - cron: "33 14 * * 1-5"
+    # Backup only: Cloudflare dispatches this at 17:05 and 17:38 New York time and 23:33 KST (credit). GitHub cron can run hours late.
+    - cron: "25 23 * * *"
 
 permissions:
   contents: write
@@ -57,7 +53,7 @@ jobs:
       - name: Refresh each market dataset independently
         id: collect
         env:
-          CREDIT_ONLY: ${{ github.event.schedule == '33 14 * * 1-5' || inputs.credit_only == true }}
+          CREDIT_ONLY: ${{ inputs.credit_only == true }}
         run: |
           if [[ "$CREDIT_ONLY" == "true" ]]; then
             python scripts/update_market_data_batch.py --credit-only

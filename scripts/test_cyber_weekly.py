@@ -55,6 +55,16 @@ class WeeklyTest(unittest.TestCase):
             self.assertEqual(result["nvd"]["weeks"]["2026-11-23"], 3)
             self.assertEqual(result["nvd"]["days"]["2026-11-23"], 3)
 
+    def test_umd_repeated_event_counts_once_unless_dates_conflict(self):
+        from cyber_umd import aggregate
+        rows = [("a", "2025-01-02", "2025-01-03"), ("a", "2025-01-02", "2025-01-03"), ("b", "2025-01-05", "2025-01-06")]
+        result = aggregate(rows, date(2025, 1, 31))
+        self.assertEqual((result["records"], result["days"]["2025-01-03"], result["eventMonths"]["2025-01"]), (2, 1, 2))
+        with self.assertRaisesRegex(ValueError, "Conflicting"):
+            aggregate(rows + [("b", "2025-01-05", "2025-01-09")], date(2025, 1, 31))
+        with self.assertRaisesRegex(ValueError, "Missing"):
+            aggregate(rows + [(None, "2025-01-05", "2025-01-06")], date(2025, 1, 31))
+
 
 if __name__ == "__main__":
     unittest.main()
