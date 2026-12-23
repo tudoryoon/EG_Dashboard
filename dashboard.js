@@ -20672,7 +20672,7 @@ function loadCyberWeekly() {
   if (window.cyberWeeklyData) return Promise.resolve(window.cyberWeeklyData);
   return cyberDataRequest ??= new Promise((resolve, reject) => {
     const script = document.createElement("script");
-    script.src = "./data/research-cyber-weekly.js?v=" + new Date().toISOString().slice(0, 13);
+    script.src = "./data/research-cyber-weekly.js?v=2-" + new Date().toISOString().slice(0, 13);
     script.onload = () => window.cyberWeeklyData ? resolve(window.cyberWeeklyData) : reject();
     script.onerror = reject;
     document.head.append(script);
@@ -20710,6 +20710,26 @@ function cyberChange(series, label, mode) {
   else date.setUTCMonth(date.getUTCMonth() - (mode === "MoM" ? 1 : 12));
   const prev = series[date.toISOString().slice(0, weekly ? 10 : 7)], now = series[label];
   return Number.isFinite(now) && prev > 0 ? 100 * (now - prev) / prev : null;
+}
+
+function renderCyberCveComparison(data, matched) {
+  if (!data) return "<p>연간 CVE 집계 대기 중</p>";
+  const {sourceThrough, priorThrough, yearToDate, priorYear, priorYearToDate} = data;
+  const prior = matched ? priorYearToDate : priorYear;
+  const year = sourceThrough.slice(0, 4);
+  const previous = priorThrough.slice(0, 4);
+  const label = matched ? "전년 동기" : "전년 전체";
+  const maximum = Math.max(prior, yearToDate, 1);
+  const ratio = prior > 0 ? yearToDate / prior : null;
+  const bar = (title, end, count) => `<div class="cyber-cve-bar">
+    <span>${title}년 <small>${end === "12-31" ? "연간" : end.replace("-", ".") + "까지"}</small></span>
+    <div aria-hidden="true"><i style="width:${count / maximum * 100}%"></i></div>
+    <strong>${count.toLocaleString("ko-KR")}건</strong></div>`;
+  return `<div class="cyber-cve-summary"><strong>${label} 대비 ${ratio === null ? "N/A" : ratio.toFixed(2) + "배"}</strong>
+    ${ratio === null ? "" : `<span class="${ratio > 1 ? "up" : ratio < 1 ? "down" : ""}">${ratio > 1 ? "+" : ""}${((ratio - 1) * 100).toFixed(1)}%</span>`}</div>
+    ${bar(previous, matched ? priorThrough.slice(5) : "12-31", prior)}
+    ${bar(year, sourceThrough.slice(5), yearToDate)}
+    <p><a href="https://nvd.nist.gov/developers/vulnerabilities" target="_blank" rel="noopener noreferrer">NIST NVD</a> · ${sourceThrough} UTC 마감 · 공개일 기준, 거부된 기록 제외. 실제 공격 건수나 AI가 발견한 건수를 뜻하지 않습니다.</p>`;
 }
 
 function cyberAnnualized60(counts) {
@@ -20794,6 +20814,14 @@ async function renderCybersecurityOverview() {
     <p>UTC 월요일~일요일 완료 주차 · 원천별 마지막 확보 주 기준. 피해 주장, AI 공격 보고, 취약점은 합산하지 않습니다.</p></div>
     <button type="button" class="chip" data-cyber-archive>Bad Onion 참고 집계</button></div>
     <div class="study-kpi-grid">${kpis}</div></section>
+    <section class="us-panel study-panel cyber-cve"><div class="us-section-head">
+      <h2>신규 CVE 공개 · 연간 누적</h2>
+      <div class="cyber-controls" role="group" aria-label="신규 CVE 비교 기준">
+        <button type="button" class="chip" data-cve-basis="full" aria-pressed="true">전년 전체</button>
+        <button type="button" class="chip" data-cve-basis="matched" aria-pressed="false">전년 동기</button>
+      </div></div>
+      <div data-cve-result aria-live="polite">${renderCyberCveComparison(data.nvdAnnual, false)}</div>
+    </section>
     <section class="us-panel study-panel"><h2>지표별 추이</h2>
     ${cyberRawMetrics.map(m => `<section data-cyber-key="${m.key}"><div class="us-section-head"><h3>${m.name} ${m.key === "nvd" ? "<small>공개된 보안 취약점에 붙는 식별번호(CVE)의 수입니다. 실제 공격 건수가 아닙니다.</small>" : ""}</h3>
       <div class="cyber-controls"><div role="group" aria-label="${m.name} 집계 단위">
@@ -20824,6 +20852,14 @@ async function renderCybersecurityOverview() {
     ${data.ransom?.sourceUrl === "https://ransom.privtools.eu/assets/victims.json" ? '<p>랜섬웨어 초기 원장: <a href="https://ransom.privtools.eu/assets/victims.json">RansomPosts 공개 재배포본</a> (Ransomware.live 기반).</p>' : ""}
     <p>AI 공개일 미상 등 주간 배정 제외: ${data.ai?.excludedNoDay ?? "—"}건. 과거 CVE는 <a href="https://nvd.nist.gov/vuln/data-feeds">NVD 연도별 공개 파일</a> 기준입니다. NVD의 인증·보증을 의미하지 않습니다.</p></section>`;
   host.querySelector("[data-cyber-archive]").onclick = renderCyberArchive;
+  const bases = host.querySelectorAll("[data-cve-basis]");
+  bases.forEach(button => {
+    button.onclick = () => {
+      bases.forEach(peer => peer.setAttribute("aria-pressed", String(peer === button)));
+      host.querySelector("[data-cve-result]").innerHTML =
+        renderCyberCveComparison(data.nvdAnnual, button.dataset.cveBasis === "matched");
+    };
+  });
   const tableRange = host.querySelector("[data-table-range]");
   function drawTable() {
     const range = tableRange.value;

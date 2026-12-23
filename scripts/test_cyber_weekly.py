@@ -9,6 +9,36 @@ import update_cyber_weekly as c
 
 
 class WeeklyTest(unittest.TestCase):
+    def test_nvd_annual_calendar_boundaries(self):
+        def count_days(url, params):
+            self.assertEqual(url, c.NVD)
+            self.assertIn("noRejected", params)
+            self.assertEqual(params["resultsPerPage"], 1)
+            self.assertTrue(params["pubStartDate"].endswith("T00:00:00.000Z"))
+            self.assertTrue(params["pubEndDate"].endswith("T23:59:59.999Z"))
+            start = date.fromisoformat(params["pubStartDate"][:10])
+            stop = date.fromisoformat(params["pubEndDate"][:10])
+            self.assertLess((stop - start).days, 120)
+            return {"totalResults": (stop - start).days + 1}
+
+        with patch.object(c, "fetch", side_effect=count_days), patch.object(c.time, "sleep"):
+            leap = c.nvd_annual(date(2024, 3, 1))
+            self.assertEqual((leap["sourceThrough"], leap["priorThrough"]), ("2024-02-29", "2023-02-28"))
+            self.assertEqual((leap["yearToDate"], leap["priorYearToDate"]), (60, 59))
+            year = c.nvd_annual(date(2026, 1, 1))
+            self.assertEqual((year["yearToDate"], year["priorYear"], year["priorYearToDate"]), (365, 366, 366))
+            self.assertEqual(c.nvd_annual(date(2026, 1, 2))["yearToDate"], 1)
+
+    def test_bad_nvd_quarter_keeps_prior_snapshot(self):
+        old = {"nvdAnnual": {"sourceThrough": "2026-04-01", "yearToDate": 50}}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(c, "PATH", Path(tmp) / "weekly.js"), patch.object(
+            c, "fetch", return_value={"totalResults": 0}
+        ):
+            saved = c.PREFIX + json.dumps(old) + ";"
+            c.PATH.write_text(saved, encoding="utf-8")
+            self.assertTrue(c.collect(["nvdAnnual"], date(2026, 4, 3), 0))
+            self.assertEqual(c.PATH.read_text(encoding="utf-8"), saved)
+
     def test_claim_identity_and_incomplete_week(self):
         def claim(group, day):
             return {"group_name": group, "post_title": " example ", "discovered": day + " 13:30:20"}

@@ -1,4 +1,4 @@
-"""Publish weekly counts only; never retain incident narratives or victim details."""
+"""Publish aggregate counts only; never retain incident narratives or victim details."""
 import argparse
 import json
 import re
@@ -149,6 +149,44 @@ def nvd_week(start, daily=None):
         time.sleep(6.2)
 
 
+def nvd_annual(today):
+    # Re-query totals, not cached weekly buckets: rejections can revise past years.
+    # Calendar quarters fit NVD's 120-day limit. Cache common quarters within a run.
+    end = today - DAY
+    prior_year = end.year - 1
+    prior_end = date(prior_year, 2, 28) if (end.month, end.day) == (2, 29) else end.replace(year=prior_year)
+    totals = {}
+
+    def through(last):
+        total = 0
+        for month in range(1, last.month + 1, 3):
+            start = date(last.year, month, 1)
+            stop = min(last, date(last.year, month + 3, 1) - DAY) if month < 10 else last
+            if (start, stop) not in totals:
+                if totals:
+                    time.sleep(6.2)
+                page = fetch(NVD, {
+                    "pubStartDate": start.isoformat() + "T00:00:00.000Z",
+                    "pubEndDate": stop.isoformat() + "T23:59:59.999Z",
+                    "noRejected": "", "resultsPerPage": 1,
+                })
+                count = page["totalResults"]
+                if type(count) is not int or count < 0 or (not count and (stop - start).days >= 7):
+                    raise ValueError(f"Invalid NVD total for {start} through {stop}")
+                totals[start, stop] = count
+            total += totals[start, stop]
+        return total
+
+    current = through(end)
+    previous = through(date(prior_year, 12, 31))
+    matched = through(prior_end)
+    if matched > previous:
+        raise ValueError("Prior YTD exceeds annual CVE count")
+    return {"sourceThrough": end.isoformat(), "priorThrough": prior_end.isoformat(),
+            "yearToDate": current, "priorYear": previous, "priorYearToDate": matched,
+            "checked": today.isoformat()}
+
+
 def collect(keys, today, backfill, bootstrap_mirror=False):
     old = json.loads(PATH.read_text(encoding="utf-8").removeprefix(PREFIX).strip().removesuffix(";")) if PATH.exists() else {}
     out = dict(old)
@@ -162,6 +200,14 @@ def collect(keys, today, backfill, bootstrap_mirror=False):
                     raise ValueError("UMD source regressed")
                 out[key] = item
                 print(key, item["sourceThrough"], item["records"], flush=True)
+            elif key == "nvdAnnual":
+                if "nvd" in keys:
+                    time.sleep(6.2)
+                item = nvd_annual(today)
+                if item["sourceThrough"] < old.get(key, {}).get("sourceThrough", ""):
+                    raise ValueError("Annual NVD source regressed")
+                out[key] = item
+                print(key, item, flush=True)
             elif key == "nvd":
                 weeks = dict(old.get(key, {}).get("weeks", {}))
                 days = dict(old.get(key, {}).get("days", {}))
@@ -205,7 +251,8 @@ def collect(keys, today, backfill, bootstrap_mirror=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--sources", nargs="+", choices=["ransom", "ai", "nvd", "umd"], default=["umd", "ransom", "ai", "nvd"])
+    sources = ["umd", "ransom", "ai", "nvd", "nvdAnnual"]
+    parser.add_argument("--sources", nargs="+", choices=sources, default=sources)
     parser.add_argument("--backfill", type=int, default=8)
     parser.add_argument("--bootstrap-ransom-mirror", action="store_true")
     args = parser.parse_args()
