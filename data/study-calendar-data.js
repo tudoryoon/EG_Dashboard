@@ -1,8 +1,8 @@
 window.studyCalendarData = {
-  "updatedAt": "2026-12-22",
+  "updatedAt": "2026-12-23",
   "timezone": "America/New_York",
   "displayTimezone": "Asia/Seoul",
-  "calendarToday": "2026-12-21",
+  "calendarToday": "2026-12-22",
   "coverage": {
     "dailyBriefingUniverse": 235,
     "matchedEarnings": 13,
@@ -191,11 +191,12 @@ window.studyCalendarData = {
       {
         "ticker": "APLD",
         "name": "Applied Digital",
-        "date": "2027-01-06",
-        "status": "cached",
-        "verificationStatus": "cached",
+        "date": "2027-01-07",
+        "status": "conflict",
+        "verificationStatus": "conflict",
         "candidateDates": [
-          "2027-01-06"
+          "2027-01-06",
+          "2027-01-07"
         ]
       },
       {
@@ -594,12 +595,11 @@ window.studyCalendarData = {
       {
         "ticker": "DAL",
         "name": "Delta Air Lines",
-        "date": "2027-01-13",
-        "status": "conflict",
-        "verificationStatus": "conflict",
+        "date": "2027-01-12",
+        "status": "cached",
+        "verificationStatus": "cached",
         "candidateDates": [
-          "2027-01-12",
-          "2027-01-13"
+          "2027-01-12"
         ]
       },
       {
@@ -2238,16 +2238,16 @@ window.studyCalendarData = {
       "Yahoo": {
         "successfulChecks": 234,
         "failedChecks": 0,
-        "lastSuccessAt": "2026-12-22T11:09:57+09:00",
+        "lastSuccessAt": "2026-12-23T11:10:19+09:00",
         "warnings": []
       }
     },
-    "checkedAt": "2026-12-22T11:09:57+09:00",
+    "checkedAt": "2026-12-23T11:10:19+09:00",
     "counts": {
       "outside-window": 218,
       "unconfirmed": 3,
-      "cached": 7,
       "conflict": 6,
+      "cached": 7,
       "excluded-etf": 1
     }
   },
@@ -2347,7 +2347,7 @@ window.studyCalendarData = {
               "date": "2026-12-28",
               "session": "",
               "url": "https://finance.yahoo.com/quote/RR/",
-              "fetchedAt": "2026-12-22T11:09:57+09:00",
+              "fetchedAt": "2026-12-23T11:10:19+09:00",
               "providerEstimate": true,
               "dateRange": null
             },
@@ -2372,21 +2372,21 @@ window.studyCalendarData = {
       "events": [
         {
           "ticker": "APLD",
-          "date": "2027-01-06",
-          "usDate": "2027-01-06",
-          "kstDate": "2027-01-06",
+          "date": "2027-01-07",
+          "usDate": "2027-01-07",
+          "kstDate": "2027-01-07",
           "time": "시간 미정",
           "session": "",
           "kind": "earnings",
           "confirmed": false,
           "title": "Applied Digital (APLD) 실적 발표",
           "sector": "네오클라우드",
-          "sourceLabel": "Nasdaq + Yahoo",
-          "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-06",
-          "verificationStatus": "cached",
-          "verificationLabel": "이전 일정 유지·재확인",
-          "stale": true,
-          "note": "이전 일정 유지·재확인 · Nasdaq + Yahoo · 회계분기 종료 Nov/2026 · EPS 컨센서스 ($0.47)",
+          "sourceLabel": "Yahoo",
+          "sourceUrl": "https://finance.yahoo.com/quote/APLD/",
+          "verificationStatus": "conflict",
+          "verificationLabel": "날짜 불일치·재확인",
+          "stale": false,
+          "note": "날짜 불일치·재확인 · Yahoo · Nasdaq 2027-01-06, Yahoo 2027-01-07 · Yahoo 비추정 단일 날짜 우선 (기업 공식 확정은 아님)",
           "evidence": [
             {
               "source": "Nasdaq",
@@ -2399,11 +2399,11 @@ window.studyCalendarData = {
             },
             {
               "source": "Yahoo",
-              "date": "2027-01-06",
+              "date": "2027-01-07",
               "session": "",
               "url": "https://finance.yahoo.com/quote/APLD/",
-              "fetchedAt": "2026-12-22T11:09:57+09:00",
-              "providerEstimate": true,
+              "fetchedAt": "2026-12-23T11:10:19+09:00",
+              "providerEstimate": false,
               "dateRange": null
             }
           ]
@@ -2448,7 +2448,7 @@ window.studyCalendarData = {
               "date": "2027-01-12",
               "session": "",
               "url": "https://finance.yahoo.com/quote/BMNR/",
-              "fetchedAt": "2026-12-22T11:09:57+09:00",
+              "fetchedAt": "2026-12-23T11:10:19+09:00",
               "providerEstimate": true,
               "dateRange": null
             }
@@ -2456,21 +2456,21 @@ window.studyCalendarData = {
         },
         {
           "ticker": "DAL",
-          "date": "2027-01-13",
-          "usDate": "2027-01-13",
-          "kstDate": "2027-01-13",
+          "date": "2027-01-12",
+          "usDate": "2027-01-12",
+          "kstDate": "2027-01-12",
           "time": "시간 미정",
           "session": "",
           "kind": "earnings",
           "confirmed": false,
           "title": "Delta Air Lines (DAL) 실적 발표",
           "sector": "항공/운송",
-          "sourceLabel": "Yahoo",
-          "sourceUrl": "https://finance.yahoo.com/quote/DAL/",
-          "verificationStatus": "conflict",
-          "verificationLabel": "날짜 불일치·재확인",
-          "stale": false,
-          "note": "날짜 불일치·재확인 · Yahoo · Nasdaq 2027-01-12, Yahoo 2027-01-13",
+          "sourceLabel": "Nasdaq + Yahoo",
+          "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-12",
+          "verificationStatus": "cached",
+          "verificationLabel": "이전 일정 유지·재확인",
+          "stale": true,
+          "note": "이전 일정 유지·재확인 · Nasdaq + Yahoo · 회계분기 종료 Dec/2026 · EPS 컨센서스 $1.41",
           "evidence": [
             {
               "source": "Nasdaq",
@@ -2483,11 +2483,11 @@ window.studyCalendarData = {
             },
             {
               "source": "Yahoo",
-              "date": "2027-01-13",
+              "date": "2027-01-12",
               "session": "",
               "url": "https://finance.yahoo.com/quote/DAL/",
-              "fetchedAt": "2026-12-22T11:09:57+09:00",
-              "providerEstimate": true,
+              "fetchedAt": "2026-12-23T11:10:19+09:00",
+              "providerEstimate": false,
               "dateRange": null
             }
           ]
@@ -2524,7 +2524,7 @@ window.studyCalendarData = {
               "date": "2027-01-14",
               "session": "",
               "url": "https://finance.yahoo.com/quote/C/",
-              "fetchedAt": "2026-12-22T11:09:57+09:00",
+              "fetchedAt": "2026-12-23T11:10:19+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2562,7 +2562,7 @@ window.studyCalendarData = {
               "date": "2027-01-14",
               "session": "",
               "url": "https://finance.yahoo.com/quote/JPM/",
-              "fetchedAt": "2026-12-22T11:09:57+09:00",
+              "fetchedAt": "2026-12-23T11:10:19+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2600,7 +2600,7 @@ window.studyCalendarData = {
               "date": "2027-01-14",
               "session": "",
               "url": "https://finance.yahoo.com/quote/WFC/",
-              "fetchedAt": "2026-12-22T11:09:57+09:00",
+              "fetchedAt": "2026-12-23T11:10:19+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2629,7 +2629,7 @@ window.studyCalendarData = {
               "date": "2027-01-14",
               "session": "",
               "url": "https://finance.yahoo.com/quote/BLK/",
-              "fetchedAt": "2026-12-22T11:09:57+09:00",
+              "fetchedAt": "2026-12-23T11:10:19+09:00",
               "providerEstimate": true,
               "dateRange": null
             },
@@ -2660,15 +2660,15 @@ window.studyCalendarData = {
           "verificationStatus": "conflict",
           "verificationLabel": "날짜 불일치·재확인",
           "stale": false,
-          "note": "날짜 불일치·재확인 · Yahoo · Yahoo 2027-01-14, Nasdaq 2027-01-21",
+          "note": "날짜 불일치·재확인 · Yahoo · Yahoo 2027-01-14, Nasdaq 2027-01-21 · Yahoo 비추정 단일 날짜 우선 (기업 공식 확정은 아님)",
           "evidence": [
             {
               "source": "Yahoo",
               "date": "2027-01-14",
               "session": "",
               "url": "https://finance.yahoo.com/quote/MS/",
-              "fetchedAt": "2026-12-22T11:09:57+09:00",
-              "providerEstimate": true,
+              "fetchedAt": "2026-12-23T11:10:19+09:00",
+              "providerEstimate": false,
               "dateRange": null
             },
             {
@@ -2705,7 +2705,7 @@ window.studyCalendarData = {
               "date": "2027-01-14",
               "session": "",
               "url": "https://finance.yahoo.com/quote/TSM/",
-              "fetchedAt": "2026-12-22T11:09:57+09:00",
+              "fetchedAt": "2026-12-23T11:10:19+09:00",
               "providerEstimate": true,
               "dateRange": null
             },
@@ -2763,7 +2763,7 @@ window.studyCalendarData = {
               "date": "2027-01-15",
               "session": "",
               "url": "https://finance.yahoo.com/quote/BAC/",
-              "fetchedAt": "2026-12-22T11:09:57+09:00",
+              "fetchedAt": "2026-12-23T11:10:19+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2792,7 +2792,7 @@ window.studyCalendarData = {
               "date": "2027-01-15",
               "session": "",
               "url": "https://finance.yahoo.com/quote/UNH/",
-              "fetchedAt": "2026-12-22T11:09:57+09:00",
+              "fetchedAt": "2026-12-23T11:10:19+09:00",
               "providerEstimate": false,
               "dateRange": null
             },
