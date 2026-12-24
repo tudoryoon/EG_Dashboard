@@ -12,8 +12,8 @@ window.studySbgBondData = {
     "maturityDate": "2032-04-01",
     "name": "SoftBank Group 9.250% Senior Unsecured Notes 2032 (144A)"
   },
-  "updatedAt": "2026-12-22",
-  "checkedAt": "2026-12-24T02:47:26+00:00",
+  "updatedAt": "2026-12-23",
+  "checkedAt": "2026-12-24T21:23:41+00:00",
   "defaultRange": "3m",
   "source": {
     "name": "iShares HYG official holdings",
@@ -27,14 +27,14 @@ window.studySbgBondData = {
   },
   "coverage": {
     "startDate": "2026-09-29",
-    "endDate": "2026-12-23",
+    "endDate": "2026-12-24",
     "missingWeekdays": [
       "2026-11-26",
-      "2026-12-23"
+      "2026-12-24"
     ],
     "unavailableDates": [
       "2026-11-26",
-      "2026-12-23"
+      "2026-12-24"
     ],
     "notHeldDates": [],
     "errors": [],
@@ -640,6 +640,16 @@ window.studySbgBondData = {
       "sourceUrl": "https://www.ishares.com/us/products/239565/ishares-iboxx-high-yield-corporate-bond-etf/latest-holdings.csv",
       "firstCollectedAt": "2026-12-23T21:23:44+00:00",
       "lastCollectedAt": "2026-12-24T02:47:26+00:00"
+    },
+    {
+      "date": "2026-12-23",
+      "ytmPct": 10.33,
+      "pricePer100": 95.65,
+      "sourceSha256": "6e8154cca3001e6fac4c169373abd0472b635de12800188b637a4d821e774e2a",
+      "yieldToWorstPct": 10.33,
+      "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239565&userType=individual&component=holdings&asOfDate=20261223",
+      "firstCollectedAt": "2026-12-24T21:23:41+00:00",
+      "lastCollectedAt": "2026-12-24T21:23:41+00:00"
     }
   ]
 };
