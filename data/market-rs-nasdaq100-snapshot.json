@@ -1,5 +1,5 @@
 {
-  "updatedAt": "Dec 16, 2026",
+  "updatedAt": "Dec 24, 2026",
   "source": "https://api.nasdaq.com/api/quote/list-type/nasdaq100",
   "rows": [
     {
@@ -35,10 +35,6 @@
       "Name": "Astera Labs, Inc. Common Stock"
     },
     {
-      "Ticker": "ALNY",
-      "Name": "Alnylam Pharmaceuticals, Inc. Common Stock"
-    },
-    {
       "Ticker": "AMAT",
       "Name": "Applied Materials, Inc. Common Stock"
     },
@@ -53,6 +49,10 @@
     {
       "Ticker": "AMZN",
       "Name": "Amazon.com, Inc. Common Stock"
+    },
+    {
+      "Ticker": "ANT",
+      "Name": "Anthropic, PBC Class A Common Stock"
     },
     {
       "Ticker": "APP",
@@ -111,10 +111,6 @@
       "Name": "CrowdStrike Holdings, Inc. Class A Common Stock"
     },
     {
-      "Ticker": "CRWV",
-      "Name": "CoreWeave, Inc. Class A Common Stock"
-    },
-    {
       "Ticker": "CSCO",
       "Name": "Cisco Systems, Inc. Common Stock (DE)"
     },
@@ -133,10 +129,6 @@
     {
       "Ticker": "DDOG",
       "Name": "Datadog, Inc. Class A Common Stock"
-    },
-    {
-      "Ticker": "DXCM",
-      "Name": "DexCom, Inc. Common Stock"
     },
     {
       "Ticker": "EXC",
@@ -167,12 +159,20 @@
       "Name": "Gilead Sciences, Inc. Common Stock"
     },
     {
+      "Ticker": "GM",
+      "Name": "General Motors Company Common Stock"
+    },
+    {
       "Ticker": "GOOG",
       "Name": "Alphabet Inc. Class C Capital Stock"
     },
     {
       "Ticker": "GOOGL",
       "Name": "Alphabet Inc. Class A Common Stock"
+    },
+    {
+      "Ticker": "HLT",
+      "Name": "Hilton Worldwide Holdings Inc. Common Stock "
     },
     {
       "Ticker": "HON",
@@ -207,6 +207,10 @@
       "Name": "KLA Corporation Common Stock"
     },
     {
+      "Ticker": "KMB",
+      "Name": "Kimberly-Clark Corporation Common Stock"
+    },
+    {
       "Ticker": "LIN",
       "Name": "Linde plc Ordinary Shares"
     },
@@ -223,8 +227,8 @@
       "Name": "Marriott International Class A Common Stock"
     },
     {
-      "Ticker": "MCHP",
-      "Name": "Microchip Technology Incorporated Common Stock"
+      "Ticker": "MDLN",
+      "Name": "Medline Inc. Class A Common Stock"
     },
     {
       "Ticker": "MDLZ",
@@ -281,10 +285,6 @@
     {
       "Ticker": "NXPI",
       "Name": "NXP Semiconductors N.V. Common Stock"
-    },
-    {
-      "Ticker": "ODFL",
-      "Name": "Old Dominion Freight Line, Inc. Common Stock"
     },
     {
       "Ticker": "ORLY",

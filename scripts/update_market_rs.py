@@ -1231,20 +1231,37 @@ def fetch_regular_minute_ohlc(symbol: str, target_date: pd.Timestamp, daily_clos
     day = pd.Timestamp(target_date).normalize()
     start = (day + pd.Timedelta(hours=9, minutes=30)).tz_localize("America/New_York")
     end = (day + pd.Timedelta(hours=16, minutes=1)).tz_localize("America/New_York")
-    if pd.Timestamp.now(tz="UTC") < end.tz_convert("UTC"):
+    early_end = (day + pd.Timedelta(hours=13, minutes=1)).tz_localize("America/New_York")
+    now = pd.Timestamp.now(tz="UTC")
+    if now < early_end.tz_convert("UTC"):
         return None
     try:
-        response = requests.get(
-            f"https://query1.finance.yahoo.com/v8/finance/chart/{requests.utils.quote(symbol, safe='')}",
-            params={"period1": int(start.timestamp()), "period2": int(end.timestamp()),
-                    "interval": "1m", "includePrePost": "false"},
-            headers=WIKI_HEADERS,
-            timeout=30,
-        )
-        response.raise_for_status()
-        result = (response.json().get("chart", {}).get("result") or [None])[0]
-        meta = (result or {}).get("meta") or {}
-        if meta.get("exchangeTimezoneName") != "America/New_York":
+        # Yahoo can pad a short session through 16:00 with missing closing
+        # prints. Requery only an explicitly dated 09:30-13:00 regular period.
+        for attempt in range(2):
+            response = requests.get(
+                f"https://query1.finance.yahoo.com/v8/finance/chart/{requests.utils.quote(symbol, safe='')}",
+                params={"period1": int(start.timestamp()), "period2": int(end.timestamp()),
+                        "interval": "1m", "includePrePost": "false"},
+                headers=WIKI_HEADERS,
+                timeout=30,
+            )
+            response.raise_for_status()
+            result = (response.json().get("chart", {}).get("result") or [None])[0]
+            meta = (result or {}).get("meta") or {}
+            if meta.get("exchangeTimezoneName") != "America/New_York":
+                return None
+            periods = meta.get("tradingPeriods") or []
+            early = (len(periods) == 1 and len(periods[0]) == 1
+                     and periods[0][0].get("start") == int(start.timestamp())
+                     and periods[0][0].get("end") == int(early_end.timestamp()) - 60
+                     and meta.get("symbol") == symbol)
+            if attempt and not early:
+                return None
+            if not early or attempt:
+                break
+            end = early_end
+        if now < end.tz_convert("UTC"):
             return None
         stamps = result.get("timestamp") or []
         quotes = ((result.get("indicators") or {}).get("quote") or [{}])[0]
@@ -1260,7 +1277,7 @@ def fetch_regular_minute_ohlc(symbol: str, target_date: pd.Timestamp, daily_clos
         # trading well before 16:00. Yahoo pads some minutes with null bars.
         if (local_times[0].date() != day.date() or local_times[-1].date() != day.date()
                 or local_times[0].strftime("%H:%M") < "09:30"
-                or local_times[-1].strftime("%H:%M") > "16:00"):
+                or local_times[-1] > end - pd.Timedelta(minutes=1)):
             return None
         values = {key: [safe_float(v) for v in quotes.get(key) or []] for key in ("open", "high", "low", "close")}
         if any(len(series) != len(stamps) for series in values.values()):

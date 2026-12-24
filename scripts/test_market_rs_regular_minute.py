@@ -25,6 +25,38 @@ class RegularMinuteRangeTests(unittest.TestCase):
         }]}}
         return response
 
+    def half_day_response(self, count, final):
+        response = self.chart_response()
+        result = response.json.return_value["chart"]["result"][0]
+        first = pd.Timestamp("2026-12-24 09:30", tz="America/New_York")
+        start = int(first.timestamp())
+        result["meta"].update(symbol="UPS", tradingPeriods=[[{"start": start, "end": start + 210 * 60}]])
+        result["timestamp"] = [start + i * 60 for i in range(count)]
+        for key, values in result["indicators"]["quote"][0].items():
+            values[count:] = []
+            if key == "close":
+                values[-1] = final
+        return response
+
+    @patch.object(rs.requests, "get")
+    def test_verified_half_day_requeries_exact_regular_range(self, get):
+        get.side_effect = [self.half_day_response(211, 50.7), self.half_day_response(211, 48.78)]
+        day = pd.Timestamp("2026-12-24")
+        self.assertEqual(rs.fetch_regular_minute_ohlc("UPS", day, 48.78),
+                         ("UPS", {"open": 47.33, "high": 52.75, "low": 47.33}))
+        params = get.call_args.kwargs["params"]
+        self.assertEqual(params["period2"] - params["period1"], 211 * 60)
+        self.assertEqual(params["includePrePost"], "false")
+
+    @patch.object(rs.requests, "get")
+    def test_half_day_rejects_after_hours_wrong_close_or_changed_session(self, get):
+        day = pd.Timestamp("2026-12-24")
+        changed = self.half_day_response(211, 48.78)
+        changed.json.return_value["chart"]["result"][0]["meta"]["tradingPeriods"][0][0]["end"] += 60
+        for last in (self.half_day_response(212, 48.78), self.half_day_response(211, 50.7), changed):
+            get.side_effect = [self.half_day_response(211, 50.7), last]
+            self.assertIsNone(rs.fetch_regular_minute_ohlc("UPS", day, 48.78))
+
     @patch.object(rs.requests, "get")
     def test_reconstructs_range_from_completed_regular_minutes(self, get):
         get.return_value = self.chart_response()
