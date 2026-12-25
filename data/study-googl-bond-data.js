@@ -11,8 +11,8 @@ window.studyGooglBondData = {
     "maturityDate": "2030-08-15",
     "name": "Alphabet 1.100% Senior Unsecured Notes 2030"
   },
-  "updatedAt": "2026-12-23",
-  "checkedAt": "2026-12-25T02:40:01+00:00",
+  "updatedAt": "2026-12-24",
+  "checkedAt": "2026-12-25T21:23:37+00:00",
   "defaultRange": "3m",
   "source": {
     "name": "iShares LQD official holdings",
@@ -26,7 +26,7 @@ window.studyGooglBondData = {
   },
   "coverage": {
     "startDate": "2025-07-25",
-    "endDate": "2026-12-24",
+    "endDate": "2026-12-25",
     "missingWeekdays": [
       "2025-09-01",
       "2025-11-27",
@@ -39,7 +39,7 @@ window.studyGooglBondData = {
       "2026-07-03",
       "2026-09-07",
       "2026-11-26",
-      "2026-12-24"
+      "2026-12-25"
     ],
     "unavailableDates": [
       "2025-09-01",
@@ -53,7 +53,7 @@ window.studyGooglBondData = {
       "2026-07-03",
       "2026-09-07",
       "2026-11-26",
-      "2026-12-24"
+      "2026-12-25"
     ],
     "notHeldDates": [],
     "errors": [],
@@ -3643,6 +3643,16 @@ window.studyGooglBondData = {
       "sourceUrl": "https://www.ishares.com/us/products/239566/ishares-iboxx-investment-grade-corporate-bond-etf/latest-holdings.csv",
       "firstCollectedAt": "2026-12-24T21:23:38+00:00",
       "lastCollectedAt": "2026-12-25T02:40:01+00:00"
+    },
+    {
+      "date": "2026-12-24",
+      "ytmPct": 5.17,
+      "pricePer100": 86.64,
+      "sourceSha256": "dbae4ea4bcf551a489133cbffb5e358b683d4bafd2668f7d10200e805aa12940",
+      "yieldToWorstPct": 5.17,
+      "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239566&userType=individual&component=holdings&asOfDate=20261224",
+      "firstCollectedAt": "2026-12-25T21:23:37+00:00",
+      "lastCollectedAt": "2026-12-25T21:23:37+00:00"
     }
   ]
 };

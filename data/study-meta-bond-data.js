@@ -11,8 +11,8 @@ window.studyMetaBondData = {
     "maturityDate": "2031-08-15",
     "name": "Meta Platforms 4.550% Senior Unsecured Notes 2031"
   },
-  "updatedAt": "2026-12-23",
-  "checkedAt": "2026-12-25T02:40:02+00:00",
+  "updatedAt": "2026-12-24",
+  "checkedAt": "2026-12-25T21:23:38+00:00",
   "defaultRange": "3m",
   "source": {
     "name": "iShares LQD official holdings",
@@ -26,7 +26,7 @@ window.studyMetaBondData = {
   },
   "coverage": {
     "startDate": "2025-07-25",
-    "endDate": "2026-12-24",
+    "endDate": "2026-12-25",
     "missingWeekdays": [
       "2025-09-01",
       "2025-11-27",
@@ -39,7 +39,7 @@ window.studyMetaBondData = {
       "2026-07-03",
       "2026-09-07",
       "2026-11-26",
-      "2026-12-24"
+      "2026-12-25"
     ],
     "unavailableDates": [
       "2025-09-01",
@@ -53,7 +53,7 @@ window.studyMetaBondData = {
       "2026-07-03",
       "2026-09-07",
       "2026-11-26",
-      "2026-12-24"
+      "2026-12-25"
     ],
     "notHeldDates": [],
     "errors": [],
@@ -3643,6 +3643,16 @@ window.studyMetaBondData = {
       "sourceUrl": "https://www.ishares.com/us/products/239566/ishares-iboxx-investment-grade-corporate-bond-etf/latest-holdings.csv",
       "firstCollectedAt": "2026-12-24T21:23:40+00:00",
       "lastCollectedAt": "2026-12-25T02:40:02+00:00"
+    },
+    {
+      "date": "2026-12-24",
+      "ytmPct": 5.44,
+      "pricePer100": 96.37,
+      "sourceSha256": "dbae4ea4bcf551a489133cbffb5e358b683d4bafd2668f7d10200e805aa12940",
+      "yieldToWorstPct": 5.44,
+      "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239566&userType=individual&component=holdings&asOfDate=20261224",
+      "firstCollectedAt": "2026-12-25T21:23:38+00:00",
+      "lastCollectedAt": "2026-12-25T21:23:38+00:00"
     }
   ]
 };
