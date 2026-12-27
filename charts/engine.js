@@ -163,17 +163,25 @@ export function makeEngine(node, prefs, onTool, onChange) {
   }
   return {
     theme, setIndicator, cancel, reset, restore,
-    clearDrawings() {restore([]);},
     destroy() { observer.disconnect();cancelAnimationFrame(resizeFrame);drawings.clear();dispose(node); },
     show(data, records) {
+      const first = !bars.length;
+      const wasLine = closeOnly;
+      const precision = bars.at(-1)?.close < 1 ? 4 : 2;
       bars = data;
       closeOnly = bars.some(b => b.closeOnly);
-      theme();
-      chart.setPriceVolumePrecision(bars.at(-1).close < 1 ? 4 : 2, 0);
+      if (first || wasLine!==closeOnly) theme();
+      const nextPrecision = bars.at(-1).close < 1 ? 4 : 2;
+      if (first || precision!==nextPrecision) chart.setPriceVolumePrecision(nextPrecision,0);
       chart.applyNewData(bars,false);
-      for (const key of Object.keys(defaults)) setIndicator(key);
+      // Existing indicators recalculate on applyNewData. Only volume may be
+      // absent on an index, so avoid overriding every pane on ticker changes.
+      if (first) {
+        for (const key of Object.keys(defaults)) setIndicator(key);
+      } else if (Boolean(chart.getIndicatorByPaneId("VOL","VOL")) !==
+          (prefs.indicators.VOL.enabled && bars.some(b=>b.volume>0))) setIndicator("VOL");
       reset();
-      restore(records);
+      if (records.length || drawings.size) restore(records);
     },
     refresh(data) {
       const old = bars.at(-1);

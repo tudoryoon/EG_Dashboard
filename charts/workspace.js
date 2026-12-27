@@ -3,6 +3,7 @@ import {createElement, Search, Moon, Sun, Expand, Shrink, Settings2, MousePointe
   ZoomIn, ZoomOut, Scan, ChartCandlestick, ChevronLeft, ChevronRight, Grid2X2, Save,
   Maximize2, Minimize2} from "lucide";
 import {layouts, cells, defaultWorkspace, changeLayout, snapshot} from "./layouts.js";
+import {recentSeries, quoteCache} from "./cache.js";
 import {defaults, makeEngine} from "./engine.js";
 import {catalog, search, feeds, history, intraday, intervals, withRecentQuarters} from "./series.js";
 
@@ -23,15 +24,17 @@ const tools = [
 const ny = new Intl.DateTimeFormat("sv-SE",{timeZone:"America/New_York",month:"2-digit",day:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
 const price = number => number.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:number < 1 ? 4 : 2});
 
-async function fetchBars(symbol,interval,signal) {
+const fetchBars = quoteCache(async (symbol,interval,signal,force) => {
   const endpoint = new URL("https://eg-chart-quotes.tmdals2008.workers.dev/bars");
   endpoint.search = new URLSearchParams({symbol,interval});
-  const response = await fetch(endpoint,{signal});
+  const response = await fetch(endpoint,{signal,cache:force?"reload":"default"});
   if (!response.ok) throw new Error("Unavailable");
   const data = await response.json();
   if (data.symbol !== symbol || data.interval !== interval) throw new Error("Unexpected quotes");
   return data;
-}
+});
+
+const histories = new WeakMap();
 
 const boardKey = storeKey+".workspace";
 const presetsKey = storeKey+".presets";
@@ -63,6 +66,7 @@ export function mount(root,rs,prices) {
       ${button("theme","테마 변경",Moon)}
       ${button("full","전체 화면",Expand)}
     </div>
+    <div class="ec-switcher" role="group" aria-label="차트 바로 이동"></div>
     <div class="ec-grid"></div>
     <section class="ec-popover ec-layout" hidden>
       <strong>화면 분할</strong>
@@ -75,6 +79,26 @@ export function mount(root,rs,prices) {
       <div role="status"></div><div class="ec-list"></div>
     </section>`;
   const grid = root.querySelector(".ec-grid");
+  const switcher = root.querySelector(".ec-switcher");
+  function reveal(index) {
+    const view = panels[index].view;
+    if (view.offsetTop<grid.scrollTop) grid.scrollTop = view.offsetTop;
+    else if (view.offsetTop+view.offsetHeight>grid.scrollTop+grid.clientHeight)
+      grid.scrollTop = view.offsetTop+view.offsetHeight-grid.clientHeight;
+  }
+  const items = catalog(rs,prices);
+  if (!histories.has(rs)) histories.set(rs,recentSeries(36000));
+  const observer = new IntersectionObserver(entries=>{
+    for (const {target,isIntersecting} of entries) {
+      const panel = panels[Number(target.dataset.slot)];
+      if (panel?.view!==target) continue;
+      panel.visible = isIntersecting;
+      if (isIntersecting) {
+        if (panel.instance) panel.instance.resume();
+        else panel.start();
+      }
+    }
+  },{root:grid});
   const global = root.querySelector(".ec-global");
   const layoutMenu = root.querySelector(".ec-layout");
   const presetsMenu = root.querySelector(".ec-presets");
@@ -87,12 +111,18 @@ export function mount(root,rs,prices) {
     save(storeKey,state.panels[0]);
   }
   function active(index) {
-    if (index !== state.active) panels[state.active]?.deactivate();
+    if (index !== state.active) panels[state.active]?.instance?.deactivate();
     state.active = index;
     panels.forEach(({host,view},i)=>{
       host.hidden = i!==index;
       view.classList.toggle("ec-active",i===index);
+      switcher.children[i].setAttribute("aria-pressed",String(i===index));
     });
+    panels[index].start();
+    const selected = switcher.children[index];
+    if (selected.offsetWidth) {
+      switcher.scrollLeft = selected.offsetLeft-(switcher.clientWidth-selected.offsetWidth)/2;
+    }
     persist();
   }
   function updateIcon(el,image,title,on) {
@@ -101,12 +131,14 @@ export function mount(root,rs,prices) {
     el.setAttribute("aria-label",title);
     el.setAttribute("aria-pressed",String(on));
   }
-  function theme(dark) {
+  function theme(dark,redraw=true) {
     root.classList.toggle("ec-dark",dark);
     updateIcon(control("theme"),dark ? Sun : Moon,dark ? "화이트 모드" : "다크 모드",dark);
     state.panels.forEach(prefs=>prefs.dark=dark);
-    panels.forEach(panel=>panel.theme());
-    persist();
+    if (redraw) {
+      panels.forEach(panel=>panel.instance?.theme());
+      persist();
+    }
   }
   function full() {
     const expanded = root.classList.toggle("ec-expanded");
@@ -115,21 +147,23 @@ export function mount(root,rs,prices) {
   function focus(index) {
     focused = !focused;
     root.classList.toggle("ec-focused",focused);
-    panels.forEach(({view},i)=>{
-      view.hidden = focused && i!==index;
-      updateIcon(view.querySelector('[data-action="focus"]'),focused ? Minimize2 : Maximize2,
-        focused ? "분할 화면 복귀" : "이 차트 확대",focused);
-    });
+    panels.forEach(({view},i)=>{view.hidden = focused && i!==index;});
+    updateIcon(panels[index].view.querySelector('[data-action="focus"]'),focused ? Minimize2 : Maximize2,
+      focused ? "분할 화면 복귀" : "이 차트 확대",focused);
+    if (!focused) reveal(index);
   }
   const board = {
-    rs,items:catalog(rs,prices),persist,focus,
+    items,tickers:[...items.keys()].sort(),persist,focus,
+    visible:index=>panels[index]?.visible,
+    label(index,ticker) {switcher.children[index].textContent=ticker;},
+    history:(item,frame)=>histories.get(rs)(item.symbol+":"+frame,()=>history(item,rs,frame)),
     escape() {
       if (focused) focus(state.active);
       else if (root.classList.contains("ec-expanded")) full();
     },
     drawings(index,key,records) {
       save(key,records);
-      panels.forEach((panel,i)=>{if (i!==index) panel.sync(key,records);});
+      panels.forEach((panel,i)=>{if (i!==index) panel.instance?.sync(key,records);});
     }
   };
   function clear() {
@@ -142,6 +176,13 @@ export function mount(root,rs,prices) {
     while (panels.length > count) panels.pop().destroy();
     root.classList.toggle("ec-split",count>1);
     grid.style.setProperty("--rows",layout.length);
+    switcher.replaceChildren(...slots.map((_,i)=>{
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = state.panels[i].ticker;
+      button.onclick = ()=>{active(i);reveal(i);};
+      return button;
+    }));
     control("layout").querySelector("b").textContent = count;
     for (const btn of layoutMenu.querySelectorAll("[data-layout]"))
       btn.setAttribute("aria-pressed",String(btn.dataset.layout===layout));
@@ -156,6 +197,7 @@ export function mount(root,rs,prices) {
       root.append(host);
       const view = document.createElement("div");
       view.className = "ec-view";
+      view.dataset.slot = i;
       view.setAttribute("role","group");
       view.setAttribute("aria-label","차트 "+(i+1));
       Object.assign(view.style,slot);
@@ -163,10 +205,27 @@ export function mount(root,rs,prices) {
       view.addEventListener("pointerdown",select,true);
       view.addEventListener("focusin",select);
       grid.append(view);
-      panels.push(mountPanel(host,view,board,state.panels[i],i));
+      // Always mount the selected chart. Other cells allocate canvases and
+      // fetch prices only when they enter the scrollable grid.
+      const prefs = state.panels[i];
+      const label = document.createElement("span");
+      label.className = "ec-placeholder";
+      label.textContent = prefs.ticker+" · "+intervals[prefs.frame];
+      view.append(label);
+      const panel = {
+        host,view,visible:false,
+        start() {this.instance ??= mountPanel(host,view,board,prefs,i);},
+        destroy() {
+          observer.unobserve(view);
+          this.instance?.destroy();
+          host.remove();view.remove();
+        }
+      };
+      panels.push(panel);
+      observer.observe(view);
     });
     active(state.active);
-    grid.scrollTop = 0;
+    reveal(state.active);
   }
   function close() {
     layoutMenu.hidden = presetsMenu.hidden = true;
@@ -203,7 +262,7 @@ export function mount(root,rs,prices) {
         state = structuredClone(entry.state);
         nameInput.value = entry.name;
         arrange(state.layout);
-        theme(state.panels[0].dark);
+        theme(state.panels[0].dark,false);
       };
       row.children[1].onclick = ()=>storePreset(entry.name);
       row.children[2].onclick = ()=>{
@@ -243,18 +302,18 @@ export function mount(root,rs,prices) {
     if (e.key==="Escape") {close();e.preventDefault();}
   },{signal});
   arrange(state.layout);
-  theme(state.panels[0].dark);
-  return ()=>{lifetime.abort();clear();};
+  theme(state.panels[0].dark,false);
+  return ()=>{lifetime.abort();observer.disconnect();clear();};
 }
 
 function mountPanel(host, view, board, prefs, index) {
-  const {items, rs, persist} = board;
+  const {items, tickers, persist} = board;
   if (!items.has(prefs.ticker)) prefs.ticker = items.keys().next().value;
   const $ = selector => host.querySelector(selector) || view.querySelector(selector);
   const $$ = selector => [...host.querySelectorAll(selector),...view.querySelectorAll(selector)];
   const action = id => $('[data-action="'+id+'"]');
   const drawingsKey = () => [storeKey,prefs.ticker,prefs.frame,feeds[prefs.frame] && prefs.extended ? "all" : "regular"].join(".");
-  let current, request, timer, ready = false, engine, sequence = 0, edit, results = [], active = 0;
+  let current, request, timer, paused = false, ready = false, engine, sequence = 0, edit, results = [], active = 0;
   const lifetime = new AbortController();
   const {signal} = lifetime;
 
@@ -406,13 +465,13 @@ function mountPanel(host, view, board, prefs, index) {
       highlight();
     }
   };
-  const tickers = [...items.keys()].sort();
   function choose(item) {
     prefs.ticker = item.symbol;
     prefs.recent = [item.symbol,...prefs.recent.filter(s=>s!==item.symbol)].slice(0,7);
     if (feeds[prefs.frame] && !item.intraday) prefs.frame = "D";
     closeMenu();
     input.blur();
+    persist();
     load();
   }
   function quote(bars, isMinute) {
@@ -431,20 +490,21 @@ function mountPanel(host, view, board, prefs, index) {
     vol.disabled = !bars.some(b => b.volume>0);
     vol.title = vol.disabled ? "거래량 미제공" : "거래량";
   }
-  async function load(background=false) {
+  async function load(background=false, force=false) {
     if (signal.aborted) return;
     const token = ++sequence;
     const message = $(".ec-message");
     clearTimeout(timer);
+    paused = false;
     request?.abort();
     const {ticker,frame,extended} = prefs;
     const interval = feeds[frame];
     current = items.get(ticker);
     if (!background) {
-      engine.clearDrawings();
+      engine.cancel();
       ready = false;
-      persist();
       input.value = ticker;
+      board.label(index,ticker);
       $("[data-symbol]").textContent = ticker;
       $("[data-period]").textContent = intervals[frame]+(interval ? "" : "봉");
       $("[data-name]").textContent = current.title;
@@ -463,18 +523,21 @@ function mountPanel(host, view, board, prefs, index) {
     }
     const retry = () => {
       if (!interval || token!==sequence || signal.aborted) return;
-      timer = setTimeout(()=>{if (document.hidden || view.hidden) retry(); else load(ready);},60000);
+      timer = setTimeout(()=>{
+        if (document.hidden || view.hidden || !board.visible(index)) paused = true;
+        else load(ready);
+      },60000);
     };
     try {
       let bars;
-      if (!interval) bars = history(current,rs,frame);
+      if (!interval) bars = board.history(current,frame);
       else {
         request = new AbortController();
         const [data,quarters] = await Promise.all([
-          fetchBars(ticker,interval,request.signal),
-          interval==="60m" ? fetchBars(ticker,"15m",request.signal).catch(()=>null) : null
+          fetchBars(ticker,interval,request.signal,force),
+          interval==="60m" ? fetchBars(ticker,"15m",request.signal,force).catch(()=>null) : null
         ]);
-        if (token!==sequence) return;
+        if (token!==sequence || signal.aborted) return;
         bars = intraday(quarters ? withRecentQuarters(data,quarters) : data,frame,extended && !current.index);
       }
       if (!bars.length) throw new Error("Empty");
@@ -490,7 +553,10 @@ function mountPanel(host, view, board, prefs, index) {
     } catch(error) {
       if (token!==sequence || signal.aborted) return;
       if (background) $("[data-source]").textContent = "갱신 지연 · 마지막 조회 유지";
-      else message.textContent = ticker+" · "+intervals[frame]+"봉 데이터 미수신";
+      else {
+        message.textContent = ticker+" · "+intervals[frame]+"봉 데이터 미수신";
+        if (interval) message.insertAdjacentHTML("beforeend",button("reload","다시 조회",RefreshCw));
+      }
       console.warn(error);
     } finally {retry();}
   }
@@ -507,8 +573,8 @@ function mountPanel(host, view, board, prefs, index) {
   const commands = {
     prev:()=>choose(items.get(tickers[(tickers.indexOf(prefs.ticker)+tickers.length-1)%tickers.length])),
     next:()=>choose(items.get(tickers[(tickers.indexOf(prefs.ticker)+1)%tickers.length])),
-    reload:()=>load(ready && !!feeds[prefs.frame]),
-    extended:()=>{prefs.extended=!prefs.extended;load();},
+    reload:()=>load(ready && !!feeds[prefs.frame],true),
+    extended:()=>{prefs.extended=!prefs.extended;persist();load();},
     search:()=>input.focus(),
     focus:()=>board.focus(index),
     settings:()=>{edit=structuredClone(prefs.indicators);openSettings();},
@@ -522,7 +588,7 @@ function mountPanel(host, view, board, prefs, index) {
     const el = event.target.closest("button");
     if (!el) return;
     const {action:id,frame,ind} = el.dataset;
-    if (frame && prefs.frame!==frame) {prefs.frame=frame;load();}
+    if (frame && prefs.frame!==frame) {prefs.frame=frame;persist();load();}
     if (!ready && (el.closest(".ec-tools") || ind)) return;
     if (ind) {
       prefs.indicators[ind].enabled = !prefs.indicators[ind].enabled;
@@ -543,16 +609,19 @@ function mountPanel(host, view, board, prefs, index) {
       else if (!pressed("cursor")) engine.cancel();
       else board.escape();
     }
-    if (e.key==="Delete" && !e.target.matches("input")) engine.remove();
+    if (ready && e.key==="Delete" && !e.target.matches("input")) engine.remove();
   },{signal});
+  function resume() {
+    if (paused && !document.hidden && !view.hidden && board.visible(index)) load(ready);
+  }
+  document.addEventListener("visibilitychange",resume,{signal});
   load();
   return {
-    host,view,theme:engine.theme,
+    resume,theme:engine.theme,
     sync(key,records) {if (ready && drawingsKey()===key) engine.restore(records);},
     deactivate() {closeMenu();settings.hidden=true;engine.cancel();},
     destroy() {
       lifetime.abort();request?.abort();clearTimeout(timer);engine.destroy();
-      host.remove();view.remove();
     }
   };
 }

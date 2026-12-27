@@ -25153,6 +25153,12 @@ function renderCountries() {
     button.type = "button";
     button.className = `country-button${state.tab === tabKey ? " active" : ""}${meta.className ? ` ${meta.className}` : ""}`;
     button.textContent = meta.label;
+    if (tabKey === "Charts") {
+      const prepare = () => loadChartAssets().catch(() => {});
+      for (const type of ["pointerenter", "focus", "pointerdown"]) {
+        button.addEventListener(type, prepare, { once: true });
+      }
+    }
     button.addEventListener("click", () => {
       if (tabKey !== "Taiwan") setScreeningContext("us");
       state.tab = tabKey;
@@ -26272,14 +26278,7 @@ function mountMarketRsSearchBox() {
 
 let disposeChartWorkspace;
 let chartAssets;
-async function renderChartWorkspace() {
-  companyGrid.classList.add("hidden");
-  companyGrid.replaceChildren();
-  usOverviewRoot.classList.remove("hidden");
-  const host = document.createElement("section");
-  host.className = "eg-chart";
-  host.textContent = "차트 불러오는 중…";
-  usOverviewRoot.replaceChildren(host);
+function loadChartAssets() {
   if (!chartAssets) {
     const version = new URL(document.querySelector('script[src*="dashboard.js"]').src).search;
     chartAssets = Promise.all(["workspace.css", "workspace.min.js"].map(file => new Promise((resolve, reject) => {
@@ -26290,10 +26289,24 @@ async function renderChartWorkspace() {
       tag.onload = resolve;
       tag.onerror = reject;
       document.head.append(tag);
-    })));
+    }))).catch(error => {
+      chartAssets = null;
+      throw error;
+    });
   }
+  return chartAssets;
+}
+
+async function renderChartWorkspace() {
+  companyGrid.classList.add("hidden");
+  companyGrid.replaceChildren();
+  usOverviewRoot.classList.remove("hidden");
+  const host = document.createElement("section");
+  host.className = "eg-chart";
+  host.textContent = "차트 불러오는 중…";
+  usOverviewRoot.replaceChildren(host);
   try {
-    await chartAssets;
+    await loadChartAssets();
     if (host.isConnected) disposeChartWorkspace = window.EgCharts.mount(host, marketRsData, marketPriceData);
   } catch (error) {
     console.error(error);

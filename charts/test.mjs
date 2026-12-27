@@ -3,6 +3,53 @@ import assert from "node:assert/strict";
 import {catalog, search, history, intraday, withRecentQuarters} from "./series.js";
 import {extract, quoteRequest} from "../automation/chart-quotes/index.mjs";
 import {layouts, cells, defaultWorkspace, changeLayout, snapshot} from "./layouts.js";
+import {recentSeries, quoteCache} from "./cache.js";
+
+test("daily cache evicts by retained candles and promotes recently viewed history",()=>{
+  const history = recentSeries(4);
+  const fail = ()=>assert.fail("unnecessary recompute");
+  history("A",()=>[1,2]);
+  history("B",()=>[3,4]);
+  assert.deepEqual(history("A",fail),[1,2]);
+  history("C",()=>[5,6]);
+  assert.deepEqual(history("A",fail),[1,2]);
+  assert.deepEqual(history("B",()=>[7]),[7]);
+});
+
+test("quote requests share in-flight work, expire after 45s and support explicit refresh",async()=>{
+  let time=0,requests=0;
+  const quotes = quoteCache(async()=>({rows:[++requests],regular:[[1,2]]}),()=>time);
+  const first = new AbortController(), second = new AbortController();
+  const one = quotes("A","15m",first.signal);
+  first.abort();
+  const two = quotes("A","15m",second.signal);
+  assert.equal(await one,await two);
+  assert.equal(requests,1);
+  time=44999;
+  await quotes("A","15m",second.signal);
+  assert.equal(requests,1);
+  time++;
+  await quotes("A","15m",second.signal);
+  await quotes("A","15m",second.signal,true);
+  await quotes("B","15m",second.signal);
+  await quotes("A","1m",second.signal);
+  assert.equal(requests,5);
+});
+
+test("failed or abandoned requests do not poison following loads",async()=>{
+  let attempts=0;
+  const quotes = quoteCache(async(s,iv,signal)=>{
+    if (++attempts===1) return {rows:[]};
+    if (attempts===2) return new Promise((_,reject)=>signal.addEventListener("abort",()=>reject(signal.reason)));
+    return {rows:[123],regular:[[1,2]]};
+  });
+  const controller = new AbortController();
+  await assert.rejects(quotes("A","5m",controller.signal));
+  const running = quotes("A","5m",controller.signal);
+  controller.abort();
+  await assert.rejects(running);
+  assert.deepEqual((await quotes("A","5m",new AbortController().signal)).rows,[123]);
+});
 
 test("1 to 8 charts cover the grid exactly once in every layout",()=>{
   assert.deepEqual([...new Set(layouts.map(code=>cells(code).length))],[1,2,3,4,5,6,7,8]);
