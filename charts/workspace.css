@@ -1,0 +1,110 @@
+.eg-chart {
+  --bg:#fff; --fg:#1d293a; --muted:#647085; --edge:#e1e6ec;
+  --hot:#155ddd; --hover:#f1f4f8; --tint:#eaf2ff; --rise:#008672; --fall:#d63b46;
+  position:relative; isolation:isolate; display:flex; flex-direction:column;
+  width:100%; min-width:0; height:clamp(630px,calc(100dvh - 148px),1100px);
+  zoom:calc(1 / var(--dashboard-zoom,1));
+  color:var(--fg); background:var(--bg); border:1px solid var(--edge);
+  border-radius:6px; font:500 13px/1.4 system-ui,sans-serif; font-variant-numeric:tabular-nums;
+  color-scheme:light; letter-spacing:0;
+}
+.eg-chart.ec-dark {
+  --bg:#10151f; --fg:#e0e7f2; --muted:#a0acbe; --edge:#2a3343;
+  --hot:#82b3ff; --hover:#202938; --tint:#19365f; --rise:#41c4ab; --fall:#ff7479;
+  color-scheme:dark;
+}
+.eg-chart [hidden] {display:none!important}
+body:has(.eg-chart.ec-expanded) {overflow:hidden}
+.eg-chart.ec-expanded {position:fixed; inset:0; z-index:10000; height:100dvh; border-radius:0}
+.eg-chart :is(button,input) {
+  box-sizing:border-box; background:transparent; color:inherit; margin:0; border:none;
+  font:inherit; letter-spacing:0; padding:0; min-width:0; min-height:0; box-shadow:none;
+}
+.eg-chart button {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; flex:none;
+  height:32px; min-width:32px; padding:0 7px; white-space:nowrap; border-radius:5px; cursor:pointer;
+}
+.eg-chart svg {width:18px; height:18px; flex:none; stroke-width:1.8}
+.eg-chart button:hover {background:var(--hover)}
+.eg-chart button:is([aria-pressed=true],[aria-selected=true]) {background:var(--tint); color:var(--hot); font-weight:650}
+.eg-chart button:disabled {opacity:.42; cursor:default; background:none}
+.eg-chart :focus-visible {outline:2px solid var(--hot); outline-offset:-1px}
+.ec-toolbar,.ec-group,.ec-symbol,.ec-quote,.ec-quote>div,.ec-indicators,.ec-settings>div,.ec-lines,.ec-lines label {
+  display:flex; align-items:center; gap:4px;
+}
+.ec-toolbar {padding:7px 10px; border-bottom:1px solid var(--edge); flex-wrap:wrap; z-index:5}
+.ec-symbol {
+  position:relative; color:var(--muted); background:var(--hover); height:33px; width:156px;
+  border:1px solid transparent; border-radius:5px; padding-left:9px; gap:8px;
+}
+.ec-symbol:focus-within {border-color:var(--hot)}
+.eg-chart .ec-symbol input {width:100%; height:100%; padding-right:6px; color:var(--fg); font-size:14px; font-weight:700; outline:none}
+#ec-results,.ec-settings {
+  position:absolute; z-index:6; background:var(--bg); color:var(--fg); padding:6px;
+  border:1px solid var(--edge); border-radius:6px; box-shadow:0 8px 30px #0002; overflow-y:auto;
+}
+#ec-results {top:40px; left:0; width:min(390px,80vw); max-height:min(395px,60vh)}
+#ec-results button {width:100%; display:block; text-align:left; overflow:hidden; text-overflow:ellipsis; height:36px}
+#ec-results button b {display:inline-block; min-width:74px}
+.ec-step,.ec-frames {padding-right:8px; margin-right:4px; border-right:1px solid var(--edge)}
+.ec-actions {margin-left:auto}
+.ec-board {display:grid; grid-template-columns:45px minmax(0,1fr); flex:1; min-height:0}
+.ec-tools {
+  display:flex; align-items:center; flex-direction:column; gap:4px;
+  border-right:1px solid var(--edge); padding:7px 0; overflow-y:auto; scrollbar-width:thin;
+}
+.ec-tools hr {width:60%; margin:4px auto; border:0; border-top:1px solid var(--edge)}
+.eg-chart input[type=color] {height:26px; width:24px; cursor:pointer}
+.ec-tools label {display:flex}
+.ec-view {display:flex; flex-direction:column; min-width:0; min-height:0}
+.ec-quote {padding:10px 14px 4px; justify-content:space-between; flex-wrap:wrap}
+.ec-quote>div {gap:9px; min-width:0}
+.ec-quote svg {color:var(--hot)}
+.ec-quote b,.ec-quote strong {font-size:16px; font-weight:700}
+.ec-quote [data-name] {color:var(--muted); max-width:min(32vw,420px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.ec-quote [data-return] {font-weight:650}
+.ec-quote .pos {color:var(--rise)}
+.ec-quote .neg {color:var(--fall)}
+.ec-quote small,.ec-view footer {font-size:12px; color:var(--muted)}
+.ec-indicators {flex-wrap:wrap; padding:1px 9px 5px}
+.ec-indicators button {font-size:12px; height:26px; color:var(--muted)}
+.ec-indicators small {display:flex; font-size:11px; gap:6px}
+.ec-indicators b {font-weight:550; border-bottom:2px solid}
+.ec-indicators [aria-pressed=false] b {opacity:.62}
+.ec-indicators button[aria-pressed=true] {background:var(--hover); color:var(--fg)}
+.ec-stage {position:relative; isolation:isolate; flex:1; min-height:0; overflow:hidden}
+.ec-plot,.ec-message {position:absolute; inset:0}
+.ec-plot {touch-action:none}
+.ec-loading .ec-plot {visibility:hidden}
+.ec-message {display:grid; place-items:center; color:var(--muted); background:var(--bg)}
+.ec-view footer {display:flex; justify-content:space-between; padding:6px 12px; border-top:1px solid var(--edge)}
+.ec-settings {top:46px; right:6px; width:min(408px,96%); padding:12px; max-height:calc(100% - 60px)}
+.ec-settings>div {justify-content:space-between}
+.ec-settings strong {font-size:15px}
+.ec-settings fieldset {border:none; border-top:1px solid var(--edge); padding:9px 0 14px; margin:10px 0; min-width:0}
+.ec-settings legend {font-weight:650; padding-right:8px}
+.ec-settings input[type=checkbox] {accent-color:var(--hot); vertical-align:middle}
+.ec-lines {gap:6px; flex-wrap:wrap}
+.ec-lines label {padding:0 5px; border:1px solid var(--edge); border-radius:4px; height:32px}
+.ec-settings input[type=number] {width:49px}
+.ec-settings .ec-apply,.ec-settings .ec-apply:hover {background:#2467d7; color:white; padding:0 20px}
+@media(max-width:1050px) {
+  .ec-frames {order:2; width:100%; border-right:0; overflow-x:auto; padding:0; margin:0}
+  .ec-quote [data-name] {max-width:23vw}
+}
+@media(max-width:660px) {
+  .eg-chart {height:max(710px,calc(100dvh - 120px)); font-size:12px}
+  .ec-toolbar {padding:5px; gap:2px}
+  .ec-symbol {flex:1; min-width:90px; max-width:185px}
+  .ec-step,.ec-quote [data-name],.ec-quote svg {display:none}
+  .ec-frames,.ec-actions {gap:0}
+  .eg-chart button {min-width:28px; padding:0 5px; gap:3px}
+  .ec-toolbar [data-action=extended] svg {display:none}
+  .ec-board {grid-template-columns:36px minmax(0,1fr)}
+  .ec-quote {padding:6px 7px 2px}
+  .ec-indicators {padding:3px; gap:1px}
+  .ec-quote small,.ec-view footer {font-size:10px}
+  .ec-view footer {padding:5px}
+  .ec-settings {top:76px}
+  .ec-tools {gap:2px}
+}

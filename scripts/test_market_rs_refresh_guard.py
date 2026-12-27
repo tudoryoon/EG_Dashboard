@@ -164,7 +164,8 @@ class RefreshPlanTest(unittest.TestCase):
     def test_collector_push_checks_only_missing_prices(self):
         workflow = (ROOT / '.github/workflows/update-market-rs.yml').read_text(encoding='utf-8')
         self.assertIn("REFRESH_IF_STALE: ${{ github.event_name == 'push' && 'true' || inputs.refresh_if_stale }}", workflow)
-        self.assertIn("PRICES_ONLY: ${{ github.event_name == 'push' && 'true' || inputs.prices_only }}", workflow)
+        self.assertIn('cron: "25 21 * * 1-5"', workflow)
+        self.assertIn("PRICES_ONLY: ${{ (github.event_name == 'push' || github.event.schedule == '25 21 * * 1-5') && 'true' || inputs.prices_only }}", workflow)
         with patch('market_rs_refresh_guard.latest_completed_session', return_value='2026-11-02'):
             current = evaluate_refresh(
                 self.rs, self.trend, self.financials, self.earnings, self.breadth,

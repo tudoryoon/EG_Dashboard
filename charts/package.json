@@ -1,0 +1,17 @@
+{
+  "name": "eg-chart-workspace",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild workspace.js --bundle --format=iife --global-name=EgCharts --minify --outfile=workspace.min.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "klinecharts": "9.8.12",
+    "lucide": "0.468.0",
+    "technicalindicators": "3.1.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

@@ -31,6 +31,8 @@ on:
       - "scripts/update_market_rs.py"
       - "data/market-rs-manual-tickers.json"
   schedule:
+    # Chart close: Tue-Sat 06:25 KST, with the same stale guard as Cloudflare.
+    - cron: "25 21 * * 1-5"
     # Backup only: Cloudflare dispatches this at 16:57 and 17:25 New York time. GitHub cron can run hours late.
     - cron: "15 23 * * *"
 
@@ -42,6 +44,38 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  chart-index-close:
+    if: github.event.schedule == '25 21 * * 1-5' || inputs.dispatch_source == 'chart-close'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pandas pandas_market_calendars yfinance requests curl_cffi lxml html5lib openpyxl xlrd
+      - run: python scripts/test_index_price_history.py
+      - name: Refresh index prices unless another run already published them
+        run: |
+          python - <<'PY'
+          from datetime import datetime, timezone
+          from pathlib import Path
+          from subprocess import check_call
+          from scripts.market_rs_refresh_guard import latest_completed_session, load_payload
+          items = load_payload(Path("data/market-price-data.js"), "marketPriceData").get("items", {})
+          latest = {v["symbol"]: (v.get("dates") or [""])[-1] for v in items.values()}
+          try:
+              target = latest_completed_session(datetime.now(timezone.utc))
+          except Exception as exc:
+              print(f"Session check failed; requesting prices directly: {exc}")
+              target = None
+          if not target or any(latest.get(s, "") < target for s in ("^GSPC", "^NDX", "^IXIC", "^DJI", "^RUT", "^SOX")):
+              check_call(["python", "scripts/update_market_prices.py"])
+          PY
+      - run: bash scripts/publish_data.sh "Refresh chart index closes" data/market-price-data.js
+
   update-market-rs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -62,7 +96,7 @@ jobs:
           # Collector-code pushes verify already published closes without forcing
           # a full universe or unrelated financial/news recollection.
           REFRESH_IF_STALE: ${{ github.event_name == 'push' && 'true' || inputs.refresh_if_stale }}
-          PRICES_ONLY: ${{ github.event_name == 'push' && 'true' || inputs.prices_only }}
+          PRICES_ONLY: ${{ (github.event_name == 'push' || github.event.schedule == '25 21 * * 1-5') && 'true' || inputs.prices_only }}
           FULL_EARNINGS_ALLOWED: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' }}
         run: |
           python scripts/test_market_rs_refresh_guard.py

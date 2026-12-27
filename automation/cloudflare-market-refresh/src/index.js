@@ -25,6 +25,8 @@ const MON_FRI = MON_SAT.slice(0, 5);
 const SEOUL_DISPATCHES = {
   "06:18": { workflow: "update-etf-status.yml", label: "etf-status-early" },
   "06:23": { workflow: "update-study-cds.yml", label: "cds-and-bonds", days: MON_SAT },
+  "06:25": { workflow: "update-market-rs.yml", label: "chart-close", days: TUE_SAT,
+    inputs: { ...STALE_ONLY, dispatch_source: "chart-close", prices_only: "true" } },
   "07:29": { workflow: "update-macro-data.yml", label: "macro-releases" },
   "07:46": { workflow: "update-market-macro-afternoon.yml", label: "market-macro-full" },
   "07:50": { workflow: "update-memory-spot.yml", label: "memory-other" },
@@ -79,7 +81,13 @@ function workForScheduledTime(timestamp) {
   const fixed = SEOUL_DISPATCHES[seoul.time];
   if (fixed && (!fixed.days || fixed.days.includes(seoul.weekday))) work.push(fixed);
   const market = NEW_YORK_DISPATCHES[newYork.time];
-  if (market && MON_FRI.includes(newYork.weekday)) work.push(market);
+  if (market && MON_FRI.includes(newYork.weekday)) {
+    // The 17:25 ET full RS retry coincides with the chart job during DST.
+    if (fixed?.label === "chart-close" && market.workflow === fixed.workflow) {
+      work[0] = { ...market, inputs: { ...market.inputs, dispatch_source: fixed.label } };
+    }
+    else work.push(market);
+  }
   return work;
 }
 

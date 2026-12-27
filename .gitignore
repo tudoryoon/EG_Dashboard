@@ -2,3 +2,5 @@
 scripts/__pycache__/
 .asia-screening-cache/
 .market-regime-cache/
+.wrangler/
+charts/node_modules/

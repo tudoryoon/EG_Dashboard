@@ -1,0 +1,171 @@
+import {init, dispose, registerIndicator, registerOverlay} from "klinecharts";
+import {RSI} from "technicalindicators/lib/oscillators/RSI.js";
+
+registerOverlay({
+  name: "box", totalStep: 3, needDefaultPointFigure: true,
+  createPointFigures({coordinates:[a,b],overlay}) {
+    if (!b) return [];
+    const points = [a, {x:b.x,y:a.y}, b, {x:a.x,y:b.y}];
+    return [{type:"polygon", attrs:{coordinates:points}, styles:{style:"fill",color:overlay.styles.line.color+"20"}},
+      {type:"line", attrs:{coordinates:[...points,a]}}];
+  }
+});
+
+// KLineCharts v9's built-in RSI uses a rolling sum. Use Wilder smoothing.
+registerIndicator({
+  name:"WilderRSI", shortName:"RSI", calcParams:[14], precision:2, minValue:0, maxValue:100,
+  figures:[{key:"rsi",title:"RSI: ",type:"line"}, {key:"top",type:"line"}, {key:"bottom",type:"line"}],
+  calc(bars, {calcParams:[period]}) {
+    const rsi = new RSI({period,values:[]});
+    return bars.map(bar => ({rsi:rsi.nextValue(bar.close), top:70, bottom:30}));
+  }
+});
+
+export const defaults = {
+  MA: {name:"SMA", enabled:true, lines:[[20,"#e2a210"],[50,"#357bea"],[200,"#0fa871"]]},
+  EMA: {name:"EMA", enabled:false, lines:[[10,"#ef4848"],[100,"#9660da"]]},
+  VOL: {name:"거래량", enabled:true, lines:[[20,"#8595ad"]], up:"#20a690", down:"#e66468"},
+  WilderRSI: {name:"RSI", enabled:true, lines:[[14,"#9561eb"]]}
+};
+const paneId = name => ["MA","EMA"].includes(name) ? "candle_pane" : name;
+const line = (color,size=1.6) => ({color,size,style:"solid",smooth:false,dashedValue:[2,2]});
+
+export function makeEngine(node, prefs, onTool, onChange) {
+  const chart = init(node, {locale:"en-US",timezone:"America/New_York"});
+  let bars = [], closeOnly = false, selected, drawing, locked = false, hidden = false;
+  let drawings = new Map();
+  const observer = new ResizeObserver(() => {
+    chart.resize();
+    const compact = node.clientWidth < 520;
+    chart.setPaneOptions({id:"candle_pane",gap:{top:compact ? 96 : 72,bottom:.1}});
+    chart.setStyles({indicator:{tooltip:{showParams:!compact}}});
+  });
+  observer.observe(node);
+
+  function theme() {
+    const dim = prefs.dark;
+    const text = dim ? "#b5c0d1" : "#576273";
+    const grid = {color:dim ? "#28303e" : "#edf0f3",style:"solid"};
+    chart.setStyles(dim ? "dark" : "light");
+    chart.setStyles({
+      grid:{horizontal:grid,vertical:grid},
+      xAxis:{tickText:{color:text}}, yAxis:{tickText:{color:text}},
+      candle:{
+        type:closeOnly ? "area" : "candle_solid",
+        area:{lineColor:"#4386fa",lineSize:2,backgroundColor:"#4386fa13"},
+        bar:{upColor:"#0aa28c",upBorderColor:"#0aa28c",upWickColor:"#0aa28c",
+          downColor:"#ed5559",downBorderColor:"#ed5559",downWickColor:"#ed5559"},
+        tooltip:{text:{color:text,size:12,marginRight:6}, custom:closeOnly ? [{title:"종가",value:"{close}"}] : [
+          {title:"시",value:"{open}"},{title:"고",value:"{high}"},{title:"저",value:"{low}"},
+          {title:"종",value:"{close}"},{title:"등락",value:"{change}"}]},
+      },
+      separator:{color:grid.color,size:1}, indicator:{tooltip:{showParams:node.clientWidth>=520,text:{color:text}}}
+    });
+  }
+  function setIndicator(name) {
+    const config = prefs.indicators[name];
+    const id = paneId(name);
+    const active = chart.getIndicatorByPaneId(id, name);
+    if (!config.enabled || !bars.length || (name === "VOL" && !bars.some(b => b.volume > 0))) {
+      if (active) chart.removeIndicator(id,name);
+      return;
+    }
+    const styles = {lines:config.lines.map(([p,c]) => line(c,p===20 || p===200 ? 2 : 1.5))};
+    if (name === "WilderRSI") styles.lines.push(line("#98a4b366",1),line("#98a4b366",1));
+    if (name === "VOL") styles.bars = [{upColor:config.up,downColor:config.down,noChangeColor:"#98a4b3"}];
+    const indicator = {name, shortName:config.name, calcParams:config.lines.map(([p]) => p),styles};
+    if (active) chart.overrideIndicator(indicator,id);
+    else chart.createIndicator(indicator,true, id === "candle_pane" ? {id} :
+      {id, height:Math.min(146,Math.round(node.clientHeight * .20)),minHeight:55});
+  }
+  function select(id) {
+    selected = id;
+    onTool(null,selected,drawings.size);
+  }
+  function cancel() {
+    if (drawing) chart.removeOverlay(drawing);
+    drawing = null;
+    select(null);
+  }
+  function overlay(name, saved) {
+    const color = saved?.color ?? prefs.ink;
+    const capture = ({overlay}) => {
+      const points = overlay.points.map(({timestamp,value,dataIndex}) =>
+        timestamp != null ? {timestamp,value} : {dataIndex,value});
+      drawings.set(overlay.id,{name,points,color:overlay.styles?.line?.color || color});
+      onChange([...drawings.values()]);
+      drawing = null;
+      select(overlay.id);
+      return false;
+    };
+    const id = chart.createOverlay({
+      name, lock:locked,visible:!hidden, styles:{line:line(color,name==="fibonacciLine"?1:2),
+        text:{color:"#fff",backgroundColor:"#27374b",size:11,paddingTop:0,paddingBottom:0}},
+      ...(saved && {points:saved.points}),
+      onDrawEnd:capture, onPressedMoveEnd:capture,
+      onSelected:({overlay}) => {select(overlay.id); return false;},
+      onDeselected:({overlay}) => {if (selected === overlay.id) select(null);return false;},
+      onRemoved:({overlay}) => {
+        if (drawings.delete(overlay.id)) onChange([...drawings.values()]);
+        select(null);
+        return false;
+      }
+    },"candle_pane");
+    if (saved) drawings.set(id,saved);
+    else {drawing = id; onTool(name,null,drawings.size);}
+  }
+  function restore(records) {
+    drawings.clear();
+    chart.removeOverlay();
+    drawing = null;
+    for (const record of records) overlay(record.name, record);
+    select(null);
+  }
+  function reset() {
+    chart.setBarSpace(Math.max(4,Math.min(14,node.clientWidth/135)));
+    chart.setOffsetRightDistance(58);
+    chart.scrollToRealTime();
+  }
+  return {
+    theme, setIndicator, cancel, reset,
+    clearDrawings() {restore([]);},
+    destroy() { observer.disconnect(); drawings.clear(); dispose(node); },
+    show(data, records) {
+      bars = data;
+      closeOnly = bars.some(b => b.closeOnly);
+      theme();
+      chart.setPriceVolumePrecision(bars.at(-1).close < 1 ? 4 : 2, 0);
+      chart.applyNewData(bars,false);
+      for (const key of Object.keys(defaults)) setIndicator(key);
+      reset();
+      restore(records);
+    },
+    refresh(data) {
+      const old = bars.at(-1);
+      if (!old || data.at(-1).timestamp < old.timestamp || drawing) return false;
+      if (data[0].timestamp !== bars[0].timestamp || data.length < bars.length ||
+          data[bars.length-1].timestamp !== old.timestamp) {
+        chart.applyNewData(data,false);
+      } else {
+        for (const bar of data.slice(bars.length-1)) chart.updateData(bar);
+      }
+      bars = data;
+      return true;
+    },
+    draw(name) {cancel();overlay(name);},
+    remove() { if (selected || drawing) chart.removeOverlay(drawing || selected);cancel(); },
+    undo() { if (drawing) cancel(); else if (drawings.size) chart.removeOverlay([...drawings.keys()].at(-1)); },
+    hide(value) { hidden = value;chart.overrideOverlay({visible:!value}); },
+    lock(value) { locked = value;chart.overrideOverlay({lock:value}); },
+    recolor(color) {
+      const id = drawing || selected;
+      if (!id) return;
+      chart.overrideOverlay({id,styles:{line:{color}}});
+      if (drawings.has(id)) {
+        drawings.get(id).color = color;
+        onChange([...drawings.values()]);
+      }
+    },
+    zoom(delta) { chart.zoomAtCoordinate(delta); }
+  };
+}

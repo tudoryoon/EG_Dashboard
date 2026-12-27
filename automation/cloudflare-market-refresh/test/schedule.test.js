@@ -86,6 +86,17 @@ test("moved datasets run at their Korean times in both US seasons", () => {
   }
 });
 
+test("chart close in winter, full RS retry without duplicate dispatch in summer", () => {
+  const at = day => only(Date.parse(day + "T06:25:00+09:00"));
+  assert.equal(at("2026-12-22").inputs.prices_only, "true");
+  assert.equal(at("2026-12-26").inputs.dispatch_source, "chart-close");
+  assert.equal(at("2026-12-27"), undefined);
+  assert.equal(at("2026-12-28"), undefined);
+  assert.equal(at("2026-08-26").label, "market-rs-freshness-retry");
+  assert.equal(at("2026-08-26").inputs.dispatch_source, "chart-close");
+  assert.equal(at("2026-08-26").inputs.prices_only, undefined);
+});
+
 test("day limits use the Seoul weekday", () => {
   const at = (stamp) => only(Date.parse(`${stamp}:00+09:00`))?.label;
   assert.equal(at("2026-12-20T06:23"), undefined); // Sunday

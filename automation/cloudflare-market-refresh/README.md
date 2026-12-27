@@ -34,6 +34,7 @@ Fixed Korean time:
 | --- | --- | --- |
 | 06:18, 10:07 | `update-etf-status.yml` | daily |
 | 06:23 | `update-study-cds.yml` | Mon-Sat |
+| 06:25 | `update-market-rs.yml` chart close, shared with the full 17:25 ET retry during DST | Tue-Sat |
 | 07:29 | `update-macro-data.yml` | daily, plus Sat 11:33 |
 | 07:46, 13:10 | `update-market-macro-afternoon.yml` | daily |
 | 07:50 | `update-memory-spot.yml` | daily |

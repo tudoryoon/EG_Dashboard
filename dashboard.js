@@ -133,6 +133,7 @@ const primaryTabMeta = {
   Flows: { label: "Flows", className: "is-flows", defaultView: "Cds" },
   TradeData: { label: "수출입데이터" },
   Research: { label: "Research", className: "is-research", defaultView: "DataCenter" },
+  Charts: { label: "차트", className: "is-charts" },
 };
 
 const screeningSubtabMeta = {
@@ -610,6 +611,7 @@ const state = {
 const DASHBOARD_ROUTE_META = {
   DailyBriefing: { slug: "daily-briefing" },
   TradeData: { slug: "trade-data" },
+  Charts: { slug: "charts" },
   Screening: {
     slug: "screening",
     viewStateKey: "screeningView",
@@ -25329,7 +25331,7 @@ function renderSectors() {
 }
 
 function renderSummary(list) {
-  if (state.tab === "TradeData") {
+  if (state.tab === "TradeData" || state.tab === "Charts") {
     summaryText.textContent = "";
     return;
   }
@@ -26268,7 +26270,42 @@ function mountMarketRsSearchBox() {
   rsSearchFocusSnapshot = null;
 }
 
+let disposeChartWorkspace;
+let chartAssets;
+async function renderChartWorkspace() {
+  companyGrid.classList.add("hidden");
+  companyGrid.replaceChildren();
+  usOverviewRoot.classList.remove("hidden");
+  const host = document.createElement("section");
+  host.className = "eg-chart";
+  host.textContent = "차트 불러오는 중…";
+  usOverviewRoot.replaceChildren(host);
+  if (!chartAssets) {
+    const version = new URL(document.querySelector('script[src*="dashboard.js"]').src).search;
+    chartAssets = Promise.all(["workspace.css", "workspace.min.js"].map(file => new Promise((resolve, reject) => {
+      const css = file.endsWith(".css");
+      const tag = document.createElement(css ? "link" : "script");
+      if (css) tag.rel = "stylesheet";
+      tag[css ? "href" : "src"] = "./charts/" + file + version;
+      tag.onload = resolve;
+      tag.onerror = reject;
+      document.head.append(tag);
+    })));
+  }
+  try {
+    await chartAssets;
+    if (host.isConnected) disposeChartWorkspace = window.EgCharts.mount(host, marketRsData, marketPriceData);
+  } catch (error) {
+    console.error(error);
+    chartAssets = null;
+    host.innerHTML = '<button type="button" class="chip">차트 다시 불러오기</button>';
+    host.querySelector("button").onclick = renderChartWorkspace;
+  }
+}
+
 function render() {
+  disposeChartWorkspace?.();
+  disposeChartWorkspace = null;
   sectionMenu.hidePopover?.();
   prepareCompanyViewRender();
   prepareBriefingRsChartRender();
@@ -26322,6 +26359,12 @@ function render() {
   if (state.tab === "DailyBriefing") {
     renderSummary([]);
     renderMarketBriefingOverview();
+    return;
+  }
+
+  if (state.tab === "Charts") {
+    renderSummary([]);
+    renderChartWorkspace();
     return;
   }
 
