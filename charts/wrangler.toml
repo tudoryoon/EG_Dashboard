@@ -5,3 +5,13 @@ preview_urls = false
 
 [assets]
 directory = "./dist"
+
+[[d1_databases]]
+binding = "CHARTS"
+database_name = "eg-chart-sync"
+database_id = "111e9720-db39-435e-b903-5bfe3dcec9a4"
+
+[[ratelimits]]
+name = "PAIR_LIMIT"
+namespace_id = "8279"
+simple = { limit = 12, period = 60 }

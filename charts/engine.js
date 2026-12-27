@@ -163,6 +163,7 @@ export function makeEngine(node, prefs, onTool, onChange) {
   }
   return {
     theme, setIndicator, cancel, reset, restore,
+    isDrawing:()=>!!drawing,
     destroy() { observer.disconnect();cancelAnimationFrame(resizeFrame);drawings.clear();dispose(node); },
     show(data, records) {
       const first = !bars.length;

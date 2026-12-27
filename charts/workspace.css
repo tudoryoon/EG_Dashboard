@@ -61,7 +61,20 @@ body:has(.eg-chart.ec-expanded) {overflow:hidden}
 .ec-popover {top:45px; right:8px; width:min(360px,96%); max-height:calc(100% - 54px); padding:14px; z-index:7}
 .ec-popover strong {font-size:14px}
 .ec-popover small {color:var(--muted); font-size:11px}
-.ec-presets>small {float:right; margin-top:3px}
+.ec-connect {border-top:1px solid var(--edge); padding:6px 0; margin-top:6px}
+.ec-connect summary,.ec-pair-tools,.ec-join,.ec-code {display:flex; align-items:center; gap:6px}
+.ec-connect summary {cursor:pointer; min-height:36px; font-weight:600}
+.ec-connect summary::-webkit-details-marker {display:none}
+.ec-connect summary svg,.ec-connect summary:hover {color:var(--hot)}
+.ec-connect summary small {margin-left:auto; text-align:right; font-size:12px; font-weight:500}
+.ec-connect summary::after {content:""; width:6px; height:6px; margin:0 5px 3px 3px; border-right:1.5px solid; border-bottom:1.5px solid; transform:rotate(45deg)}
+.ec-connect[open] summary::after {transform:rotate(225deg); margin-block:3px 0}
+.ec-pair-tools,.ec-join {margin-top:6px; flex-wrap:wrap}
+.ec-pair-tools [data-invite] {margin-right:auto; color:var(--hot); background:var(--tint); padding-inline:9px}
+.ec-connect [data-disconnect] {color:var(--fall)}
+.ec-code {padding:4px 6px 4px 10px; margin-top:8px; border-radius:5px; background:var(--hover); flex-wrap:wrap}
+.ec-code b {font:600 16px ui-monospace,monospace; user-select:all}
+.ec-code button {margin-left:auto}
 .ec-layout>div {display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:12px}
 .ec-layout button {height:48px; border:1px solid var(--edge)}
 .ec-diagram {width:36px; height:26px; display:grid; grid-template-columns:repeat(12,1fr); gap:2px 0}

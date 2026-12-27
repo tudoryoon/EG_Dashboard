@@ -5,9 +5,10 @@ import {createElement, Search, Moon, Sun, Expand, Shrink, Settings2, MousePointe
 import {layouts, cells, defaultWorkspace, changeLayout, snapshot} from "./layouts.js";
 import {recentSeries, quoteCache} from "./cache.js";
 import {defaults, makeEngine} from "./engine.js";
+import {connectionMenu} from "./sync-controls.js";
+import {baseKey as storeKey,workspaceKey as boardKey,presetsKey,equal} from "./sync-data.js";
 import {catalog, search, feeds, history, intraday, intervals, withRecentQuarters} from "./series.js";
 
-const storeKey = "eg.chart.v1";
 function read(key, fallback) {
   try {return JSON.parse(localStorage.getItem(key)) ?? fallback;} catch {return fallback;}
 }
@@ -36,9 +37,6 @@ const fetchBars = quoteCache(async (symbol,interval,signal,force) => {
 });
 
 const histories = new WeakMap();
-
-const boardKey = storeKey+".workspace";
-const presetsKey = storeKey+".presets";
 
 function layoutButton(layout) {
   const slots = cells(layout);
@@ -75,7 +73,7 @@ export function mount(root,rs,prices,options={}) {
       <div>${layouts.map(layoutButton).join("")}</div>
     </section>
     <section class="ec-popover ec-presets" hidden>
-      <strong>차트 설정</strong><small>이 브라우저에 저장</small>
+      <strong>차트 설정</strong>
       <form><input type="text" maxlength="50" placeholder="설정 이름" aria-label="설정 이름" required>
         <button class="ec-apply">저장</button></form>
       <div role="status"></div><div class="ec-list"></div>
@@ -107,6 +105,33 @@ export function mount(root,rs,prices,options={}) {
   const control = id => global.querySelector('[data-action="'+id+'"]');
   const nameInput = presetsMenu.querySelector("input");
   const notice = presetsMenu.querySelector('[role="status"]');
+  const pressedPointers = new Set();
+  root.addEventListener("pointerdown",e=>pressedPointers.add(e.pointerId),{signal,capture:true});
+  for (const type of ["pointerup","pointercancel"])
+    window.addEventListener(type,e=>pressedPointers.delete(e.pointerId),{signal,capture:true});
+  window.addEventListener("blur",()=>pressedPointers.clear(),{signal});
+  const sync = connectionMenu(presetsMenu,{
+    signal,
+    paused:()=>pressedPointers.size>0 || panels.some(p=>p.instance?.editing()),
+    changed(keys) {
+      if (keys.includes(boardKey)) {
+        const saved = read(boardKey,null);
+        state.panels.forEach((prefs,i)=>{
+          const incoming = saved?.panels[i];
+          if (!incoming) return;
+          const {indicators,ink,recent} = incoming;
+          const redraw = !equal(prefs.indicators,indicators) || prefs.ink!==ink;
+          Object.assign(prefs,{indicators,ink,recent});
+          if (redraw) panels[i]?.instance?.indicators();
+        });
+      }
+      if (keys.includes(presetsKey) && !presetsMenu.hidden) listPresets();
+      for (const key of keys) if (key!==boardKey && key!==storeKey && key!==presetsKey) {
+        const records = read(key,[]);
+        for (const panel of panels) panel.instance?.sync(key,records);
+      }
+    }
+  });
 
   function persist() {
     save(boardKey,state);
@@ -156,6 +181,10 @@ export function mount(root,rs,prices,options={}) {
   }
   const board = {
     items,tickers:[...items.keys()].sort(),persist,focus,
+    notify:sync.notify,
+    recent(list) {
+      if (sync.connected()) for (const prefs of state.panels) prefs.recent=list;
+    },
     visible:index=>panels[index]?.visible,
     label(index,ticker) {switcher.children[index].textContent=ticker;},
     history:options.getHistory || ((item,frame)=>histories.get(rs)(item.symbol+":"+frame,()=>history(item,rs,frame))),
@@ -164,7 +193,11 @@ export function mount(root,rs,prices,options={}) {
       else if (root.classList.contains("ec-expanded")) full();
     },
     drawings(index,key,records) {
-      save(key,records);
+      if (!save(key,records)) {
+        notice.textContent="그림 저장 실패 · 기기 저장 공간을 확인하세요.";
+        return;
+      }
+      sync.notify();
       panels.forEach((panel,i)=>{if (i!==index) panel.instance?.sync(key,records);});
     }
   };
@@ -173,7 +206,9 @@ export function mount(root,rs,prices,options={}) {
   }
   function arrange(layout) {
     if (focused) focus(state.active);
+    const existing = state.panels.length;
     const count = changeLayout(state,layout);
+    for (let i=existing;i<count;i++) Object.assign(state.panels[i],sync.style(i));
     const slots = cells(layout);
     while (panels.length > count) panels.pop().destroy();
     root.classList.toggle("ec-split",count>1);
@@ -231,6 +266,7 @@ export function mount(root,rs,prices,options={}) {
   }
   function close() {
     layoutMenu.hidden = presetsMenu.hidden = true;
+    presetsMenu.querySelector("details").open = false;
     for (const id of ["layout","presets"]) control(id).setAttribute("aria-expanded","false");
   }
   function show(menu,id) {
@@ -242,8 +278,7 @@ export function mount(root,rs,prices,options={}) {
     if (menu===presetsMenu) {
       notice.textContent = "";
       listPresets();
-      nameInput.focus();
-      nameInput.select();
+      if (matchMedia("(pointer:fine)").matches) {nameInput.focus();nameInput.select();}
     }
   }
   function listPresets() {
@@ -261,16 +296,23 @@ export function mount(root,rs,prices,options={}) {
         close();
         if (focused) focus(state.active);
         clear();
+        const {dark,recent} = state.panels[0];
         state = structuredClone(entry.state);
+        for (const prefs of state.panels) {
+          if (sync.connected() || prefs.dark==null) prefs.dark = dark;
+          if (sync.connected() || !prefs.recent) prefs.recent = recent;
+        }
         nameInput.value = entry.name;
         arrange(state.layout);
         theme(state.panels[0].dark,false);
+        sync.notify();
       };
       row.children[1].onclick = ()=>storePreset(entry.name);
       row.children[2].onclick = ()=>{
         if (!confirm(entry.name+" 설정을 삭제할까요?")) return;
         const remaining = read(presetsKey,[]).filter(item=>item.name!==entry.name);
-        notice.textContent = save(presetsKey,remaining) ? "삭제했어요." : "삭제할 수 없습니다.";
+        if (save(presetsKey,remaining)) {notice.textContent="삭제했어요.";sync.notify();}
+        else notice.textContent="삭제할 수 없습니다.";
         listPresets();
       };
       list.append(row);
@@ -282,6 +324,7 @@ export function mount(root,rs,prices,options={}) {
     const remaining = records.filter(item=>item.name!==name);
     if (records.length!==remaining.length && !confirm(name+" 설정을 덮어쓸까요?")) return;
     if (save(presetsKey,[{name,state:snapshot(state)},...remaining])) {
+      sync.notify();
       notice.textContent = "저장 완료 · "+name;
       nameInput.value = "";
       listPresets();
@@ -372,6 +415,7 @@ function mountPanel(host, view, board, prefs, index) {
     prefs.ink = e.target.value;
     engine.recolor(prefs.ink);
     persist();
+    board.notify();
   };
   function controls() {
     for (const el of $$("[data-ind]")) {
@@ -415,6 +459,7 @@ function mountPanel(host, view, board, prefs, index) {
     e.preventDefault();
     prefs.indicators = edit;
     persist();
+    board.notify();
     controls();
     for (const name of Object.keys(edit)) engine.setIndicator(name);
     settings.hidden = true;
@@ -470,10 +515,12 @@ function mountPanel(host, view, board, prefs, index) {
   function choose(item) {
     prefs.ticker = item.symbol;
     prefs.recent = [item.symbol,...prefs.recent.filter(s=>s!==item.symbol)].slice(0,7);
+    board.recent(prefs.recent);
     if (feeds[prefs.frame] && !item.intraday) prefs.frame = "D";
     closeMenu();
     input.blur();
     persist();
+    board.notify();
     load();
   }
   function quote(bars, isMinute) {
@@ -598,7 +645,7 @@ function mountPanel(host, view, board, prefs, index) {
     if (!ready && (el.closest(".ec-tools") || ind)) return;
     if (ind) {
       prefs.indicators[ind].enabled = !prefs.indicators[ind].enabled;
-      persist();controls();engine.setIndicator(ind);
+      persist();board.notify();controls();engine.setIndicator(ind);
     }
     if (tools.some(([key])=>key===id)) tool(id);
     else commands[id]?.();
@@ -624,6 +671,12 @@ function mountPanel(host, view, board, prefs, index) {
   load();
   return {
     resume,theme:engine.theme,
+    editing:()=>!settings.hidden || engine.isDrawing(),
+    indicators() {
+      $("[data-ink]").value=prefs.ink;
+      controls();
+      for (const key of Object.keys(defaults)) engine.setIndicator(key);
+    },
     sync(key,records) {if (ready && drawingsKey()===key) engine.restore(records);},
     deactivate() {closeMenu();settings.hidden=true;engine.cancel();},
     destroy() {
