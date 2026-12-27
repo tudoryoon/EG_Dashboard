@@ -51,8 +51,10 @@ body .eg-chart.ec-expanded {padding:var(--safe)}
   .ec-layout button {height:50px}
   .ec-switcher button {height:34px; padding:0 11px}
   .eg-chart .ec-grid {grid-area:3/1/4/-1; overscroll-behavior:contain}
+  .ec-split:not(.ec-focused) .ec-grid {grid-auto-rows:100%; scroll-snap-type:y proximity}
+  .ec-split:not(.ec-focused) .ec-view {scroll-snap-align:start}
   .eg-chart:not(.ec-split) .ec-grid,.eg-chart.ec-focused .ec-grid {grid-template-rows:minmax(0,1fr)}
-  .eg-chart .ec-tools {
+  .chart-app .eg-chart .ec-tools {
     grid-area:4/1/5/-1; flex-direction:row; gap:2px; padding:3px 6px;
     border:0; border-top:1px solid var(--edge); overflow:auto; scrollbar-width:none;
   }
@@ -72,6 +74,9 @@ body .eg-chart.ec-expanded {padding:var(--safe)}
   .ec-view .ec-indicators button {font-size:12px; height:32px; padding:0 7px}
   .ec-indicators small {gap:4px}
   .ec-view footer,.ec-split:not(.ec-focused) footer {font-size:11px; padding:4px 9px}
+}
+@media (max-width:960px) and (min-height:810px) {
+  .ec-split:not(.ec-focused) .ec-grid {grid-auto-rows:minmax(calc((100% - 1px)/2),1fr)}
 }
 @media (max-width:580px) {
   .ec-view .ec-quote [data-status] {order:3; width:100%; margin:0}
@@ -93,7 +98,7 @@ body .eg-chart.ec-expanded {padding:var(--safe)}
   .chart-app .eg-chart,.chart-app .eg-chart.ec-split:not(.ec-focused) {
     grid-template-columns:42px minmax(0,1fr); grid-template-rows:auto auto minmax(0,1fr);
   }
-  .eg-chart .ec-tools {grid-area:3/1; flex-direction:column; padding:0; border-top:0; border-right:1px solid var(--edge)}
+  .chart-app .eg-chart .ec-tools {grid-area:3/1; flex-direction:column; padding:0; border-top:0; border-right:1px solid var(--edge)}
   .ec-tools button {height:36px; min-width:36px}
   .ec-tools hr {height:1px; width:23px; margin:3px auto}
   .eg-chart .ec-grid {grid-area:3/2}
