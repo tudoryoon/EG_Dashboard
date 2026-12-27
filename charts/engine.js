@@ -34,13 +34,46 @@ export function makeEngine(node, prefs, onTool, onChange) {
   const chart = init(node, {locale:"en-US",timezone:"America/New_York"});
   let bars = [], closeOnly = false, selected, drawing, locked = false, hidden = false;
   let drawings = new Map();
+  const paneHeight = () => Math.min(146,Math.round(node.clientHeight * .19));
+  let lastWidth = node.clientWidth;
+  let resizeFrame, lastHeight = node.clientHeight;
+  function resize() {
+    if (!node.clientWidth || !node.clientHeight) return;
+    // Each pane adjustment also redraws the axes. Wait for that canvas pass
+    // before changing the next pane, or Chromium can keep the old pixel height.
+    const ids = lastHeight===node.clientHeight ? [] :
+      ["VOL","WilderRSI"].filter(id=>chart.getIndicatorByPaneId(id,id));
+    const adjust = () => {
+      const id = ids.shift();
+      if (id) {
+        chart.setPaneOptions({id,height:paneHeight()});
+        resizeFrame = requestAnimationFrame(adjust);
+        return;
+      }
+      lastHeight = node.clientHeight;
+      chart.resize();
+      scale();
+    };
+    adjust();
+    if (Math.abs(node.clientWidth-lastWidth)>lastWidth*.3) reset();
+    lastWidth = node.clientWidth;
+  }
   const observer = new ResizeObserver(() => {
-    chart.resize();
-    const compact = node.clientWidth < 520;
-    chart.setPaneOptions({id:"candle_pane",gap:{top:compact ? 96 : 72,bottom:.1}});
-    chart.setStyles({indicator:{tooltip:{showParams:!compact}}});
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(resize);
   });
   observer.observe(node);
+
+  function scale() {
+    const compact = node.clientWidth < 520;
+    const small = node.clientHeight < 395;
+    const showRule = small ? "follow_cross" : "always";
+    chart.setPaneOptions({id:"candle_pane",gap:{top:small ? .14 : compact ? 96 : 72,bottom:.1}});
+    chart.setStyles({
+      candle:{tooltip:{showRule,showType:small?"rect":"standard"}},
+      indicator:{tooltip:{showRule,showParams:!compact}}
+    });
+  }
 
   function theme() {
     const dim = prefs.dark;
@@ -61,6 +94,8 @@ export function makeEngine(node, prefs, onTool, onChange) {
       },
       separator:{color:grid.color,size:1}, indicator:{tooltip:{showParams:node.clientWidth>=520,text:{color:text}}}
     });
+    scale();
+    chart.resize();
   }
   function setIndicator(name) {
     const config = prefs.indicators[name];
@@ -76,7 +111,7 @@ export function makeEngine(node, prefs, onTool, onChange) {
     const indicator = {name, shortName:config.name, calcParams:config.lines.map(([p]) => p),styles};
     if (active) chart.overrideIndicator(indicator,id);
     else chart.createIndicator(indicator,true, id === "candle_pane" ? {id} :
-      {id, height:Math.min(146,Math.round(node.clientHeight * .20)),minHeight:55});
+      {id, height:paneHeight(),minHeight:36});
   }
   function select(id) {
     selected = id;
@@ -123,13 +158,13 @@ export function makeEngine(node, prefs, onTool, onChange) {
   }
   function reset() {
     chart.setBarSpace(Math.max(4,Math.min(14,node.clientWidth/135)));
-    chart.setOffsetRightDistance(58);
+    chart.setOffsetRightDistance(Math.min(58,node.clientWidth*.06));
     chart.scrollToRealTime();
   }
   return {
-    theme, setIndicator, cancel, reset,
+    theme, setIndicator, cancel, reset, restore,
     clearDrawings() {restore([]);},
-    destroy() { observer.disconnect(); drawings.clear(); dispose(node); },
+    destroy() { observer.disconnect();cancelAnimationFrame(resizeFrame);drawings.clear();dispose(node); },
     show(data, records) {
       bars = data;
       closeOnly = bars.some(b => b.closeOnly);

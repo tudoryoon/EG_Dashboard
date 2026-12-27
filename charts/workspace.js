@@ -1,6 +1,8 @@
 import {createElement, Search, Moon, Sun, Expand, Shrink, Settings2, MousePointer2, TrendingUp,
   Minus, Plus, Square, ChartNoAxesGantt, Trash2, Undo2, Lock, Unlock, Eye, EyeOff, X, RefreshCw,
-  ZoomIn, ZoomOut, Scan, ChartCandlestick, ChevronLeft, ChevronRight} from "lucide";
+  ZoomIn, ZoomOut, Scan, ChartCandlestick, ChevronLeft, ChevronRight, Grid2X2, Save,
+  Maximize2, Minimize2} from "lucide";
+import {layouts, cells, defaultWorkspace, changeLayout, snapshot} from "./layouts.js";
 import {defaults, makeEngine} from "./engine.js";
 import {catalog, search, feeds, history, intraday, intervals, withRecentQuarters} from "./series.js";
 
@@ -9,7 +11,7 @@ function read(key, fallback) {
   try {return JSON.parse(localStorage.getItem(key)) ?? fallback;} catch {return fallback;}
 }
 function save(key, value) {
-  try {localStorage.setItem(key,JSON.stringify(value));} catch { /* Private storage may be disabled. */ }
+  try {localStorage.setItem(key,JSON.stringify(value));return true;} catch {return false;}
 }
 const icon = image => createElement(image).outerHTML;
 const button = (action,label,image) => `<button type="button" data-action="${action}" title="${label}" aria-label="${label}">${icon(image)}</button>`;
@@ -31,15 +33,226 @@ async function fetchBars(symbol,interval,signal) {
   return data;
 }
 
-export function mount(host, rs, prices) {
-  const items = catalog(rs, prices);
-  const prefs = read(storeKey,{ticker:"NVDA", frame:"D", dark:false, extended:false, ink:"#3479ef",
+const boardKey = storeKey+".workspace";
+const presetsKey = storeKey+".presets";
+
+function layoutButton(layout) {
+  const slots = cells(layout);
+  const diagram = slots.map(cell =>
+    `<i style="grid-row:${cell.gridRow};grid-column:${cell.gridColumn}"></i>`).join("");
+  const title = slots.length+"개 차트 · "+[...layout].join(" + ");
+  return `<button type="button" data-layout="${layout}" title="${title}" aria-label="${title}">
+    <span class="ec-diagram">${diagram}</span>${slots.length}</button>`;
+}
+
+export function mount(root,rs,prices) {
+  const first = read(storeKey,{ticker:"NVDA", frame:"D", dark:false, extended:false, ink:"#3479ef",
     indicators:structuredClone(defaults), recent:[]});
+  let state = read(boardKey,defaultWorkspace(first));
+  let focused = false;
+  const panels = [];
+  const lifetime = new AbortController();
+  const {signal} = lifetime;
+
+  root.innerHTML = `
+    <div class="ec-global">
+      <button type="button" data-action="layout" title="화면 분할" aria-label="화면 분할" aria-expanded="false">
+        ${icon(Grid2X2)}<b></b>
+      </button>
+      ${button("presets","차트 설정 저장 · 불러오기",Save)}
+      ${button("theme","테마 변경",Moon)}
+      ${button("full","전체 화면",Expand)}
+    </div>
+    <div class="ec-grid"></div>
+    <section class="ec-popover ec-layout" hidden>
+      <strong>화면 분할</strong>
+      <div>${layouts.map(layoutButton).join("")}</div>
+    </section>
+    <section class="ec-popover ec-presets" hidden>
+      <strong>차트 설정</strong><small>이 브라우저에 저장</small>
+      <form><input type="text" maxlength="50" placeholder="설정 이름" aria-label="설정 이름" required>
+        <button class="ec-apply">저장</button></form>
+      <div role="status"></div><div class="ec-list"></div>
+    </section>`;
+  const grid = root.querySelector(".ec-grid");
+  const global = root.querySelector(".ec-global");
+  const layoutMenu = root.querySelector(".ec-layout");
+  const presetsMenu = root.querySelector(".ec-presets");
+  const control = id => global.querySelector('[data-action="'+id+'"]');
+  const nameInput = presetsMenu.querySelector("input");
+  const notice = presetsMenu.querySelector('[role="status"]');
+
+  function persist() {
+    save(boardKey,state);
+    save(storeKey,state.panels[0]);
+  }
+  function active(index) {
+    if (index !== state.active) panels[state.active]?.deactivate();
+    state.active = index;
+    panels.forEach(({host,view},i)=>{
+      host.hidden = i!==index;
+      view.classList.toggle("ec-active",i===index);
+    });
+    persist();
+  }
+  function updateIcon(el,image,title,on) {
+    el.innerHTML = icon(image);
+    el.title = title;
+    el.setAttribute("aria-label",title);
+    el.setAttribute("aria-pressed",String(on));
+  }
+  function theme(dark) {
+    root.classList.toggle("ec-dark",dark);
+    updateIcon(control("theme"),dark ? Sun : Moon,dark ? "화이트 모드" : "다크 모드",dark);
+    state.panels.forEach(prefs=>prefs.dark=dark);
+    panels.forEach(panel=>panel.theme());
+    persist();
+  }
+  function full() {
+    const expanded = root.classList.toggle("ec-expanded");
+    updateIcon(control("full"),expanded ? Shrink : Expand,expanded ? "전체 화면 종료" : "전체 화면",expanded);
+  }
+  function focus(index) {
+    focused = !focused;
+    root.classList.toggle("ec-focused",focused);
+    panels.forEach(({view},i)=>{
+      view.hidden = focused && i!==index;
+      updateIcon(view.querySelector('[data-action="focus"]'),focused ? Minimize2 : Maximize2,
+        focused ? "분할 화면 복귀" : "이 차트 확대",focused);
+    });
+  }
+  const board = {
+    rs,items:catalog(rs,prices),persist,focus,
+    escape() {
+      if (focused) focus(state.active);
+      else if (root.classList.contains("ec-expanded")) full();
+    },
+    drawings(index,key,records) {
+      save(key,records);
+      panels.forEach((panel,i)=>{if (i!==index) panel.sync(key,records);});
+    }
+  };
+  function clear() {
+    while (panels.length) panels.pop().destroy();
+  }
+  function arrange(layout) {
+    if (focused) focus(state.active);
+    const count = changeLayout(state,layout);
+    const slots = cells(layout);
+    while (panels.length > count) panels.pop().destroy();
+    root.classList.toggle("ec-split",count>1);
+    grid.style.setProperty("--rows",layout.length);
+    control("layout").querySelector("b").textContent = count;
+    for (const btn of layoutMenu.querySelectorAll("[data-layout]"))
+      btn.setAttribute("aria-pressed",String(btn.dataset.layout===layout));
+    slots.forEach((slot,i)=>{
+      if (panels[i]) {
+        Object.assign(panels[i].view.style,slot);
+        return;
+      }
+      const host = document.createElement("div");
+      host.className = "ec-controls";
+      host.hidden = i!==state.active;
+      root.append(host);
+      const view = document.createElement("div");
+      view.className = "ec-view";
+      view.setAttribute("role","group");
+      view.setAttribute("aria-label","차트 "+(i+1));
+      Object.assign(view.style,slot);
+      const select = ()=>{if (state.active!==i) active(i);};
+      view.addEventListener("pointerdown",select,true);
+      view.addEventListener("focusin",select);
+      grid.append(view);
+      panels.push(mountPanel(host,view,board,state.panels[i],i));
+    });
+    active(state.active);
+    grid.scrollTop = 0;
+  }
+  function close() {
+    layoutMenu.hidden = presetsMenu.hidden = true;
+    for (const id of ["layout","presets"]) control(id).setAttribute("aria-expanded","false");
+  }
+  function show(menu,id) {
+    const opening = menu.hidden;
+    close();
+    if (!opening) return;
+    menu.hidden = false;
+    control(id).setAttribute("aria-expanded","true");
+    if (menu===presetsMenu) {
+      notice.textContent = "";
+      listPresets();
+      nameInput.focus();
+      nameInput.select();
+    }
+  }
+  function listPresets() {
+    const list = presetsMenu.querySelector(".ec-list");
+    list.replaceChildren();
+    for (const entry of read(presetsKey,[])) {
+      const row = document.createElement("div");
+      row.innerHTML = `<button type="button"><b></b><small></small></button>`+
+        button("overwrite","현재 설정으로 덮어쓰기",Save)+button("delete","설정 삭제",Trash2);
+      const load = row.firstElementChild;
+      load.querySelector("b").textContent = entry.name;
+      load.querySelector("small").textContent = entry.state.panels.map(p=>p.ticker+" "+intervals[p.frame]).join(" · ");
+      load.title = "불러오기 · "+entry.name;
+      load.onclick = ()=>{
+        close();
+        if (focused) focus(state.active);
+        clear();
+        state = structuredClone(entry.state);
+        nameInput.value = entry.name;
+        arrange(state.layout);
+        theme(state.panels[0].dark);
+      };
+      row.children[1].onclick = ()=>storePreset(entry.name);
+      row.children[2].onclick = ()=>{
+        if (!confirm(entry.name+" 설정을 삭제할까요?")) return;
+        const remaining = read(presetsKey,[]).filter(item=>item.name!==entry.name);
+        notice.textContent = save(presetsKey,remaining) ? "삭제했어요." : "삭제할 수 없습니다.";
+        listPresets();
+      };
+      list.append(row);
+    }
+  }
+  function storePreset(name) {
+    if (!name) {nameInput.focus();return;}
+    const records = read(presetsKey,[]);
+    const remaining = records.filter(item=>item.name!==name);
+    if (records.length!==remaining.length && !confirm(name+" 설정을 덮어쓸까요?")) return;
+    if (save(presetsKey,[{name,state:snapshot(state)},...remaining])) {
+      notice.textContent = "저장 완료 · "+name;
+      nameInput.value = "";
+      listPresets();
+    } else notice.textContent = "저장 공간 또는 브라우저 권한을 확인해 주세요.";
+  }
+  presetsMenu.querySelector("form").onsubmit = e=>{e.preventDefault();storePreset(nameInput.value.trim());};
+  control("layout").onclick = ()=>show(layoutMenu,"layout");
+  control("presets").onclick = ()=>show(presetsMenu,"presets");
+  control("theme").onclick = ()=>theme(!state.panels[0].dark);
+  control("full").onclick = full;
+  layoutMenu.onclick = e=>{
+    const target = e.target.closest("[data-layout]");
+    if (target) {close();arrange(target.dataset.layout);}
+  };
+  document.addEventListener("pointerdown",e=>{
+    if (!e.target.closest(".ec-popover,[data-action=layout],[data-action=presets]")) close();
+  },{signal});
+  document.addEventListener("keydown",e=>{
+    if (layoutMenu.hidden && presetsMenu.hidden) return;
+    if (e.key==="Escape") {close();e.preventDefault();}
+  },{signal});
+  arrange(state.layout);
+  theme(state.panels[0].dark);
+  return ()=>{lifetime.abort();clear();};
+}
+
+function mountPanel(host, view, board, prefs, index) {
+  const {items, rs, persist} = board;
   if (!items.has(prefs.ticker)) prefs.ticker = items.keys().next().value;
-  const $ = selector => host.querySelector(selector);
-  const $$ = selector => host.querySelectorAll(selector);
+  const $ = selector => host.querySelector(selector) || view.querySelector(selector);
+  const $$ = selector => [...host.querySelectorAll(selector),...view.querySelectorAll(selector)];
   const action = id => $('[data-action="'+id+'"]');
-  const persist = () => save(storeKey,prefs);
   const drawingsKey = () => [storeKey,prefs.ticker,prefs.frame,feeds[prefs.frame] && prefs.extended ? "all" : "regular"].join(".");
   let current, request, timer, ready = false, engine, sequence = 0, edit, results = [], active = 0;
   const lifetime = new AbortController();
@@ -48,8 +261,8 @@ export function mount(host, rs, prices) {
   host.innerHTML = `
     <div class="ec-toolbar">
       <div class="ec-symbol">${icon(Search)}<input type="search" role="combobox" aria-label="티커 또는 회사명 검색"
-        autocomplete="off" aria-expanded="false" aria-controls="ec-results" placeholder="티커 · 회사명">
-        <div id="ec-results" role="listbox" hidden></div>
+        autocomplete="off" aria-expanded="false" aria-controls="ec-results-${index}" placeholder="티커 · 회사명">
+        <div id="ec-results-${index}" class="ec-results" role="listbox" hidden></div>
       </div>
       <div class="ec-group ec-step">${button("prev","이전 종목",ChevronLeft)}${button("next","다음 종목",ChevronRight)}</div>
       <div class="ec-group ec-frames" role="group" aria-label="봉 주기">
@@ -57,12 +270,10 @@ export function mount(host, rs, prices) {
       </div>
       <button type="button" data-action="extended" title="미국 시간외 거래 포함">${icon(Sun)}시간외</button>
       <div class="ec-group ec-actions">
-        <button type="button" data-action="settings">${icon(Settings2)}지표 설정</button>
+        <button type="button" data-action="settings" title="지표 설정">${icon(Settings2)}지표 설정</button>
         ${button("reload","시세 다시 조회",RefreshCw)}
-        ${button("theme","테마 변경",Moon)}${button("full","전체 화면",Expand)}
       </div>
     </div>
-    <div class="ec-board">
       <aside class="ec-tools" aria-label="차트 도구">
         ${tools.map(t=>button(...t)).join("")}
         <label title="그리기 색상"><input type="color" aria-label="그리기 색상" data-ink></label>
@@ -70,22 +281,21 @@ export function mount(host, rs, prices) {
         ${button("undo","마지막 그림 삭제",Undo2)}${button("remove","선택한 그림 삭제",Trash2)}
         <hr>${button("in","확대",ZoomIn)}${button("out","축소",ZoomOut)}${button("reset","차트 위치 초기화",Scan)}
       </aside>
-      <div class="ec-view">
-        <div class="ec-quote"><div>${icon(ChartCandlestick)}<b data-symbol></b><span data-name></span>
-          <strong data-price></strong><span data-return></span></div><small data-status role="status"></small></div>
-        <div class="ec-indicators">${Object.entries(defaults).map(([key,item]) =>
-          `<button type="button" data-ind="${key}"><span>${item.name}</span><small></small></button>`).join("")}</div>
-        <div class="ec-stage"><div class="ec-plot"></div><div class="ec-message" hidden></div></div>
-        <footer><span data-source></span><span>New York · ET</span></footer>
-      </div>
-    </div>
     <form hidden class="ec-settings">
       <div><strong>지표 설정</strong>${button("cancel","닫기",X)}</div>
       <section></section>
       <div><button type="button" data-action="defaults">기본값</button><button class="ec-apply">적용</button></div>
     </form>`;
 
-  const input = $(".ec-symbol input"), menu = $("#ec-results"), settings = $(".ec-settings");
+  view.innerHTML = `
+    <div class="ec-quote"><div><button type="button" data-action="search" title="종목 검색">${icon(ChartCandlestick)}<b data-symbol></b></button>
+      <span data-period></span><span data-name></span><strong data-price></strong><span data-return></span></div>
+      <small data-status role="status"></small>${button("focus","이 차트 확대",Maximize2)}</div>
+    <div class="ec-indicators">${Object.entries(defaults).map(([key,item]) =>
+      `<button type="button" data-ind="${key}"><span>${item.name}</span><small></small></button>`).join("")}</div>
+    <div class="ec-stage"><div class="ec-plot"></div><div class="ec-message" hidden></div></div>
+    <footer><span data-source></span><span>New York · ET</span></footer>`;
+  const input = $(".ec-symbol input"), menu = $(".ec-results"), settings = $(".ec-settings");
   function setPressed(el,value) {el.setAttribute("aria-pressed",String(value));}
   function pressed(id) {return action(id).getAttribute("aria-pressed")==="true";}
   function toolState(tool,selected,count) {
@@ -93,15 +303,8 @@ export function mount(host, rs, prices) {
     action("remove").disabled = !selected && !tool;
     action("undo").disabled = !count && !tool;
   }
-  function theme() {
-    host.classList.toggle("ec-dark",prefs.dark);
-    action("theme").innerHTML = icon(prefs.dark ? Sun : Moon);
-    action("theme").title = prefs.dark ? "화이트 모드" : "다크 모드";
-    action("theme").setAttribute("aria-label",action("theme").title);
-    engine?.theme();
-  }
-  theme();
-  engine = makeEngine($(".ec-plot"),prefs,toolState,records => save(drawingsKey(),records));
+  controls();
+  engine = makeEngine($(".ec-plot"),prefs,toolState,records => board.drawings(index,drawingsKey(),records));
   toolState(null,null,0);
   $("[data-ink]").value = prefs.ink;
   $("[data-ink]").oninput = e => {
@@ -177,7 +380,7 @@ export function mount(host, rs, prices) {
     menu.replaceChildren();
     for (const item of results.slice(0,60)) {
       const entry = document.createElement("button");
-      entry.id = "ec-symbol-"+menu.childElementCount;
+      entry.id = "ec-symbol-"+index+"-"+menu.childElementCount;
       entry.type = "button";
       entry.setAttribute("role","option");
       const ticker = document.createElement("b");
@@ -243,6 +446,7 @@ export function mount(host, rs, prices) {
       persist();
       input.value = ticker;
       $("[data-symbol]").textContent = ticker;
+      $("[data-period]").textContent = intervals[frame]+(interval ? "" : "봉");
       $("[data-name]").textContent = current.title;
       for(const el of $$("[data-price],[data-return],[data-status],[data-source]")) el.textContent="";
       for(const el of $$("[data-frame]")) {
@@ -253,13 +457,13 @@ export function mount(host, rs, prices) {
       action("reload").disabled = !interval;
       action("reload").title = interval ? "시세 다시 조회" : "일·주·월봉은 대시보드 새로고침으로 갱신";
       setPressed(action("extended"),!action("extended").disabled && extended);
-      host.classList.add("ec-loading");
+      view.classList.add("ec-loading");
       message.hidden = false;
       message.textContent = "시세 불러오는 중…";
     }
     const retry = () => {
       if (!interval || token!==sequence || signal.aborted) return;
-      timer = setTimeout(()=>{if (document.hidden) retry(); else load(ready);},60000);
+      timer = setTimeout(()=>{if (document.hidden || view.hidden) retry(); else load(ready);},60000);
     };
     try {
       let bars;
@@ -278,7 +482,7 @@ export function mount(host, rs, prices) {
         if (!engine.refresh(bars)) return;
       } else {
         engine.show(bars,read(drawingsKey(),[]));
-        host.classList.remove("ec-loading");
+        view.classList.remove("ec-loading");
         message.hidden = true;
         ready = true;
       }
@@ -305,11 +509,8 @@ export function mount(host, rs, prices) {
     next:()=>choose(items.get(tickers[(tickers.indexOf(prefs.ticker)+1)%tickers.length])),
     reload:()=>load(ready && !!feeds[prefs.frame]),
     extended:()=>{prefs.extended=!prefs.extended;load();},
-    theme:()=>{prefs.dark=!prefs.dark;theme();persist();},
-    full:()=>{
-      host.classList.toggle("ec-expanded");
-      toggle("full",host.classList.contains("ec-expanded"),host.classList.contains("ec-expanded") ? Shrink : Expand);
-    },
+    search:()=>input.focus(),
+    focus:()=>board.focus(index),
     settings:()=>{edit=structuredClone(prefs.indicators);openSettings();},
     cancel:()=>settings.hidden = true,
     defaults:()=>{edit=structuredClone(defaults);openSettings();},
@@ -317,7 +518,7 @@ export function mount(host, rs, prices) {
     lock:()=>{const on=!pressed("lock");engine.lock(on);toggle("lock",on,on?Lock:Unlock);},
     undo:engine.undo,remove:engine.remove,in:()=>engine.zoom(1),out:()=>engine.zoom(-1),reset:engine.reset
   };
-  host.onclick = event=>{
+  host.onclick = view.onclick = event=>{
     const el = event.target.closest("button");
     if (!el) return;
     const {action:id,frame,ind} = el.dataset;
@@ -335,15 +536,23 @@ export function mount(host, rs, prices) {
     if (!settings.contains(e.target) && !action("settings").contains(e.target)) settings.hidden=true;
   },{signal});
   document.addEventListener("keydown",e=>{
+    if (host.hidden || e.defaultPrevented) return;
     if (e.key==="Escape") {
       if (!menu.hidden) {closeMenu();input.blur();}
       else if (!settings.hidden) settings.hidden=true;
       else if (!pressed("cursor")) engine.cancel();
-      else if (host.classList.contains("ec-expanded")) commands.full();
+      else board.escape();
     }
     if (e.key==="Delete" && !e.target.matches("input")) engine.remove();
   },{signal});
-  controls();
   load();
-  return ()=>{lifetime.abort();request?.abort();clearTimeout(timer);engine.destroy();};
+  return {
+    host,view,theme:engine.theme,
+    sync(key,records) {if (ready && drawingsKey()===key) engine.restore(records);},
+    deactivate() {closeMenu();settings.hidden=true;engine.cancel();},
+    destroy() {
+      lifetime.abort();request?.abort();clearTimeout(timer);engine.destroy();
+      host.remove();view.remove();
+    }
+  };
 }

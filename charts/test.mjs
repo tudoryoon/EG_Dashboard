@@ -2,6 +2,43 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {catalog, search, history, intraday, withRecentQuarters} from "./series.js";
 import {extract, quoteRequest} from "../automation/chart-quotes/index.mjs";
+import {layouts, cells, defaultWorkspace, changeLayout, snapshot} from "./layouts.js";
+
+test("1 to 8 charts cover the grid exactly once in every layout",()=>{
+  assert.deepEqual([...new Set(layouts.map(code=>cells(code).length))],[1,2,3,4,5,6,7,8]);
+  for (const code of layouts) {
+    const slots = new Set();
+    for (const cell of cells(code)) {
+      const [start,span] = cell.gridColumn.split(" / span ").map(Number);
+      for (let i=start;i<start+span;i++) {
+        assert.ok(i>=1 && i<=12);
+        const key = cell.gridRow+":"+i;
+        assert.ok(!slots.has(key));
+        slots.add(key);
+      }
+    }
+    assert.equal(slots.size,code.length*12);
+  }
+});
+
+test("indicators stay independent and presets capture only visible charts by value",()=>{
+  const state = defaultWorkspace({ticker:"NVDA",frame:"D",indicators:{MA:{lines:[[20,"#abcdef"]]}}});
+  changeLayout(state,"44");
+  assert.equal(new Set(state.panels.map(p=>p.ticker)).size,8);
+  state.active = 7;
+  state.panels[7].frame = "15m";
+  state.panels[7].indicators.MA.lines[0][0]=50;
+  const saved = snapshot(state);
+  state.panels[7].indicators.MA.lines[0][0]=100;
+  changeLayout(state,"22");
+  assert.equal(state.active,0);
+  assert.equal(snapshot(state).panels.length,4);
+  assert.equal(saved.panels[7].indicators.MA.lines[0][0],50);
+  assert.equal(state.panels[0].indicators.MA.lines[0][0],20);
+  changeLayout(state,"2222");
+  assert.equal(state.panels[7].frame,"15m");
+  assert.throws(()=>changeLayout(state,"999"));
+});
 
 const stock = {symbol:"NVDA"};
 const rs = {
