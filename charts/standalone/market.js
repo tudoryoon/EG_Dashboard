@@ -30,6 +30,7 @@ async function getCatalog(kind) {
       if (!response.ok) continue;
       const data = await response.json();
       if (kind==="briefing" && data.sectorPanels?.length) return data;
+      if (kind==="etfs" && data.version && data.funds) return data;
       if (data.version && (kind==="rs" ? data.rows?.length && data.historyDates?.length : data.items?.length)) return data;
     } catch { /* Try the other publication endpoint. */ }
   }
@@ -37,8 +38,9 @@ async function getCatalog(kind) {
 }
 
 export async function latestCatalog() {
-  const [rs,prices] = await Promise.all([getCatalog("rs"),getCatalog("prices")]);
-  const data = {rs,prices};
+  const [rs,prices,etfs] = await Promise.all([getCatalog("rs"),getCatalog("prices"),
+    getCatalog("etfs").catch(async ()=>(await lastCatalog())?.etfs)]);
+  const data = {rs,prices,etfs};
   void remember(catalogKey,data);
   return data;
 }

@@ -34,9 +34,9 @@ export function makeEngine(node, prefs, onTool, onChange) {
   const chart = init(node, {locale:"en-US",timezone:"America/New_York"});
   let bars = [], closeOnly = false, selected, drawing, locked = false, hidden = false;
   let drawings = new Map();
-  const paneHeight = () => Math.min(146,Math.round(node.clientHeight * .19));
+  const paneHeight = () => Math.min(146,Math.round(node.clientHeight * (node.clientHeight<160 ? .16 : .19)));
   let lastWidth = node.clientWidth;
-  let resizeFrame, lastHeight = node.clientHeight;
+  let precision, resizeFrame, lastHeight = node.clientHeight;
   function resize() {
     if (!node.clientWidth || !node.clientHeight) return;
     // Each pane adjustment also redraws the axes. Wait for that canvas pass
@@ -66,11 +66,15 @@ export function makeEngine(node, prefs, onTool, onChange) {
 
   function scale() {
     const compact = node.clientWidth < 520;
+    const tight = node.clientHeight < 210;
     const small = node.clientHeight < 395 || (compact && document.documentElement.classList.contains("chart-app"));
     const showRule = small ? "follow_cross" : "always";
     chart.setPaneOptions({id:"candle_pane",gap:{top:small ? .14 : compact ? 96 : 72,bottom:.1}});
     chart.setStyles({
-      candle:{tooltip:{showRule,showType:small?"rect":"standard"}},
+      xAxis:{size:tight ? 16 : "auto",tickLine:{show:!tight},
+        tickText:{size:tight ? 10 : 12,marginStart:tight ? 2 : 4,marginEnd:tight ? 2 : 4}},
+      candle:{priceMark:{high:{show:!tight},low:{show:!tight}},
+        tooltip:{showRule,showType:small?"rect":"standard"}},
       indicator:{tooltip:{showRule,showParams:!compact}}
     });
   }
@@ -111,7 +115,7 @@ export function makeEngine(node, prefs, onTool, onChange) {
     const indicator = {name, shortName:config.name, calcParams:config.lines.map(([p]) => p),styles};
     if (active) chart.overrideIndicator(indicator,id);
     else chart.createIndicator(indicator,true, id === "candle_pane" ? {id} :
-      {id, height:paneHeight(),minHeight:36});
+      {id, height:paneHeight(),minHeight:14});
   }
   function select(id) {
     selected = id;
@@ -165,15 +169,17 @@ export function makeEngine(node, prefs, onTool, onChange) {
     theme, setIndicator, cancel, reset, restore,
     isDrawing:()=>!!drawing,
     destroy() { observer.disconnect();cancelAnimationFrame(resizeFrame);drawings.clear();dispose(node); },
-    show(data, records) {
+    show(data, records, marketPrecision) {
       const first = !bars.length;
       const wasLine = closeOnly;
-      const precision = bars.at(-1)?.won ? 0 : bars.at(-1)?.close < 1 ? 4 : 2;
       bars = data;
       closeOnly = bars.some(b => b.closeOnly);
       if (first || wasLine!==closeOnly) theme();
-      const nextPrecision = bars.at(-1).won ? 0 : bars.at(-1).close < 1 ? 4 : 2;
-      if (first || precision!==nextPrecision) chart.setPriceVolumePrecision(nextPrecision,0);
+      const nextPrecision = marketPrecision ?? (bars.at(-1).won ? 0 : bars.at(-1).close < 1 ? 4 : 2);
+      if (first || precision!==nextPrecision) {
+        precision = nextPrecision;
+        chart.setPriceVolumePrecision(precision,0);
+      }
       chart.applyNewData(bars,false);
       // Existing indicators recalculate on applyNewData. Only volume may be
       // absent on an index, so avoid overriding every pane on ticker changes.

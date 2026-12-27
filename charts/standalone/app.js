@@ -49,12 +49,12 @@ new MutationObserver(color).observe(root,{attributes:true,attributeFilter:["clas
 
 let dispose, version, checking = false, checked = 0;
 function show(data) {
-  const next = data.rs.version+":"+data.prices.version;
+  const next = data.rs.version+":"+data.prices.version+":"+data.etfs?.version;
   if (version===next) return;
   const full = root.classList.contains("ec-expanded");
   dispose?.();
   root.className = "eg-chart";
-  dispose = mount(root,data.rs,data.prices,{getHistory:dailyReader(data),briefing});
+  dispose = mount(root,data.rs,data.prices,{getHistory:dailyReader(data),briefing,funds:data.etfs?.funds});
   if (full) root.querySelector("[data-action=full]").click();
   version = next;
   color();

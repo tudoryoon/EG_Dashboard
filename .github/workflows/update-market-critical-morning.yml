@@ -183,13 +183,18 @@ jobs:
           python scripts/test_asset_returns.py
           python scripts/update_asset_returns.py
 
+      - name: Refresh chart ETF directory
+        if: steps.backup-guard.outputs.should_run == 'true'
+        continue-on-error: true
+        run: python scripts/update_chart_etfs.py
+
       - name: Commit updated morning data
         if: (steps.backup-guard.outputs.should_run == 'true' || steps.backup-guard.outputs.refresh_assets == 'true') && inputs.dry_run != 'true'
         env:
           REFRESH_BRIEFING: ${{ steps.backup-guard.outputs.should_run }}
           REFRESH_ASSETS: ${{ steps.backup-guard.outputs.refresh_assets }}
         run: |
-          files=(data/market-briefing-data.js data/market-price-data.js data/study-asset-returns-data.js)
+          files=(data/market-briefing-data.js data/market-price-data.js data/study-asset-returns-data.js charts/catalog-etfs.json)
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
@@ -222,6 +227,7 @@ jobs:
             if [[ "$REFRESH_BRIEFING" == "true" ]]; then
               python scripts/update_market_prices.py
               python scripts/update_market_briefing.py
+              python scripts/update_chart_etfs.py || echo "::warning::Preserving previous ETF directory."
             fi
             if [[ "$REFRESH_ASSETS" == "true" ]]; then
               timeout 120s python scripts/update_asset_returns.py || echo "::warning::Asset returns refresh failed; preserving the previous snapshot."

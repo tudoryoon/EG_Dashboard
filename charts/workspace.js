@@ -9,7 +9,7 @@ import {connectionMenu} from "./sync-controls.js";
 import {mountWatchlist} from "./watchlist.js";
 import {koreanHistory} from "./kr-daily.js";
 import {baseKey as storeKey,workspaceKey as boardKey,presetsKey,equal} from "./sync-data.js";
-import {catalog, search, feeds, history, intraday, intervals, withRecentQuarters} from "./series.js";
+import {catalog, search, feeds, history, dailyQuotes, intraday, intervals, withRecentQuarters} from "./series.js";
 
 function read(key, fallback) {
   try {return JSON.parse(localStorage.getItem(key)) ?? fallback;} catch {return fallback;}
@@ -90,7 +90,7 @@ export function mount(root,rs,prices,options={}) {
     else if (view.offsetTop+view.offsetHeight>grid.scrollTop+grid.clientHeight)
       grid.scrollTop = view.offsetTop+view.offsetHeight-grid.clientHeight;
   }
-  const items = catalog(rs,prices);
+  const items = catalog(rs,prices,options.funds);
   if (!histories.has(rs)) histories.set(rs,recentSeries(36000));
   const observer = new IntersectionObserver(entries=>{
     for (const {target,isIntersecting} of entries) {
@@ -370,15 +370,15 @@ function mountPanel(host, view, board, prefs, index) {
   const $ = selector => host.querySelector(selector) || view.querySelector(selector);
   const $$ = selector => [...host.querySelectorAll(selector),...view.querySelectorAll(selector)];
   const action = id => $('[data-action="'+id+'"]');
-  const drawingsKey = () => [storeKey,prefs.ticker,prefs.frame,feeds[prefs.frame] && prefs.extended ? "all" : "regular"].join(".");
+  const drawingsKey = () => [storeKey,prefs.ticker,prefs.frame,feeds[prefs.frame] && prefs.extended && !current?.market ? "all" : "regular"].join(".");
   let current, request, timer, paused = false, ready = false, engine, sequence = 0, edit, results = [], active = 0;
   const lifetime = new AbortController();
   const {signal} = lifetime;
 
   host.innerHTML = `
     <div class="ec-toolbar">
-      <div class="ec-symbol">${icon(Search)}<input type="search" role="combobox" aria-label="티커 또는 회사명 검색"
-        autocomplete="off" aria-expanded="false" aria-controls="ec-results-${index}" placeholder="티커 · 회사명">
+      <div class="ec-symbol">${icon(Search)}<input type="search" role="combobox" aria-label="티커, 회사명, ETF 또는 매크로 지표 검색"
+        autocomplete="off" aria-expanded="false" aria-controls="ec-results-${index}" placeholder="티커 · 지표">
         <div id="ec-results-${index}" class="ec-results" role="listbox" hidden></div>
       </div>
       <div class="ec-group ec-step">${button("prev","이전 종목",ChevronLeft)}${button("next","다음 종목",ChevronRight)}</div>
@@ -494,7 +494,8 @@ function mountPanel(host, view, board, prefs, index) {
   }
   function lookup(text) {
     results = text.trim() ? search(items,text) :
-      [...new Set([...prefs.recent,"NVDA","AAPL","TSLA","SPY","QQQ","^GSPC","^NDX","^SOX","^IXIC","^DJI","^RUT"])].map(s=>items.get(s)).filter(Boolean);
+      [...new Set([...prefs.recent,"NVDA","AAPL","TSLA","SPY","QQQ","^GSPC","^NDX","^SOX","^IXIC","^DJI","^RUT",
+        "US10Y","US30Y","DXY","GC=F","SI=F","HG=F","CL=F","NG=F","^VIX","US05Y","US03M"])].map(s=>items.get(s)).filter(Boolean);
     menu.hidden = false;
     input.setAttribute("aria-expanded","true");
     menu.replaceChildren();
@@ -539,17 +540,21 @@ function mountPanel(host, view, board, prefs, index) {
   }
   function quote(bars, isMinute) {
     const bar = bars.at(-1), prev = bars.at(-2);
-    const delta = prev && (bar.close/prev.close-1)*100;
-    $("[data-price]").textContent = current.kr ? "₩"+bar.close.toLocaleString("en-US") : price(bar.close);
+    const market = current.market;
+    const delta = prev && (market?.yield ? (bar.close-prev.close)*100 : (bar.close/prev.close-1)*100);
+    $("[data-price]").textContent = current.kr ? "₩"+bar.close.toLocaleString("en-US") :
+      market ? bar.close.toLocaleString("en-US",{minimumFractionDigits:market.precision,maximumFractionDigits:market.precision})+(market.yield?"%":"") : price(bar.close);
     const change = $("[data-return]");
     change.className = delta>=0 ? "pos" : "neg";
-    change.textContent = prev ? (delta>=0?"+":"")+delta.toFixed(2)+"%" : "";
+    change.textContent = prev ? (delta>=0?"+":"")+(market?.yield ? delta.toFixed(1)+"bp" : delta.toFixed(2)+"%") : "";
     change.title = "직전 봉 종가 대비";
     $("[data-status]").textContent = isMinute ? ny.format(bar.through)+" ET · "+bar.session+" · 지연 가능" :
       bar.through+" · 종가"+(bars.some(b=>b.closeOnly) ? " · 선 차트" : "");
     $("footer span:last-child").textContent = current.kr ? "Seoul · KST" : "New York · ET";
     $("[data-source]").textContent = current.kr ? "Yahoo Finance · KRX" : isMinute ? "Yahoo Finance · 분봉 · 1분마다 조회" :
+      current.remote ? "Yahoo Finance · "+(market ? market.source || current.symbol : "ETF") :
       "EG Dashboard · "+(current.index ? "Index Trend":"RS");
+    $("[data-price]").title = $("[data-status]").textContent+" · "+$("[data-source]").textContent;
     const vol = $('[data-ind="VOL"]');
     vol.disabled = !bars.some(b => b.volume>0);
     vol.title = vol.disabled ? "거래량 미제공" : "거래량";
@@ -573,28 +578,29 @@ function mountPanel(host, view, board, prefs, index) {
       $("[data-period]").textContent = intervals[frame]+(interval ? "" : "봉");
       $("[data-name]").textContent = current.title;
       for(const el of $$("[data-price],[data-return],[data-status],[data-source]")) el.textContent="";
+      $("[data-price]").removeAttribute("title");
       for(const el of $$("[data-frame]")) {
         setPressed(el,el.dataset.frame===frame);
         el.disabled = !current.intraday && !!feeds[el.dataset.frame];
       }
-      action("extended").disabled = !interval || !!current.index;
-      action("reload").disabled = !interval;
-      action("reload").title = interval ? "시세 다시 조회" : "일·주·월봉은 대시보드 새로고침으로 갱신";
+      action("extended").disabled = !interval || !!current.index || !!current.market;
+      action("reload").disabled = !interval && !current.remote;
+      action("reload").title = interval || current.remote ? "시세 다시 조회" : "일·주·월봉은 대시보드 새로고침으로 갱신";
       setPressed(action("extended"),!action("extended").disabled && extended);
       view.classList.add("ec-loading");
       message.hidden = false;
       message.textContent = "시세 불러오는 중…";
     }
     const retry = () => {
-      if (!interval || token!==sequence || signal.aborted) return;
+      if ((!interval && !current.remote) || token!==sequence || signal.aborted) return;
       timer = setTimeout(()=>{
         if (document.hidden || view.hidden || !board.visible(index)) paused = true;
         else load(ready);
-      },60000);
+      },interval ? 60000 : 900000);
     };
     try {
       let bars;
-      if (!interval) {
+      if (!interval && !current.remote) {
         const result = current.kr ? koreanHistory(ticker,frame) : board.history(current,frame);
         bars = Array.isArray(result) ? result : await result;
         if (token!==sequence || signal.aborted) return;
@@ -602,17 +608,18 @@ function mountPanel(host, view, board, prefs, index) {
       else {
         request = new AbortController();
         const [data,quarters] = await Promise.all([
-          fetchBars(ticker,interval,request.signal,force),
+          fetchBars(ticker,interval || "1d",request.signal,force),
           interval==="60m" ? fetchBars(ticker,"15m",request.signal,force).catch(()=>null) : null
         ]);
         if (token!==sequence || signal.aborted) return;
-        bars = intraday(quarters ? withRecentQuarters(data,quarters) : data,frame,extended && !current.index);
+        bars = interval ? intraday(quarters ? withRecentQuarters(data,quarters) : data,frame,extended && !current.index) :
+          dailyQuotes(data,frame);
       }
       if (!bars.length) throw new Error("Empty");
       if (background) {
         if (!engine.refresh(bars)) return;
       } else {
-        engine.show(bars,read(drawingsKey(),[]));
+        engine.show(bars,read(drawingsKey(),[]),current.market?.precision);
         view.classList.remove("ec-loading");
         message.hidden = true;
         ready = true;
@@ -641,7 +648,7 @@ function mountPanel(host, view, board, prefs, index) {
   const commands = {
     prev:()=>choose(items.get(tickers[(tickers.indexOf(prefs.ticker)+tickers.length-1)%tickers.length])),
     next:()=>choose(items.get(tickers[(tickers.indexOf(prefs.ticker)+1)%tickers.length])),
-    reload:()=>load(ready && !!feeds[prefs.frame],true),
+    reload:()=>load(ready && (!!feeds[prefs.frame] || current.remote),true),
     extended:()=>{prefs.extended=!prefs.extended;persist();load();},
     search:()=>input.focus(),
     focus:()=>board.focus(index),

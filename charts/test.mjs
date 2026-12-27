@@ -1,6 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {catalog, search, history, intraday, withRecentQuarters} from "./series.js";
+import {catalog, search, history, dailyQuotes, intraday, withRecentQuarters} from "./series.js";
+import {readFileSync} from "node:fs";
 import {extract, quoteRequest} from "../automation/chart-quotes/index.mjs";
 import {layouts, cells, defaultWorkspace, changeLayout, snapshot} from "./layouts.js";
 import {recentSeries, quoteCache} from "./cache.js";
@@ -111,6 +112,53 @@ test("daily, Monday-based weekly and calendar monthly candles use only observed 
   }
   const index={dates:["2026-02-02"],values:[80]};
   assert.equal(history({index},rs,"D")[0].closeOnly,true);
+});
+
+test("ETF additions do not replace RS or index histories; aliases resolve to the correct markets",()=>{
+  const {funds}=JSON.parse(readFileSync(new URL("./catalog-etfs.json",import.meta.url)));
+  const items=catalog({...rs,rows:[...rs.rows,{ticker:"QQQ",name:"Invesco"}]},
+    {items:[{symbol:"SMH",label:"Semiconductor",isIndex:true}]},funds);
+  assert.ok(Object.keys(funds).length>4000);
+  for (const symbol of Object.keys(funds)) assert.ok(items.has(symbol));
+  assert.equal(items.get("QQQ").remote,undefined);
+  assert.ok(items.get("SMH").index);
+  assert.equal(items.get("BUG").remote,true);
+  for (const [input,expected] of [["BUG US","BUG"],["Global X Cybersecurity","BUG"],["10Y","US10Y"],
+    ["미국채 30년","US30Y"],["^TNX","US10Y"],["달러지수","DXY"],["DX-Y.NYB","DXY"],
+    ["금","GC=F"],["은","SI=F"],["구리","HG=F"],["DXY","DXY"]]) {
+    assert.equal(search(items,input)[0].symbol,expected,input);
+  }
+});
+
+test("daily quote worker excludes the live session and supports ETF and Treasury history",async()=>{
+  const start = Date.parse("2026-12-21T14:30Z")/1000;
+  const meta={symbol:"BUG",exchangeTimezoneName:"America/New_York",dataGranularity:"1d",
+    currentTradingPeriod:{regular:{start,end:start+23400}}};
+  const result={meta,timestamp:[start-4*86400,start-3*86400,start],
+    indicators:{quote:[{open:[13,11,16],low:[10,11,15],high:[15,16,17],close:[11,15,17],volume:[4,5,6]}]}};
+  const data=extract(result,"BUG","1d",start*1000);
+  assert.equal(data.rows.length,2);
+  const get=quoteCache(async()=>data);
+  const [bar]=dailyQuotes(await get("BUG","1d",new AbortController().signal),"W");
+  assert.deepEqual([bar.open,bar.high,bar.low,bar.close,bar.volume,bar.through],[13,16,10,15,9,"2026-12-18"]);
+  assert.equal(dailyQuotes(data,"D").length,2);
+  assert.equal(dailyQuotes(data,"M").length,1);
+  assert.equal(quoteRequest("US10Y","1d").pathname.split("/").pop(),"%5ETNX");
+  assert.equal(quoteRequest("DXY","15m").pathname.split("/").pop(),"DX-Y.NYB");
+  assert.equal(quoteRequest("ANY=F","1d"),null);
+  assert.throws(()=>extract(result,"US10Y","1d"));
+  Object.assign(meta,{symbol:"^TNX",exchangeTimezoneName:"America/Chicago"});
+  assert.equal(extract(result,"US10Y","1d",(start+23400)*1000).rows.length,3);
+});
+
+test("commodity and dollar index sessions retain overnight quotes across consecutive days",()=>{
+  const start=Date.parse("2026-12-21T05:00Z")/1000;
+  const regular=[start,start+86400].map(t=>[t,t+86340]);
+  const rows=regular.flatMap(([t])=>[t+3600,t+22*3600].map(time=>[time,10,11,9,10,1]));
+  for (const symbol of ["GC=F","HG=F","DXY"]) {
+    const bars=intraday({symbol,interval:"60m",regular,rows},"240m",false);
+    assert.deepEqual(bars.map(b=>b.timestamp),[0,20,24,44].map(h=>(start+h*3600)*1000));
+  }
 });
 
 test("4h aggregation stays inside sessions, including early closes, EST and EDT",()=>{

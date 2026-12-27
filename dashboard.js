@@ -26281,7 +26281,11 @@ let chartAssets;
 function loadChartAssets() {
   if (!chartAssets) {
     const version = new URL(document.querySelector('script[src*="dashboard.js"]').src).search;
-    chartAssets = Promise.all(["workspace.css", "workspace.min.js"].map(file => new Promise((resolve, reject) => {
+    const fundsUrl = location.protocol === "file:" ? "https://tudoryoon.github.io/EG_Dashboard/charts/catalog-etfs.json" :
+      "./charts/catalog-etfs.json";
+    const funds = fetch(fundsUrl,{signal:AbortSignal.timeout(5000)}).then(r=>r.json()).then(data=>data.funds)
+      .catch(()=>undefined);
+    const assets = ["workspace.css", "workspace.min.js"].map(file => new Promise((resolve, reject) => {
       const css = file.endsWith(".css");
       const tag = document.createElement(css ? "link" : "script");
       if (css) tag.rel = "stylesheet";
@@ -26289,7 +26293,8 @@ function loadChartAssets() {
       tag.onload = resolve;
       tag.onerror = reject;
       document.head.append(tag);
-    }))).catch(error => {
+    }));
+    chartAssets = Promise.all([funds,...assets]).catch(error => {
       chartAssets = null;
       throw error;
     });
@@ -26306,8 +26311,8 @@ async function renderChartWorkspace() {
   host.textContent = "차트 불러오는 중…";
   usOverviewRoot.replaceChildren(host);
   try {
-    await loadChartAssets();
-    if (host.isConnected) disposeChartWorkspace = window.EgCharts.mount(host, marketRsData, marketPriceData);
+    const [funds] = await loadChartAssets();
+    if (host.isConnected) disposeChartWorkspace = window.EgCharts.mount(host, marketRsData, marketPriceData, {funds});
   } catch (error) {
     console.error(error);
     chartAssets = null;

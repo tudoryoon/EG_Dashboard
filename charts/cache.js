@@ -40,7 +40,7 @@ export function quoteCache(download, now=Date.now) {
       const timeout = setTimeout(()=>controller.abort(),12500);
       task.promise = download(symbol,interval,controller.signal,force).then(value=>{
         if (controller.signal.aborted) throw controller.signal.reason;
-        if (!value.rows?.length || !value.regular?.length) throw new Error("No quotes");
+        if (!value.rows?.length || (interval!=="1d" && !value.regular?.length)) throw new Error("No quotes");
         fresh.set(key,{value,time:now()});
         if (fresh.size>18) fresh.delete(fresh.keys().next().value);
         return value;

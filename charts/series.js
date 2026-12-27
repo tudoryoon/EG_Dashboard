@@ -1,3 +1,5 @@
+import {macro} from "./macro.js";
+
 const aliases = {
   "^GSPC": "SPX S&P500 에스앤피", "^IXIC": "NASDAQ 나스닥 종합", "^NDX": "NASDAQ100 나스닥100",
   "^DJI": "DJIA 다우존스", "^SOX": "필라델피아 반도체", "^RUT": "러셀2000",
@@ -8,7 +10,7 @@ export const intervals = {"1m":"1분","5m":"5분","15m":"15분","30m":"30분","6
 export const feeds = {"1m":"1m","5m":"5m","15m":"15m","30m":"15m","60m":"60m","240m":"60m"};
 export const normalize = text => text.trim().toUpperCase().replace(/\s+US$/, "").replaceAll(".", "-").replaceAll(" ", "");
 
-export function catalog(rs, prices) {
+export function catalog(rs, prices, funds={}) {
   const items = new Map();
   function add(symbol, name, index) {
     const title = name.replace(/ (Common Stock|Ordinary Shares)$/i, "");
@@ -19,6 +21,20 @@ export function catalog(rs, prices) {
   for (const item of Object.values(prices.items)) {
     if (!items.has(item.symbol) || item.isIndex) add(item.symbol, item.label, item);
   }
+  for (const [symbol,name] of Object.entries(funds)) {
+    if (!items.has(symbol)) {
+      add(symbol,name);
+      items.get(symbol).remote = true;
+    }
+    items.get(symbol).search += " ETF "+normalize(name);
+  }
+  for (const [symbol,market] of macro) {
+    add(symbol,market.title);
+    const item = items.get(symbol);
+    item.remote = true;
+    item.market = market;
+    item.search += " 매크로 MACRO "+normalize((market.source || "")+" "+market.aliases);
+  }
   for (const [symbol,name] of [["005930.KS","삼성전자 Samsung Electronics"],["000660.KS","SK하이닉스 SK hynix"]]) {
     add(symbol,name);
     Object.assign(items.get(symbol),{kr:true,intraday:false});
@@ -28,9 +44,25 @@ export function catalog(rs, prices) {
 
 export function search(items, text) {
   const q = normalize(text);
-  const rank = item => item.symbol === q ? 0 : item.symbol.startsWith(q) ? 1 : 2;
+  const rank = item => item.symbol === q ? 0 : item.symbol.startsWith(q) ? 1 : item.market ? 2 : 3;
   return [...items.values()].filter(item => item.search.includes(q)).sort((a,b) =>
     rank(a) - rank(b) || a.symbol.localeCompare(b.symbol));
+}
+
+export function dailyQuotes(data,frame) {
+  if (data.interval!=="1d") throw new Error("Expected daily prices");
+  const index={dates:[],opens:[],highs:[],lows:[],values:[],volume:[]};
+  for (const [time,o,h,l,c,v] of data.rows) {
+    const date = new Date(time*1000).toISOString().slice(0,10);
+    if (date<=index.dates.at(-1)) continue;
+    index.dates.push(date);
+    index.opens.push(o);
+    index.highs.push(h);
+    index.lows.push(l);
+    index.values.push(c);
+    index.volume.push(v);
+  }
+  return history({index},null,frame);
 }
 
 function merge(bars, time, open, high, low, close, volume, session) {
@@ -82,7 +114,7 @@ export function withRecentQuarters(hours, quarters) {
     throw new Error("Mismatched hourly source");
   const from = quarters.regular[1]?.[0];
   if (!from || quarters.rows.at(-1)?.[0] < hours.rows.at(-1)?.[0]) return hours;
-  const cutoff = from - 330 * 60;
+  const cutoff = macro.has(hours.symbol) ? from : from - 330 * 60;
   return {...hours,
     regular:[...hours.regular.filter(([open])=>open < from), ...quarters.regular.slice(1)],
     rows:[...hours.rows.filter(([t])=>t < cutoff), ...quarters.rows.filter(([t])=>t >= cutoff)]};
@@ -91,14 +123,16 @@ export function withRecentQuarters(hours, quarters) {
 export function intraday(data, frame, extended) {
   if (feeds[frame] !== data.interval) throw new Error("Interval mismatch");
   const seconds = parseInt(frame, 10) * 60;
+  const market = macro.get(data.symbol);
   const bars = [];
   let i = 0;
   // Group by the provider's actual session boundaries (DST, early closes).
   for (const [t,o,h,l,c,v] of data.rows) {
-    while (i < data.regular.length && t >= data.regular[i][1] + 7*3600) i++;
+    while (i < data.regular.length && t >= data.regular[i][1] + (market ? 0 : 7*3600)) i++;
     if (i === data.regular.length) break;
     const [open, close] = data.regular[i];
-    const pre = open - 330*60, post = open + 630*60;
+    // Futures and DXY have overnight quotes. Never apply US equity trading hours to them.
+    const pre = market ? open : open - 330*60, post = market ? close : open + 630*60;
     if (t < pre || t >= post) continue;
     const session = t < open ? "프리마켓" : t < close ? "정규장" : "애프터마켓";
     if (!extended && session !== "정규장") continue;
