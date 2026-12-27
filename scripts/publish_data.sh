@@ -16,6 +16,11 @@ fi
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 python scripts/bump_data_cache_versions.py "${changed[@]}"
+if [[ " ${changed[*]} " =~ " data/market-rs-data.js " || " ${changed[*]} " =~ " data/market-price-data.js " ]]; then
+  catalogs=$(python scripts/build_chart_catalog.py "${changed[@]}")
+  mapfile -t chart_files <<< "$catalogs"
+  git add -- "${chart_files[@]}"
+fi
 git add -- "${changed[@]}" index.html
 git commit -m "$message"
 
