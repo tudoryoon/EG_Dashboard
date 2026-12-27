@@ -12,7 +12,7 @@ window.studyEqixBondData = {
     "name": "Equinix 2.500% Senior Unsecured Notes 2031"
   },
   "updatedAt": "2026-12-24",
-  "checkedAt": "2026-12-26T02:27:30+00:00",
+  "checkedAt": "2026-12-27T21:23:33+00:00",
   "defaultRange": "3m",
   "source": {
     "name": "iShares LQD official holdings",
@@ -3652,7 +3652,7 @@ window.studyEqixBondData = {
       "yieldToWorstPct": 5.88,
       "sourceUrl": "https://www.ishares.com/us/products/239566/ishares-iboxx-investment-grade-corporate-bond-etf/latest-holdings.csv",
       "firstCollectedAt": "2026-12-25T21:23:36+00:00",
-      "lastCollectedAt": "2026-12-26T02:27:30+00:00"
+      "lastCollectedAt": "2026-12-27T21:23:33+00:00"
     }
   ]
 };
