@@ -4,3 +4,4 @@ scripts/__pycache__/
 .market-regime-cache/
 .wrangler/
 charts/node_modules/
+charts/dist/

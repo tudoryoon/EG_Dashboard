@@ -66,7 +66,7 @@ export function makeEngine(node, prefs, onTool, onChange) {
 
   function scale() {
     const compact = node.clientWidth < 520;
-    const small = node.clientHeight < 395;
+    const small = node.clientHeight < 395 || (compact && document.documentElement.classList.contains("chart-app"));
     const showRule = small ? "follow_cross" : "always";
     chart.setPaneOptions({id:"candle_pane",gap:{top:small ? .14 : compact ? 96 : 72,bottom:.1}});
     chart.setStyles({

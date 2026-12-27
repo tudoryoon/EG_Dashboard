@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "esbuild workspace.js --bundle --format=iife --global-name=EgCharts --minify --outfile=workspace.min.js",
+    "build:app": "node build-app.mjs",
     "test": "node --test"
   },
   "dependencies": {

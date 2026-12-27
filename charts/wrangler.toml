@@ -1,0 +1,7 @@
+name = "eg-charts"
+main = "app-worker.js"
+compatibility_date = "2026-08-28"
+preview_urls = false
+
+[assets]
+directory = "./dist"

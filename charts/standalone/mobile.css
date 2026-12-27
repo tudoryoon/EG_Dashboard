@@ -1,0 +1,112 @@
+* {box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html {background:#10151f; -webkit-text-size-adjust:100%; text-size-adjust:100%}
+body {
+  --safe:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  margin:0; display:flex; flex-direction:column; height:100vh; height:100dvh; padding:var(--safe);
+  font:500 14px/1.35 system-ui,sans-serif; background:#fff; color:#1d293a;
+  overflow:hidden; overscroll-behavior:none;
+}
+body:has(.ec-dark) {background:#10151f; color:#e0e7f2}
+header {display:flex; align-items:center; gap:8px; padding:4px 12px; min-height:42px; border-bottom:1px solid #8291a330}
+header b {font-size:15px}
+#status {margin-left:auto; font-size:12px}
+#install:not([hidden]) {display:flex; align-items:center; gap:5px; cursor:pointer; border:none; border-radius:6px;
+  padding:7px 12px; background:#165ddb; color:white; font:600 13px system-ui,sans-serif}
+#install svg {width:16px; height:16px}
+body .eg-chart {flex:1; min-height:0; height:auto; border:0; border-radius:0}
+body .eg-chart.ec-expanded {padding:var(--safe)}
+.launch,main>button {grid-area:1/1/-1/-1; place-self:center; color:var(--muted)}
+.eg-chart button {touch-action:manipulation}
+@media (display-mode:standalone), (orientation:landscape) and (max-height:500px) {
+  header:has(#status:empty) {display:none}
+  header {min-height:32px}
+  header img {width:21px;height:21px}
+}
+@media (max-width:960px) {
+  .chart-app .eg-chart,.chart-app .eg-chart.ec-split:not(.ec-focused) {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto auto minmax(0,1fr) auto;
+    font-size:13px;
+  }
+  .eg-chart {--global:154px; --tap:38px}
+  .eg-chart button {min-width:var(--tap); height:var(--tap); padding:0 5px; gap:4px}
+  .eg-chart svg {height:19px; width:19px}
+  .ec-toolbar {grid-column:1/-1; padding:5px 6px 3px; gap:3px}
+  .ec-toolbar:after {content:""; width:var(--global)}
+  .ec-global {position:absolute; grid-area:auto; top:5px; right:5px; gap:0; padding:0; border:0}
+  .ec-expanded .ec-global {top:calc(5px + env(safe-area-inset-top)); right:calc(5px + env(safe-area-inset-right))}
+  .ec-symbol {min-width:80px; max-width:260px; flex:1; height:var(--tap); padding-left:7px; gap:6px}
+  .eg-chart .ec-symbol input,.ec-settings input,.ec-presets input {font-size:16px}
+  .ec-step,.ec-quote [data-name] {display:none}
+  .ec-toolbar [data-action=settings] {font-size:0; gap:0}
+  .ec-toolbar [data-action=extended] svg {display:none}
+  .ec-actions,.ec-frames {gap:0}
+  .ec-frames {justify-content:space-between; scrollbar-width:none}
+  .ec-frames button {flex:1 0 auto; min-width:30px; height:36px; padding:0 4px; font-size:13px; font-weight:550}
+  .ec-results {top:calc(var(--tap) + 4px); width:min(420px,94vw); max-height:min(358px,44dvh)}
+  .ec-results button {height:43px;font-size:14px; padding:0 9px}
+  .ec-settings,.ec-popover {top:48px; right:2%; max-height:calc(100% - 60px)}
+  .ec-settings input[type=checkbox] {width:18px; height:18px}
+  .ec-lines label {height:39px}
+  .ec-layout button {height:50px}
+  .ec-switcher button {height:34px; padding:0 11px}
+  .eg-chart .ec-grid {grid-area:3/1/4/-1; overscroll-behavior:contain}
+  .eg-chart:not(.ec-split) .ec-grid,.eg-chart.ec-focused .ec-grid {grid-template-rows:minmax(0,1fr)}
+  .eg-chart .ec-tools {
+    grid-area:4/1/5/-1; flex-direction:row; gap:2px; padding:3px 6px;
+    border:0; border-top:1px solid var(--edge); overflow:auto; scrollbar-width:none;
+  }
+  .ec-tools button {height:42px; min-width:41px}
+  .ec-tools input[type=color] {width:29px; height:30px; margin:0 4px}
+  .ec-tools hr {flex:none; width:1px; height:24px; border:none; background:var(--edge); margin:0 4px}
+  .ec-quote,.ec-split:not(.ec-focused) .ec-quote {padding:6px 10px 1px; gap:2px}
+  .ec-quote>div {gap:8px}
+  .ec-view .ec-quote b,.ec-view .ec-quote strong {font-size:17px}
+  .ec-quote [data-action=search] {min-width:0; height:25px}
+  .ec-quote [data-return] {font-size:14px}
+  .ec-view .ec-quote [data-status] {font-size:12px}
+  .ec-quote [data-action=focus] {min-width:32px; height:28px}
+  .ec-indicators,.ec-split:not(.ec-focused) .ec-indicators {
+    flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; gap:4px; padding:4px 6px;
+  }
+  .ec-view .ec-indicators button {font-size:12px; height:32px; padding:0 7px}
+  .ec-indicators small {gap:4px}
+  .ec-view footer,.ec-split:not(.ec-focused) footer {font-size:11px; padding:4px 9px}
+}
+@media (max-width:580px) {
+  .ec-view .ec-quote [data-status] {order:3; width:100%; margin:0}
+  .ec-view .ec-quote [data-action=focus] {margin-left:auto}
+}
+@media (max-width:399px) {
+  .eg-chart {--global:141px; --tap:35px}
+  .ec-toolbar {gap:2px}
+  .ec-toolbar [data-action=reload] {display:none}
+  .ec-frames button {font-size:12px; min-width:26px; padding:0 2px}
+}
+@media (max-width:359px) {
+  .ec-toolbar [data-action=extended] {font-size:0; gap:0}
+  .ec-toolbar [data-action=extended] svg {display:block}
+  .ec-view .ec-indicators small {display:none}
+  .ec-view .ec-quote b,.ec-view .ec-quote strong {font-size:15px}
+}
+@media (orientation:landscape) and (max-height:500px) and (max-width:960px) {
+  .chart-app .eg-chart,.chart-app .eg-chart.ec-split:not(.ec-focused) {
+    grid-template-columns:42px minmax(0,1fr); grid-template-rows:auto auto minmax(0,1fr);
+  }
+  .eg-chart .ec-tools {grid-area:3/1; flex-direction:column; padding:0; border-top:0; border-right:1px solid var(--edge)}
+  .ec-tools button {height:36px; min-width:36px}
+  .ec-tools hr {height:1px; width:23px; margin:3px auto}
+  .eg-chart .ec-grid {grid-area:3/2}
+  .ec-view footer {display:none}
+  .ec-toolbar {padding-block:3px}
+  .ec-global {top:3px}
+  .ec-indicators {padding-block:2px}
+  .ec-view .ec-indicators button {height:26px}
+  .ec-quote {padding-block:2px}
+  .ec-frames button {height:30px}
+}
+@media (orientation:landscape) and (max-height:500px) and (min-width:760px) and (max-width:960px) {
+  .ec-frames {order:0; width:auto; flex:1; gap:0}
+  .ec-frames button {font-size:12px; padding:0 3px; min-width:24px}
+  .ec-symbol {flex:0 1 134px}
+}

@@ -56,6 +56,8 @@ body:has(.eg-chart.ec-expanded) {overflow:hidden}
 }
 .ec-global [aria-expanded=true] {color:var(--hot); background:var(--tint)}
 .ec-global b {font-size:12px}
+.ec-app-link {display:grid; place-items:center; width:32px; height:32px; color:var(--fg); border-radius:5px}
+.ec-app-link:hover {background:var(--tint); color:var(--hot)}
 .ec-popover {top:45px; right:8px; width:min(360px,96%); max-height:calc(100% - 54px); padding:14px; z-index:7}
 .ec-popover strong {font-size:14px}
 .ec-popover small {color:var(--muted); font-size:11px}
@@ -152,6 +154,8 @@ body:has(.eg-chart.ec-expanded) {overflow:hidden}
   .eg-chart {height:max(650px,calc(100dvh - 138px)); font-size:12px; grid-template-columns:36px minmax(0,1fr) auto}
   .ec-toolbar {padding:5px; gap:2px; grid-column:1/-1}
   .ec-toolbar:after {content:""; width:125px}
+  .eg-chart:has(.ec-app-link) .ec-toolbar:after {width:151px}
+  .ec-app-link {width:27px}
   .ec-global {position:absolute; top:5px; right:4px; gap:0; padding:0; border:none; grid-area:auto}
   .eg-chart .ec-global button {padding:0 4px}
   .ec-toolbar [data-action=settings] {font-size:0; gap:0}
@@ -185,4 +189,11 @@ body:has(.eg-chart.ec-expanded) {overflow:hidden}
 @media(max-width:367px) {
   .ec-symbol {min-width:70px}
   .ec-symbol svg,.ec-toolbar [data-action=reload] {display:none}
+}
+@media(max-width:410px) {
+  .eg-chart:has(.ec-app-link) .ec-toolbar [data-action=reload] {display:none}
+}
+@media(max-width:354px) {
+  .eg-chart:has(.ec-app-link) .ec-toolbar [data-action=extended] {font-size:0}
+  .eg-chart:has(.ec-app-link) .ec-toolbar [data-action=extended] svg {display:block}
 }

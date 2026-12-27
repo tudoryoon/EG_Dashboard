@@ -1,7 +1,7 @@
 import {createElement, Search, Moon, Sun, Expand, Shrink, Settings2, MousePointer2, TrendingUp,
   Minus, Plus, Square, ChartNoAxesGantt, Trash2, Undo2, Lock, Unlock, Eye, EyeOff, X, RefreshCw,
   ZoomIn, ZoomOut, Scan, ChartCandlestick, ChevronLeft, ChevronRight, Grid2X2, Save,
-  Maximize2, Minimize2} from "lucide";
+  Maximize2, Minimize2, Smartphone} from "lucide";
 import {layouts, cells, defaultWorkspace, changeLayout, snapshot} from "./layouts.js";
 import {recentSeries, quoteCache} from "./cache.js";
 import {defaults, makeEngine} from "./engine.js";
@@ -25,7 +25,8 @@ const ny = new Intl.DateTimeFormat("sv-SE",{timeZone:"America/New_York",month:"2
 const price = number => number.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:number < 1 ? 4 : 2});
 
 const fetchBars = quoteCache(async (symbol,interval,signal,force) => {
-  const endpoint = new URL("https://eg-chart-quotes.tmdals2008.workers.dev/bars");
+  const endpoint = new URL("/bars",document.documentElement.classList.contains("chart-app")
+    ? location.origin : "https://eg-chart-quotes.tmdals2008.workers.dev");
   endpoint.search = new URLSearchParams({symbol,interval});
   const response = await fetch(endpoint,{signal,cache:force?"reload":"default"});
   if (!response.ok) throw new Error("Unavailable");
@@ -48,8 +49,8 @@ function layoutButton(layout) {
     <span class="ec-diagram">${diagram}</span>${slots.length}</button>`;
 }
 
-export function mount(root,rs,prices) {
-  const first = read(storeKey,{ticker:"NVDA", frame:"D", dark:false, extended:false, ink:"#3479ef",
+export function mount(root,rs,prices,options={}) {
+  const first = read(storeKey,{ticker:"NVDA", frame:"D", dark:!!options.getHistory && matchMedia("(prefers-color-scheme: dark)").matches, extended:false, ink:"#3479ef",
     indicators:structuredClone(defaults), recent:[]});
   let state = read(boardKey,defaultWorkspace(first));
   let focused = false;
@@ -63,6 +64,7 @@ export function mount(root,rs,prices) {
         ${icon(Grid2X2)}<b></b>
       </button>
       ${button("presets","차트 설정 저장 · 불러오기",Save)}
+      ${options.getHistory ? "" : '<a class="ec-app-link" href="https://eg-charts.tmdals2008.workers.dev/" target="_blank" rel="noopener" title="EG Charts 모바일 앱 열기" aria-label="EG Charts 모바일 앱 열기">'+icon(Smartphone)+'</a>'}
       ${button("theme","테마 변경",Moon)}
       ${button("full","전체 화면",Expand)}
     </div>
@@ -156,7 +158,7 @@ export function mount(root,rs,prices) {
     items,tickers:[...items.keys()].sort(),persist,focus,
     visible:index=>panels[index]?.visible,
     label(index,ticker) {switcher.children[index].textContent=ticker;},
-    history:(item,frame)=>histories.get(rs)(item.symbol+":"+frame,()=>history(item,rs,frame)),
+    history:options.getHistory || ((item,frame)=>histories.get(rs)(item.symbol+":"+frame,()=>history(item,rs,frame))),
     escape() {
       if (focused) focus(state.active);
       else if (root.classList.contains("ec-expanded")) full();
@@ -530,7 +532,11 @@ function mountPanel(host, view, board, prefs, index) {
     };
     try {
       let bars;
-      if (!interval) bars = board.history(current,frame);
+      if (!interval) {
+        const result = board.history(current,frame);
+        bars = Array.isArray(result) ? result : await result;
+        if (token!==sequence || signal.aborted) return;
+      }
       else {
         request = new AbortController();
         const [data,quarters] = await Promise.all([
@@ -555,7 +561,7 @@ function mountPanel(host, view, board, prefs, index) {
       if (background) $("[data-source]").textContent = "갱신 지연 · 마지막 조회 유지";
       else {
         message.textContent = ticker+" · "+intervals[frame]+"봉 데이터 미수신";
-        if (interval) message.insertAdjacentHTML("beforeend",button("reload","다시 조회",RefreshCw));
+        message.insertAdjacentHTML("beforeend",button("reload","다시 조회",RefreshCw));
       }
       console.warn(error);
     } finally {retry();}
