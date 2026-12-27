@@ -2,7 +2,7 @@ import "../workspace.css";
 import "./mobile.css";
 import {createElement,Download,RefreshCw} from "lucide";
 import {mount} from "../workspace.js";
-import {lastCatalog,latestCatalog,dailyReader} from "./market.js";
+import {lastCatalog,latestCatalog,dailyReader,briefing} from "./market.js";
 
 const root = document.querySelector("main");
 const status = document.querySelector("#status");
@@ -23,8 +23,24 @@ install.onclick = async ()=>{
   if (offer) await offer.prompt();
 };
 window.addEventListener("appinstalled",()=>{prompt=null;install.hidden=true;});
-if ("serviceWorker" in navigator)
-  navigator.serviceWorker.register("/sw.js",{updateViaCache:"none"}).catch(()=>{});
+if ("serviceWorker" in navigator) {
+  const sw = navigator.serviceWorker;
+  let controlled = !!sw.controller;
+  sw.addEventListener("controllerchange",()=>{
+    if (!controlled) {controlled=true;return;}
+    document.querySelector("#update").hidden=false;
+  });
+  document.querySelector("#update").onclick=()=>location.reload();
+  sw.register("/sw.js",{updateViaCache:"none"}).then(registration=>{
+    let lastCheck=Date.now();
+    document.addEventListener("visibilitychange",()=>{
+      if (!document.hidden && Date.now()-lastCheck>60000) {
+        lastCheck=Date.now();
+        registration.update().catch(()=>{});
+      }
+    });
+  }).catch(()=>{});
+}
 
 function color() {
   theme.content = root.classList.contains("ec-dark") ? "#10151f" : "#ffffff";
@@ -38,7 +54,7 @@ function show(data) {
   const full = root.classList.contains("ec-expanded");
   dispose?.();
   root.className = "eg-chart";
-  dispose = mount(root,data.rs,data.prices,{getHistory:dailyReader(data)});
+  dispose = mount(root,data.rs,data.prices,{getHistory:dailyReader(data),briefing});
   if (full) root.querySelector("[data-action=full]").click();
   version = next;
   color();

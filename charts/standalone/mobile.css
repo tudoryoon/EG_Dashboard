@@ -10,7 +10,7 @@ body:has(.ec-dark) {background:#10151f; color:#e0e7f2}
 header {display:flex; align-items:center; gap:8px; padding:4px 12px; min-height:42px; border-bottom:1px solid #8291a330}
 header b {font-size:15px}
 #status {margin-left:auto; font-size:12px}
-#install:not([hidden]) {display:flex; align-items:center; gap:5px; cursor:pointer; border:none; border-radius:6px;
+:is(#install,#update):not([hidden]) {display:flex; align-items:center; gap:5px; cursor:pointer; border:none; border-radius:6px;
   padding:7px 12px; background:#165ddb; color:white; font:600 13px system-ui,sans-serif}
 #install svg {width:16px; height:16px}
 body .eg-chart {flex:1; min-height:0; height:auto; border:0; border-radius:0}
@@ -18,7 +18,7 @@ body .eg-chart.ec-expanded {padding:var(--safe)}
 .launch,main>button {grid-area:1/1/-1/-1; place-self:center; color:var(--muted)}
 .eg-chart button {touch-action:manipulation}
 @media (display-mode:standalone), (orientation:landscape) and (max-height:500px) {
-  header:has(#status:empty) {display:none}
+  header:has(#status:empty):has(#update[hidden]) {display:none}
   header {min-height:32px}
   header img {width:21px;height:21px}
 }
@@ -112,6 +112,9 @@ body .eg-chart.ec-expanded {padding:var(--safe)}
 }
 @media (orientation:landscape) and (max-height:500px) and (min-width:760px) and (max-width:960px) {
   .ec-frames {order:0; width:auto; flex:1; gap:0}
+  .ec-toolbar [data-action=watchlist] {order:0; margin:0}
+  .ec-toolbar::after {flex:none}
+  .ec-actions {margin-left:0}
   .ec-frames button {font-size:12px; padding:0 3px; min-width:24px}
   .ec-symbol {flex:0 1 134px}
 }

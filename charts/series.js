@@ -19,6 +19,10 @@ export function catalog(rs, prices) {
   for (const item of Object.values(prices.items)) {
     if (!items.has(item.symbol) || item.isIndex) add(item.symbol, item.label, item);
   }
+  for (const [symbol,name] of [["005930.KS","삼성전자 Samsung Electronics"],["000660.KS","SK하이닉스 SK hynix"]]) {
+    add(symbol,name);
+    Object.assign(items.get(symbol),{kr:true,intraday:false});
+  }
   return items;
 }
 

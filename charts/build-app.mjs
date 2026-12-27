@@ -9,4 +9,5 @@ copyFileSync("THIRD-PARTY-NOTICES.txt","dist/THIRD-PARTY-NOTICES.txt");
 const hash = createHash("sha256");
 for (const name of [...files,"app.js","app.css"]) hash.update(readFileSync("dist/"+name));
 const sw = readFileSync("standalone/sw.js","utf8");
+hash.update(sw);
 writeFileSync("dist/sw.js",sw.replace("__BUILD__",hash.digest("hex").slice(0,16)));

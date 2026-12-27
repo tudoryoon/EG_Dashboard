@@ -3,6 +3,9 @@ const files = ["/","/app.js","/app.css","/manifest.webmanifest","/icon-180.png",
 self.addEventListener("install",e=>e.waitUntil((async()=>{
   const cache = await caches.open(cacheName);
   await cache.addAll(files.map(path=>new Request(path,{cache:"reload"})));
+  // An installed PWA can outlive other tabs for days. Take over future loads
+  // immediately, without navigating away from drawings in progress.
+  await self.skipWaiting();
 })()));
 self.addEventListener("activate",e=>e.waitUntil((async()=>{
   for (const key of await caches.keys())

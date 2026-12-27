@@ -201,7 +201,7 @@ jobs:
             fi
             python scripts/bump_data_cache_versions.py "${changed[@]}"
             python scripts/build_chart_catalog.py "${changed[@]}" || return 1
-            git add -- charts/catalog-prices.json
+            git add -- charts/catalog-prices.json charts/catalog-briefing.json
             git add -- "${changed[@]}" index.html
             git commit -m "Update morning market data" || return 1
             return 0

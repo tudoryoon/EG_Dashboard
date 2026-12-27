@@ -1,11 +1,13 @@
 import {createElement, Search, Moon, Sun, Expand, Shrink, Settings2, MousePointer2, TrendingUp,
   Minus, Plus, Square, ChartNoAxesGantt, Trash2, Undo2, Lock, Unlock, Eye, EyeOff, X, RefreshCw,
   ZoomIn, ZoomOut, Scan, ChartCandlestick, ChevronLeft, ChevronRight, Grid2X2, Save,
-  Maximize2, Minimize2, Smartphone} from "lucide";
+  Maximize2, Minimize2, Smartphone, List} from "lucide";
 import {layouts, cells, defaultWorkspace, changeLayout, snapshot} from "./layouts.js";
 import {recentSeries, quoteCache} from "./cache.js";
 import {defaults, makeEngine} from "./engine.js";
 import {connectionMenu} from "./sync-controls.js";
+import {mountWatchlist} from "./watchlist.js";
+import {koreanHistory} from "./kr-daily.js";
 import {baseKey as storeKey,workspaceKey as boardKey,presetsKey,equal} from "./sync-data.js";
 import {catalog, search, feeds, history, intraday, intervals, withRecentQuarters} from "./series.js";
 
@@ -53,6 +55,7 @@ export function mount(root,rs,prices,options={}) {
   let state = read(boardKey,defaultWorkspace(first));
   let focused = false;
   const panels = [];
+  let updateWatch;
   const lifetime = new AbortController();
   const {signal} = lifetime;
 
@@ -65,6 +68,7 @@ export function mount(root,rs,prices,options={}) {
       ${options.getHistory ? "" : '<a class="ec-app-link" href="https://eg-charts.tmdals2008.workers.dev/" target="_blank" rel="noopener" title="EG Charts 모바일 앱 열기" aria-label="EG Charts 모바일 앱 열기">'+icon(Smartphone)+'</a>'}
       ${button("theme","테마 변경",Moon)}
       ${button("full","전체 화면",Expand)}
+      ${button("watchlist","Daily Briefing 관심종목",List)}
     </div>
     <div class="ec-switcher" role="group" aria-label="차트 바로 이동"></div>
     <div class="ec-grid"></div>
@@ -146,6 +150,7 @@ export function mount(root,rs,prices,options={}) {
       switcher.children[i].setAttribute("aria-pressed",String(i===index));
     });
     panels[index].start();
+    updateWatch?.();
     const selected = switcher.children[index];
     if (selected.offsetWidth) {
       switcher.scrollLeft = selected.offsetLeft-(switcher.clientWidth-selected.offsetWidth)/2;
@@ -186,7 +191,10 @@ export function mount(root,rs,prices,options={}) {
       if (sync.connected()) for (const prefs of state.panels) prefs.recent=list;
     },
     visible:index=>panels[index]?.visible,
-    label(index,ticker) {switcher.children[index].textContent=ticker;},
+    label(index,ticker) {
+      switcher.children[index].textContent=ticker;
+      if (index===state.active) updateWatch?.();
+    },
     history:options.getHistory || ((item,frame)=>histories.get(rs)(item.symbol+":"+frame,()=>history(item,rs,frame))),
     escape() {
       if (focused) focus(state.active);
@@ -348,6 +356,11 @@ export function mount(root,rs,prices,options={}) {
   },{signal});
   arrange(state.layout);
   theme(state.panels[0].dark,false);
+  updateWatch = mountWatchlist(root,{
+    briefing:options.briefing || window.marketBriefingData,items,signal,
+    ticker:()=>state.panels[state.active].ticker,
+    choose:item=>{close();panels[state.active].instance.choose(item);reveal(state.active);}
+  });
   return ()=>{lifetime.abort();observer.disconnect();clear();};
 }
 
@@ -372,6 +385,7 @@ function mountPanel(host, view, board, prefs, index) {
       <div class="ec-group ec-frames" role="group" aria-label="봉 주기">
         ${Object.entries(intervals).map(([key,s]) => `<button type="button" data-frame="${key}">${s}</button>`).join("")}
       </div>
+      ${button("watchlist","Daily Briefing 관심종목",List)}
       <button type="button" data-action="extended" title="미국 시간외 거래 포함">${icon(Sun)}시간외</button>
       <div class="ec-group ec-actions">
         <button type="button" data-action="settings" title="지표 설정">${icon(Settings2)}지표 설정</button>
@@ -526,14 +540,15 @@ function mountPanel(host, view, board, prefs, index) {
   function quote(bars, isMinute) {
     const bar = bars.at(-1), prev = bars.at(-2);
     const delta = prev && (bar.close/prev.close-1)*100;
-    $("[data-price]").textContent = price(bar.close);
+    $("[data-price]").textContent = current.kr ? "₩"+bar.close.toLocaleString("en-US") : price(bar.close);
     const change = $("[data-return]");
     change.className = delta>=0 ? "pos" : "neg";
     change.textContent = prev ? (delta>=0?"+":"")+delta.toFixed(2)+"%" : "";
     change.title = "직전 봉 종가 대비";
     $("[data-status]").textContent = isMinute ? ny.format(bar.through)+" ET · "+bar.session+" · 지연 가능" :
       bar.through+" · 종가"+(bars.some(b=>b.closeOnly) ? " · 선 차트" : "");
-    $("[data-source]").textContent = isMinute ? "Yahoo Finance · 분봉 · 1분마다 조회" :
+    $("footer span:last-child").textContent = current.kr ? "Seoul · KST" : "New York · ET";
+    $("[data-source]").textContent = current.kr ? "Yahoo Finance · KRX" : isMinute ? "Yahoo Finance · 분봉 · 1분마다 조회" :
       "EG Dashboard · "+(current.index ? "Index Trend":"RS");
     const vol = $('[data-ind="VOL"]');
     vol.disabled = !bars.some(b => b.volume>0);
@@ -580,7 +595,7 @@ function mountPanel(host, view, board, prefs, index) {
     try {
       let bars;
       if (!interval) {
-        const result = board.history(current,frame);
+        const result = current.kr ? koreanHistory(ticker,frame) : board.history(current,frame);
         bars = Array.isArray(result) ? result : await result;
         if (token!==sequence || signal.aborted) return;
       }
@@ -670,7 +685,7 @@ function mountPanel(host, view, board, prefs, index) {
   document.addEventListener("visibilitychange",resume,{signal});
   load();
   return {
-    resume,theme:engine.theme,
+    resume,choose,theme:engine.theme,
     editing:()=>!settings.hidden || engine.isDrawing(),
     indicators() {
       $("[data-ink]").value=prefs.ink;

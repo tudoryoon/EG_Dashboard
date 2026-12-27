@@ -29,6 +29,7 @@ async function getCatalog(kind) {
       const response = await fetch(base+url,{signal:AbortSignal.timeout(8500)});
       if (!response.ok) continue;
       const data = await response.json();
+      if (kind==="briefing" && data.sectorPanels?.length) return data;
       if (data.version && (kind==="rs" ? data.rows?.length && data.historyDates?.length : data.items?.length)) return data;
     } catch { /* Try the other publication endpoint. */ }
   }
@@ -40,6 +41,15 @@ export async function latestCatalog() {
   const data = {rs,prices};
   void remember(catalogKey,data);
   return data;
+}
+
+export async function briefing() {
+  const key="/local/briefing";
+  try {
+    const data=await getCatalog("briefing");
+    void remember(key,data);
+    return data;
+  } catch {return cached(key);}
 }
 
 // During a Pages rollout the catalog and the large file can be served from

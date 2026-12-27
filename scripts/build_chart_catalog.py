@@ -59,13 +59,29 @@ def build(raw: bytes, field: str) -> dict:
     return result
 
 
+def briefing(raw: bytes) -> dict:
+    payload = json.loads(raw.decode("utf-8").split("=", 1)[1].strip().removesuffix(";"))
+    fields = ("ticker", "label", "name", "price", "previousClose", "dayChangePct",
+              "currency", "priceDate", "isStalePrice")
+    # Preserve memberships as well as ordering: a symbol can be in several sectors.
+    return {"updatedAt": payload["updatedAt"], "sectorPanels": [
+        {"key": sector["key"], "label": sector["label"],
+         "items": [{k: row.get(k) for k in fields} for row in sector["items"]]}
+        for sector in payload["sectorPanels"]
+    ]}
+
+
 def main(paths):
     for source in paths:
-        if source not in SOURCES:
+        if source == "data/market-briefing-data.js":
+            key = "briefing"
+            data = briefing((ROOT / source).read_bytes())
+        elif source in SOURCES:
+            field, key = SOURCES[source]
+            raw = (ROOT / source).read_bytes().replace(b"\r\n", b"\n")
+            data = build(raw, field)
+        else:
             continue
-        field, key = SOURCES[source]
-        raw = (ROOT / source).read_bytes().replace(b"\r\n", b"\n")
-        data = build(raw, field)
         output = Path("charts") / f"catalog-{key}.json"
         (ROOT / output).write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n",
                                    encoding="utf-8", newline="\n")
@@ -73,4 +89,4 @@ def main(paths):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:] or SOURCES)
+    main(sys.argv[1:] or [*SOURCES, "data/market-briefing-data.js"])

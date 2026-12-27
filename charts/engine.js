@@ -168,11 +168,11 @@ export function makeEngine(node, prefs, onTool, onChange) {
     show(data, records) {
       const first = !bars.length;
       const wasLine = closeOnly;
-      const precision = bars.at(-1)?.close < 1 ? 4 : 2;
+      const precision = bars.at(-1)?.won ? 0 : bars.at(-1)?.close < 1 ? 4 : 2;
       bars = data;
       closeOnly = bars.some(b => b.closeOnly);
       if (first || wasLine!==closeOnly) theme();
-      const nextPrecision = bars.at(-1).close < 1 ? 4 : 2;
+      const nextPrecision = bars.at(-1).won ? 0 : bars.at(-1).close < 1 ? 4 : 2;
       if (first || precision!==nextPrecision) chart.setPriceVolumePrecision(nextPrecision,0);
       chart.applyNewData(bars,false);
       // Existing indicators recalculate on applyNewData. Only volume may be
