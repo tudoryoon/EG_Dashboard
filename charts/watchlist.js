@@ -5,6 +5,73 @@ const whole = new Intl.NumberFormat("en-US",{maximumFractionDigits:0});
 const signed = (n,fmt)=>(n>0?"+":"")+fmt.format(n);
 const storageKey = "eg.watchlist.v1";
 
+export function watchBounds(available,narrow) {
+  const max = narrow ? Math.min(available,640) : Math.min(Math.floor(available/2),680);
+  return {min:Math.min(228,max),max};
+}
+
+function resizeWatchlist(root,panel,narrow,prefs,save,signal) {
+  const handle=panel.querySelector(".ew-resize");
+  const key=()=>narrow.matches?"mobileWidth":"width";
+  let min,max,width,drag,frame;
+  function setWidth(value) {
+    width=Math.round(Math.min(max,Math.max(min,value)));
+    root.style.setProperty("--watch-width",width+"px");
+    handle.setAttribute("aria-valuenow",width);
+    handle.setAttribute("aria-valuetext",width+"px");
+  }
+  function fit() {
+    if (panel.hidden || !root.clientWidth) return;
+    ({min,max}=watchBounds(root.clientWidth,narrow.matches));
+    handle.setAttribute("aria-valuemin",min);
+    handle.setAttribute("aria-valuemax",max);
+    const stored=prefs[key()];
+    setWidth(Number.isFinite(stored)?stored:parseFloat(getComputedStyle(root).getPropertyValue("--watch-default")));
+  }
+  function remember() {
+    prefs[key()]=width;
+    save();
+  }
+  function finish(e) {
+    if (!drag || (e && e.pointerId!==drag.id)) return;
+    const start=drag;
+    drag=null;
+    cancelAnimationFrame(frame);
+    frame=0;
+    root.classList.remove("ec-resizing");
+    if (handle.hasPointerCapture(start.id)) handle.releasePointerCapture(start.id);
+    if (e?.type==="pointerup") {
+      setWidth(start.width+(start.x-e.clientX)*start.scale);
+      if (width!==start.width) remember();
+    } else setWidth(start.width);
+  }
+  handle.onpointerdown=e=>{
+    if (!e.isPrimary || e.button!==0 || drag) return;
+    handle.setPointerCapture(e.pointerId);
+    // The dashboard can be zoomed independently from the browser viewport.
+    drag={id:e.pointerId,width,x:e.clientX,scale:panel.offsetWidth/panel.getBoundingClientRect().width};
+    root.classList.add("ec-resizing");
+  };
+  handle.onpointermove=e=>{
+    if (!drag || e.pointerId!==drag.id) return;
+    drag.next=drag.width+(drag.x-e.clientX)*drag.scale;
+    if (!frame) frame=requestAnimationFrame(()=>{frame=0;setWidth(drag.next);});
+  };
+  handle.onpointerup=handle.onpointercancel=handle.onlostpointercapture=finish;
+  handle.ondblclick=()=>{delete prefs[key()];fit();save();};
+  handle.onkeydown=e=>{
+    const step=e.shiftKey?40:10;
+    const values={ArrowLeft:width+step,ArrowRight:width-step,Home:min,End:max};
+    if (!Object.hasOwn(values,e.key) || drag) return;
+    e.preventDefault();
+    setWidth(values[e.key]);remember();
+  };
+  const observer=new ResizeObserver(()=>{if (!drag) fit();});
+  observer.observe(root);
+  signal.addEventListener("abort",()=>{observer.disconnect();finish();},{once:true});
+  return ()=>{finish();fit();};
+}
+
 export function quoteCells(item) {
   const {price,previousClose,dayChangePct:pct,isStalePrice:stale} = item;
   const won = item.currency==="KRW", fmt = won?whole:number;
@@ -27,6 +94,8 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal}) {
   panel.hidden=true;
   panel.setAttribute("aria-label","Daily Briefing 관심종목");
   panel.innerHTML=`
+    <div class="ew-resize" role="separator" tabindex="0" aria-orientation="vertical"
+      aria-label="관심종목 너비 조절" title="너비 조절 · 더블클릭으로 초기화"></div>
     <div class="ew-head">
       <label>Daily Briefing ${createElement(ChevronDown).outerHTML}
         <select aria-label="섹터 바로가기"></select>
@@ -42,8 +111,9 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal}) {
   const list = panel.querySelector(".ew-list"), fold = panel.querySelector("[data-fold]");
   const jump = panel.querySelector("select"), sections = new Map();
   function save() {
-    try {localStorage.setItem(storageKey,JSON.stringify({open:prefs.open,closed:[...collapsed]}));} catch {}
+    try {localStorage.setItem(storageKey,JSON.stringify({...prefs,closed:[...collapsed]}));} catch {}
   }
+  const fitWidth=resizeWatchlist(root,panel,narrow,prefs,save,signal);
   function mark() {
     for (const row of selected) row.setAttribute("aria-pressed","false");
     const symbol=ticker();
@@ -164,6 +234,7 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal}) {
     open=value;
     root.classList.toggle("ec-watching",open);
     panel.hidden=!open;shade.hidden=!open||!narrow.matches;
+    fitWidth();
     update();
     if (open) {
       load();

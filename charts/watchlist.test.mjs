@@ -2,8 +2,15 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {catalog,history} from "./series.js";
-import {quoteCells} from "./watchlist.js";
+import {quoteCells,watchBounds} from "./watchlist.js";
 import {krDaily} from "./kr-worker.js";
+
+test("watchlist leaves room for the chart on desktop and fits a phone overlay",()=>{
+  assert.deepEqual(watchBounds(1001,false),{min:228,max:500});
+  assert.deepEqual(watchBounds(1800,false),{min:228,max:680});
+  assert.deepEqual(watchBounds(390,true),{min:228,max:390});
+  assert.deepEqual(watchBounds(220,true),{min:220,max:220});
+});
 
 test("quote rows distinguish missing prices from flat closes and keep won in whole units",()=>{
   const usd={ticker:"AAPL",price:105.03,previousClose:100,dayChangePct:5.03};
