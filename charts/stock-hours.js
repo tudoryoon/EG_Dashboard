@@ -9,18 +9,38 @@ const holidays=new Set([
 ]);
 const halfDays=new Set(["2026-12-24","2027-11-26","2028-07-03","2028-11-24"]);
 
+function closedDay(day) {
+  const weekday=day.getUTCDay();
+  return weekday===0 || weekday===6 || holidays.has(day.toISOString().slice(0,10));
+}
+
 export function stockHours(now) {
   const local=eastern.format(now);
   let minute=Number(local.slice(11,13))*60+Number(local.slice(14));
   if (minute>=1260) minute-=1440;
   const tradeDate=new Date(Date.parse(local.slice(0,10))+(minute<0?86400000:0));
   const date=tradeDate.toISOString().slice(0,10);
-  const weekday=tradeDate.getUTCDay();
-  const closed=weekday===0 || weekday===6 || holidays.has(date);
+  const closed=closedDay(tradeDate);
   const close=halfDays.has(date) ? 780 : 960;
   const session=closed ? null : minute<240 ? "야간" : minute<570 ? "프리마켓" :
     minute<close ? "정규장" : minute<close+240 ? "애프터마켓" : null;
   // The US clock changes on Sunday mornings, outside all these sessions.
   const midnight=(Math.floor(now/60000)-minute)*60;
   return {date,minute,closed,close,session,nightStart:midnight-180*60,open:midnight+570*60};
+}
+
+// CNBC groups overnight and pre-market under the same label. Only use
+// trades from this session and a reference close from the matching US date.
+export function extendedWindow(now) {
+  const {session,date,nightStart,open,close}=stockHours(now);
+  if (!session || session==="정규장") return null;
+  if (session==="애프터마켓") return {session,start:(open+(close-570)*60)*1000,closeDate:date};
+  const previous=new Date(date);
+  do previous.setUTCDate(previous.getUTCDate()-1); while (closedDay(previous));
+  const closeDate=previous.toISOString().slice(0,10);
+  const eve=new Date(Date.parse(date)-86400000).toISOString().slice(0,10);
+  // A Sunday/holiday evening has no earlier US stock session to confuse
+  // with an overnight print when the provider drops its time after midnight.
+  const nightDate=session==="야간" && eve>closeDate ? eve : null;
+  return {session,start:(session==="야간"?nightStart:open-330*60)*1000,closeDate,nightDate};
 }

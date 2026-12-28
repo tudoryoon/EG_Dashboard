@@ -1,7 +1,7 @@
 // Independent public price reader. No tokens, user credentials or dispatcher bindings.
 import {macro,macroWatch} from "../../charts/macro.js";
 import {sessionFeed} from "./live.mjs";
-import {nightFeed} from "./night.mjs";
+import {extendedQuotes,nightFeed} from "./night.mjs";
 import {stockHours} from "../../charts/stock-hours.js";
 import {jsonFeed,marketDaily,marketSnapshot,treasuryBars,treasuryUrl} from "./markets.mjs";
 
@@ -63,6 +63,23 @@ export default {
     const url = new URL(request.url);
     const origin = request.headers.get("origin");
     if (origin && origin !== ORIGIN) return new Response(null, {status: 403});
+    if (url.pathname==="/extended" && request.method==="GET") {
+      const symbols=[...new Set((url.searchParams.get("symbols")||"").split(","))].sort();
+      if (symbols.length>48 || symbols.some(s=>!/^[A-Z]{1,6}(-[A-Z])?$/.test(s)))
+        return new Response(null,{status:400,headers});
+      url.search=new URLSearchParams({symbols:symbols.join(",")});
+      const cache=caches.default;
+      const cached=await cache.match(url.href);
+      if (cached) return cached;
+      try {
+        const response=Response.json(await extendedQuotes(symbols),{
+          headers:{...headers,"cache-control":"public, max-age=10"}});
+        ctx.waitUntil(cache.put(url.href,response.clone()));
+        return response;
+      } catch {
+        return Response.json({error:"extended_unavailable"},{status:502,headers});
+      }
+    }
     const symbol = url.searchParams.get("symbol"), interval = url.searchParams.get("interval");
     const source = quoteRequest(symbol, interval);
     const snapshot = url.pathname==="/macro";

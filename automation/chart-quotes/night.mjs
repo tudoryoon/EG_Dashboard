@@ -1,6 +1,37 @@
 import {jsonFeed} from "./markets.mjs";
+import {extendedWindow} from "../../charts/stock-hours.js";
 
 const number=value=>Number(String(value).replaceAll(",",""));
+
+function stockQuoteUrl(symbols) {
+  const url=new URL("https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol");
+  url.search=new URLSearchParams({symbols:symbols.join("|"),requestMethod:"itv",noform:"1",partnerId:"2",
+    fund:"1",exthrs:"1",output:"json"});
+  return url;
+}
+
+const usStock=row=>row.code===0 && row.countryCode==="US" && row.currencyCode==="USD" && row.type==="STOCK";
+
+export async function extendedQuotes(symbols,now=Date.now(),read=jsonFeed) {
+  const window=extendedWindow(now);
+  const quotes={};
+  if (!window) return quotes;
+  const keys=new Map(symbols.map(symbol=>[symbol.replace("-","."),symbol]));
+  const payload=await read(stockQuoteUrl([...keys.keys()]));
+  for (const row of payload.FormattedQuoteResult.FormattedQuote) {
+    const symbol=keys.get(row.symbol), ext=row.ExtendedMktQuote;
+    if (!symbol || !usStock(row) || !ext || row.last_time?.slice(0,10)!==window.closeDate) continue;
+    const at=Date.parse(ext.last_time), price=number(ext.last), close=number(row.last);
+    if (!(price>0 && close>0 && Number.isFinite(price) && Number.isFinite(close))) continue;
+    const quote={price,close,delayed:String(row.realTime)!=="true"};
+    if (ext.last_time?.includes("T") && at>=window.start && at<=now) quote.at=at;
+    else if (window.nightDate && ext.last_time===window.nightDate && ext.type==="PRE_MKT" && number(ext.volume)>0)
+      quote.nightDate=window.nightDate;
+    else continue;
+    quotes[symbol]=quote;
+  }
+  return quotes;
+}
 
 // CNBC labels the overnight quote PRE_MKT. Use the timestamp, not that
 // label: sparse ETFs sometimes have bars left over from an earlier session.
@@ -9,7 +40,7 @@ export function nightSeries(symbol,interval,hours,now,quotes,chart) {
   const key=symbol.replace("-", ".");
   const inSession=t=>t>=nightStart && t<nightStart+7*3600 && t*1000<=now;
   const record=quotes?.FormattedQuoteResult?.FormattedQuote?.find(row=>
-    row.symbol===key && row.code===0 && row.countryCode==="US" && row.currencyCode==="USD" && row.type==="STOCK");
+    row.symbol===key && usStock(row));
   const ext=record?.ExtendedMktQuote;
   const stamp=Date.parse(ext?.last_time)/1000,price=number(ext?.last);
   const tick=inSession(stamp) && price>0 && Number.isFinite(price);
@@ -61,9 +92,7 @@ export function nightSeries(symbol,interval,hours,now,quotes,chart) {
 
 export async function nightFeed(symbol,interval,hours) {
   const key=symbol.replace("-", ".");
-  const quote=new URL("https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol");
-  quote.search=new URLSearchParams({symbols:key,requestMethod:"itv",noform:"1",partnerId:"2",
-    fund:"1",exthrs:"1",output:"json"});
+  const quote=stockQuoteUrl([key]);
   const chart=new URL("https://ts-api.cnbc.com/harmony/app/charts/1D.json");
   chart.searchParams.set("symbol",key);
   const [quotes,bars]=await Promise.all([quote,chart].map(url=>jsonFeed(url).catch(()=>null)));

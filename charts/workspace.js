@@ -428,7 +428,7 @@ export function mount(root,rs,prices,options={}) {
   arrange(state.layout);
   theme(state.panels[0].dark,false);
   updateWatch = mountWatchlist(root,{
-    briefing:options.briefing || window.marketBriefingData,items,signal,readMacro:board.readMacro,
+    briefing:options.briefing || window.marketBriefingData,items,signal,readMacro:board.readMacro,quotesOrigin,
     ticker:()=>state.panels[state.active].ticker,
     choose:item=>{close();panels[state.active].instance.choose(item);reveal(state.active);}
   });

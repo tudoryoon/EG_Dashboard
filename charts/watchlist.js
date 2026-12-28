@@ -1,5 +1,6 @@
 import {createElement,ChevronDown,ChevronsDownUp,ChevronsUpDown,X} from "lucide";
 import {macro,macroWatch} from "./macro.js";
+import {extendedWindow} from "./stock-hours.js";
 
 const number = new Intl.NumberFormat("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 const whole = new Intl.NumberFormat("en-US",{maximumFractionDigits:0});
@@ -99,7 +100,96 @@ export function macroCells(symbol,quote) {
     pct==null?"—":signed(pct,number)+"%"];
 }
 
-export function mountWatchlist(root,{briefing,items,choose,ticker,signal,readMacro}) {
+export function extendedCell(quote,session,now) {
+  if (!session || !quote || !(quote.price>0 && quote.close>0 && Number.isFinite(quote.price/quote.close))) return null;
+  const dated=quote.nightDate && quote.nightDate===session.nightDate;
+  if (!dated && !(quote.at>=session.start && quote.at<=now)) return null;
+  const pct=Number(((quote.price/quote.close-1)*100).toFixed(2)) || 0;
+  const title=[session.session,dated?"체결 시각 미제공":marketTime.format(quote.at)+" KST",
+    session.closeDate+" 종가 $"+number.format(quote.close)+" → $"+number.format(quote.price),
+    quote.delayed?"CNBC 지연 시세":"CNBC"].join(" · ");
+  return {text:signed(pct,number)+"%",pct,title};
+}
+
+// Stable batches share the edge cache across viewers. A ticker in several
+// sectors is requested once and updates every occurrence.
+function watchExtended(list,origin,signal) {
+  const visible=new Set();
+  let batches=[],timer,active=false,lastStart;
+  const observer=new IntersectionObserver(entries=>{
+    for (const {target,isIntersecting} of entries) {
+      if (isIntersecting && list.contains(target)) visible.add(target);
+      else visible.delete(target);
+    }
+    schedule(100);
+  },{root:list,rootMargin:"64px 0px"});
+  function paint(batch,quotes,session,now) {
+    for (const [symbol,rows] of batch.entries) {
+      const value=extendedCell(quotes[symbol],session,now);
+      for (const row of rows) {
+        const cell=row.lastElementChild;
+        cell.textContent=value?.text ?? "—";
+        cell.title=value?.title ?? (session?"현재 세션 체결 없음 또는 시세 미수신":"시간외 거래시간 아님");
+        cell.classList.toggle("ew-gain",value?.pct>0);
+        cell.classList.toggle("ew-loss",value?.pct<0);
+      }
+    }
+  }
+  function schedule(delay) {
+    clearTimeout(timer);
+    if (active && !signal.aborted) timer=setTimeout(refresh,delay);
+  }
+  async function request(batch) {
+    batch.pending=true;
+    const url=new URL("/extended",origin);
+    url.searchParams.set("symbols",batch.entries.map(([symbol])=>symbol).sort().join(","));
+    let quotes={};
+    try {
+      const response=await fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(10000)])});
+      if (response.ok) quotes=await response.json();
+    } catch { /* A missing quote is not a flat trade. */ }
+    batch.pending=false;
+    if (!active || signal.aborted || !batches.includes(batch)) return;
+    const now=Date.now();
+    paint(batch,quotes,extendedWindow(now),now);
+  }
+  function refresh() {
+    const now=Date.now(),session=extendedWindow(now);
+    let wait=60000-now%60000;
+    for (const batch of batches) {
+      if (lastStart!==session?.start || batch.next && now-batch.next>15000) {
+        paint(batch,{},session,now);
+        batch.next=0;
+      }
+      if (!session || !batch.entries.some(([,rows])=>rows.some(row=>visible.has(row)))) continue;
+      if (now>=batch.next && !batch.pending) {
+        batch.next=now+15000;
+        request(batch);
+      }
+      wait=Math.min(wait,Math.max(250,batch.next-now));
+    }
+    lastStart=session?.start;
+    schedule(wait);
+  }
+  signal.addEventListener("abort",()=>{clearTimeout(timer);observer.disconnect();},{once:true});
+  return {
+    reset(rows) {
+      observer.disconnect();
+      visible.clear();
+      batches=[];
+      const entries=[...rows];
+      for (let i=0;i<entries.length;i+=48) batches.push({entries:entries.slice(i,i+48),next:0});
+      for (const group of rows.values()) for (const row of group) observer.observe(row);
+      schedule(0);
+    },
+    display(show) {
+      active=show && !document.hidden;
+      schedule(0);
+    }
+  };
+}
+
+export function mountWatchlist(root,{briefing,items,choose,ticker,signal,readMacro,quotesOrigin}) {
   const narrow = matchMedia("(max-width:960px)");
   let prefs = {};
   try {prefs=JSON.parse(localStorage.getItem(storageKey))||{};} catch {}
@@ -119,12 +209,13 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal,readMac
       <time></time><button type="button" data-fold></button>
       <button type="button" data-close title="관심종목 닫기" aria-label="관심종목 닫기">${createElement(X).outerHTML}</button>
     </div>
-    <div class="ew-cols"><span>종목</span><span>가격</span><span>등락</span><span>등락률</span></div>
+    <div class="ew-cols"><span>종목</span><span>가격</span><span>등락</span><span>등락률</span><span title="야간·프리마켓은 직전 거래일, 애프터마켓은 당일 정규장 종가 대비">시간외</span></div>
     <div class="ew-list"></div>`;
   const shade = document.createElement("div");
   shade.className="ew-shade";shade.hidden=true;
   root.append(shade,panel);
   const list = panel.querySelector(".ew-list"), fold = panel.querySelector("[data-fold]");
+  const extended=watchExtended(list,quotesOrigin,signal);
   const jump = panel.querySelector("select"), sections = new Map();
   const macroRows = new Map();
   const quotes={}, due=new Map();
@@ -214,6 +305,7 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal,readMac
     if (!next?.sectorPanels?.length) throw new Error("Missing briefing");
     const scroll=list.scrollTop;
     const fragment=document.createDocumentFragment();
+    const stocks=new Map();
     sections.clear();macroRows.clear();buttons=[];
     jump.replaceChildren(new Option("섹터 바로가기",""));
     panel.querySelector("time").textContent=next.updatedAt;
@@ -242,6 +334,14 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal,readMac
         for (const value of quoteCells(item)) {
           const span=document.createElement("span");span.textContent=value;row.append(span);
         }
+        const extra=document.createElement("span");
+        extra.className="ew-extra";
+        extra.textContent="—";
+        row.append(extra);
+        if (item.currency==="USD" && !items.get(item.ticker)?.index) {
+          if (!stocks.has(item.ticker)) stocks.set(item.ticker,[]);
+          stocks.get(item.ticker).push(row);
+        }
         rows.append(row);buttons.push(row);
       }
       head.onclick=()=>{toggle(group.key,!rows.hidden);foldState();save();};
@@ -252,6 +352,7 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal,readMac
       fragment.append(section);
     }
     list.replaceChildren(fragment);
+    extended.reset(stocks);
     data=next;anchor=null;list.scrollTop=scroll;
     paintQuotes();foldState();mark();
   }
@@ -297,6 +398,7 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal,readMac
     open=value;
     root.classList.toggle("ec-watching",open);
     panel.hidden=!open;shade.hidden=!open||!narrow.matches;
+    extended.display(open);
     fitWidth();
     update();
     if (open) {
@@ -324,6 +426,7 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal,readMac
   narrow.addEventListener("change",reset,{signal});
   document.addEventListener("visibilitychange",load,{signal});
   document.addEventListener("visibilitychange",refreshQuotes,{signal});
+  document.addEventListener("visibilitychange",()=>extended.display(open),{signal});
   signal.addEventListener("abort",()=>clearTimeout(quoteTimer),{once:true});
   if (typeof briefing==="function") {
     const timer=setInterval(load,300000);

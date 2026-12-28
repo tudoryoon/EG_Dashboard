@@ -2,11 +2,70 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {catalog,history,search,dailyQuotes,intraday} from "./series.js";
-import {macroCells,quoteCells,watchBounds} from "./watchlist.js";
+import {extendedCell,macroCells,quoteCells,watchBounds} from "./watchlist.js";
+import {extendedWindow} from "./stock-hours.js";
+import {extendedQuotes} from "../automation/chart-quotes/night.mjs";
 import {macroWatch} from "./macro.js";
 import {parseQuotes,treasurySeries,joinHistory} from "../automation/chart-quotes/markets.mjs";
 import {extract,quoteRequest} from "../automation/chart-quotes/index.mjs";
 import {krDaily} from "./kr-worker.js";
+
+test("watchlist only shows current extended trades against the matching regular close",async()=>{
+  const now=Date.parse("2026-12-28T09:35:00Z");
+  const session=extendedWindow(now);
+  assert.equal(session.session,"프리마켓");
+  assert.equal(session.closeDate,"2026-12-24");
+  const row={symbol:"ANT",type:"STOCK",countryCode:"US",currencyCode:"USD",code:0,
+    last:"157.05",last_time:"2026-12-24",realTime:true,
+    ExtendedMktQuote:{last:"154.95",last_time:"2026-12-28T04:10:00-0500"}};
+  const response=await extendedQuotes(["ANT","BRK-B","LATE","OLD","ZERO","NEXT"],now,async url=>{
+    assert.equal(url.searchParams.get("symbols"),"ANT|BRK.B|LATE|OLD|ZERO|NEXT");
+    return {FormattedQuoteResult:{FormattedQuote:[row,
+      {...row,symbol:"BRK.B",last:"154.95"},
+      {...row,symbol:"LATE",last_time:"2026-12-23"},
+      {...row,symbol:"OLD",ExtendedMktQuote:{last:"159",last_time:"2026-12-28T08:59:00Z"}},
+      {...row,symbol:"ZERO",last:"0"},
+      {...row,symbol:"NEXT",ExtendedMktQuote:{last:"159",last_time:"2026-12-28T09:36:00Z"}},
+      {...row,symbol:"OTHER"}]}};
+  });
+  assert.deepEqual(Object.keys(response),["ANT","BRK-B"]);
+  const cell=extendedCell(response.ANT,session,now);
+  assert.equal(cell.text,"-1.34%");
+  assert.match(cell.title,/18:10:00 KST/);
+  assert.equal(extendedCell(response["BRK-B"],session,now).text,"0.00%");
+  assert.equal(extendedCell(response.LATE,session,now),null);
+  const regular=Date.parse("2026-12-28T14:30:00Z");
+  assert.equal(extendedCell(response.ANT,extendedWindow(regular),regular),null);
+  assert.deepEqual(await extendedQuotes(["ANT"],regular,()=>assert.fail("No regular-hours fetch")), {});
+});
+
+test("date-only quotes are limited to identifiable overnight prints after a closed day",async()=>{
+  const now=Date.parse("2026-12-28T06:40Z");
+  const row={symbol:"ADI",type:"STOCK",countryCode:"US",currencyCode:"USD",code:0,
+    last:"359.32",last_time:"2026-12-24",ExtendedMktQuote:{last:"354.02",last_time:"2026-12-27",type:"PRE_MKT",volume:"3,718"}};
+  const read=async()=>({FormattedQuoteResult:{FormattedQuote:[row]}});
+  const data=await extendedQuotes(["ADI"],now,read);
+  const cell=extendedCell(data.ADI,extendedWindow(now),now);
+  assert.equal(cell.text,"-1.48%");
+  assert.match(cell.title,/체결 시각 미제공/);
+  assert.equal(extendedCell(data.ADI,extendedWindow(now+3*3600000),now+3*3600000),null);
+  row.ExtendedMktQuote.last_time="2026-12-24";
+  assert.deepEqual(await extendedQuotes(["ADI"],now,read),{});
+});
+
+test("overnight, early-close after-hours and daylight saving boundaries",()=>{
+  const at=stamp=>extendedWindow(Date.parse(stamp+"Z"));
+  assert.equal(at("2026-12-28T02:00").session,"야간");
+  assert.equal(at("2026-12-28T02:00").closeDate,"2026-12-24");
+  assert.equal(at("2026-12-24T17:59"),null);
+  const post=at("2026-12-24T18:00");
+  assert.equal(post.session,"애프터마켓");
+  assert.equal(post.closeDate,"2026-12-24");
+  assert.equal(extendedCell({at:post.start,price:157.861,close:157.05},post,post.start).text,"+0.52%");
+  assert.equal(at("2026-12-24T22:00"),null);
+  assert.equal(at("2027-06-07T08:00").session,"프리마켓");
+  assert.equal(at("2027-06-07T20:00").session,"애프터마켓");
+});
 
 test("all eleven macro rows open intraday charts, including TVC-style 2Y aliases",()=>{
   const items=catalog({rows:[]},{items:{}});
