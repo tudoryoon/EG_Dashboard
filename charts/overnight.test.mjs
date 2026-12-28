@@ -84,3 +84,22 @@ test("ANT early close: extended change uses the same day's regular close, not th
     assert.equal(((bar.close/bar.regularClose-1)*100).toFixed(2),"0.52");
   }
 });
+
+test("switching off night quotes after midnight uses the last completed Yahoo session",()=>{
+  const start=ms("2026-12-24T14:30")/1000,end=start+210*60;
+  const meta={symbol:"ANT",exchangeTimezoneName:"America/New_York",dataGranularity:"1m",
+    regularMarketTime:end+1,regularMarketPrice:157.05,
+    tradingPeriods:{regular:[[{start,end}]],post:[[{start:end,end:end+7*3600}]]},
+    currentTradingPeriod:{pre:{start:hours.open-19800},regular:{start:hours.open,end:hours.open+23400}}};
+  const prices=[157.05,157.861];
+  const result={meta,timestamp:[end-60,end+14398],indicators:{quote:[
+    {open:prices,high:prices,low:prices,close:prices}]}};
+  for (const interval of ["live","live1m"]) {
+    const data=sessionFeed(result,"ANT",interval,ms("2026-12-28T05:17"));
+    assert.deepEqual(data.regular,[[start,end]]);
+    const bar=liveSeries([base],interval==="live"?"D":"1m",false)(data).at(-1);
+    assert.equal(bar.close,157.05);
+  }
+  meta.regularMarketTime=hours.open;
+  assert.throws(()=>sessionFeed(result,"ANT","live",ms("2026-12-28T05:17")),/No session trades/);
+});

@@ -1,7 +1,17 @@
 // One trading day only. Use the exchange's actual session (including half days).
 export function sessionFeed(result,symbol,interval,now=Date.now()) {
   const {meta,timestamp,indicators}=result;
-  const session=meta.currentTradingPeriod;
+  let session=meta.currentTradingPeriod;
+  // At midnight ET Yahoo advances the schedule before the first new print.
+  // Match the prior close and last minute to their actual (possibly short) day.
+  const last=timestamp?.at(-1);
+  if (last<(session?.pre?.start ?? session?.regular?.start)) {
+    const periods=meta.tradingPeriods;
+    const regular=periods?.regular?.flat().at(-1);
+    const pre=periods?.pre?.flat().at(-1),post=periods?.post?.flat().at(-1);
+    if (regular && meta.regularMarketTime>=regular.start && meta.regularMarketTime<=regular.end+3*3600 &&
+        last>=regular.start && last<(post?.end ?? regular.end)) session={regular,pre,post};
+  }
   const {start:open,end:close}=session?.regular ?? {};
   if (meta.symbol!==symbol || meta.exchangeTimezoneName!=="America/New_York" ||
       meta.dataGranularity!=="1m" || !(open>0 && close>open && close-open<=86400))
