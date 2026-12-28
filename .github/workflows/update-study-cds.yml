@@ -58,7 +58,7 @@ jobs:
 
       - name: Install SoftBank CDS pricing model
         continue-on-error: true
-        run: python -m pip install --only-binary=:all: QuantLib==1.42.1
+        run: "python -m pip install --only-binary=:all: QuantLib==1.42.1"
 
       - name: Test bond collection and presentation
         run: |
