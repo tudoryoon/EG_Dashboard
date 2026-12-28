@@ -1,8 +1,8 @@
 window.studyCalendarData = {
-  "updatedAt": "2026-12-27",
+  "updatedAt": "2026-12-28",
   "timezone": "America/New_York",
   "displayTimezone": "Asia/Seoul",
-  "calendarToday": "2026-12-26",
+  "calendarToday": "2026-12-27",
   "coverage": {
     "dailyBriefingUniverse": 235,
     "matchedEarnings": 13,
@@ -2236,13 +2236,15 @@ window.studyCalendarData = {
         ]
       },
       "Yahoo": {
-        "successfulChecks": 234,
-        "failedChecks": 0,
-        "lastSuccessAt": "2026-12-27T11:10:32+09:00",
-        "warnings": []
+        "successfulChecks": 233,
+        "failedChecks": 1,
+        "lastSuccessAt": "2026-12-28T11:10:22+09:00",
+        "warnings": [
+          "CRWV: ValueError: Yahoo symbol/earnings data not found; response may be a challenge"
+        ]
       }
     },
-    "checkedAt": "2026-12-27T11:10:32+09:00",
+    "checkedAt": "2026-12-28T11:10:22+09:00",
     "counts": {
       "outside-window": 218,
       "unconfirmed": 3,
@@ -2347,7 +2349,7 @@ window.studyCalendarData = {
               "date": "2026-12-28",
               "session": "",
               "url": "https://finance.yahoo.com/quote/RR/",
-              "fetchedAt": "2026-12-27T11:10:32+09:00",
+              "fetchedAt": "2026-12-28T11:10:22+09:00",
               "providerEstimate": true,
               "dateRange": null
             },
@@ -2402,7 +2404,7 @@ window.studyCalendarData = {
               "date": "2027-01-07",
               "session": "",
               "url": "https://finance.yahoo.com/quote/APLD/",
-              "fetchedAt": "2026-12-27T11:10:32+09:00",
+              "fetchedAt": "2026-12-28T11:10:22+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2448,7 +2450,7 @@ window.studyCalendarData = {
               "date": "2027-01-12",
               "session": "",
               "url": "https://finance.yahoo.com/quote/BMNR/",
-              "fetchedAt": "2026-12-27T11:10:32+09:00",
+              "fetchedAt": "2026-12-28T11:10:22+09:00",
               "providerEstimate": true,
               "dateRange": null
             }
@@ -2486,7 +2488,7 @@ window.studyCalendarData = {
               "date": "2027-01-12",
               "session": "",
               "url": "https://finance.yahoo.com/quote/DAL/",
-              "fetchedAt": "2026-12-27T11:10:32+09:00",
+              "fetchedAt": "2026-12-28T11:10:22+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2524,7 +2526,7 @@ window.studyCalendarData = {
               "date": "2027-01-14",
               "session": "",
               "url": "https://finance.yahoo.com/quote/C/",
-              "fetchedAt": "2026-12-27T11:10:32+09:00",
+              "fetchedAt": "2026-12-28T11:10:22+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2562,7 +2564,7 @@ window.studyCalendarData = {
               "date": "2027-01-14",
               "session": "",
               "url": "https://finance.yahoo.com/quote/JPM/",
-              "fetchedAt": "2026-12-27T11:10:32+09:00",
+              "fetchedAt": "2026-12-28T11:10:22+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2600,7 +2602,7 @@ window.studyCalendarData = {
               "date": "2027-01-14",
               "session": "",
               "url": "https://finance.yahoo.com/quote/WFC/",
-              "fetchedAt": "2026-12-27T11:10:32+09:00",
+              "fetchedAt": "2026-12-28T11:10:22+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2629,7 +2631,7 @@ window.studyCalendarData = {
               "date": "2027-01-14",
               "session": "",
               "url": "https://finance.yahoo.com/quote/BLK/",
-              "fetchedAt": "2026-12-27T11:10:32+09:00",
+              "fetchedAt": "2026-12-28T11:10:22+09:00",
               "providerEstimate": true,
               "dateRange": null
             },
@@ -2667,7 +2669,7 @@ window.studyCalendarData = {
               "date": "2027-01-14",
               "session": "",
               "url": "https://finance.yahoo.com/quote/MS/",
-              "fetchedAt": "2026-12-27T11:10:32+09:00",
+              "fetchedAt": "2026-12-28T11:10:22+09:00",
               "providerEstimate": false,
               "dateRange": null
             },
@@ -2705,7 +2707,7 @@ window.studyCalendarData = {
               "date": "2027-01-14",
               "session": "",
               "url": "https://finance.yahoo.com/quote/TSM/",
-              "fetchedAt": "2026-12-27T11:10:32+09:00",
+              "fetchedAt": "2026-12-28T11:10:22+09:00",
               "providerEstimate": false,
               "dateRange": null
             },
@@ -2763,7 +2765,7 @@ window.studyCalendarData = {
               "date": "2027-01-15",
               "session": "",
               "url": "https://finance.yahoo.com/quote/BAC/",
-              "fetchedAt": "2026-12-27T11:10:32+09:00",
+              "fetchedAt": "2026-12-28T11:10:22+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2792,7 +2794,7 @@ window.studyCalendarData = {
               "date": "2027-01-15",
               "session": "",
               "url": "https://finance.yahoo.com/quote/UNH/",
-              "fetchedAt": "2026-12-27T11:10:32+09:00",
+              "fetchedAt": "2026-12-28T11:10:22+09:00",
               "providerEstimate": false,
               "dateRange": null
             },
