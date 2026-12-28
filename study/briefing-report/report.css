@@ -75,6 +75,16 @@ td { padding: .5mm .7mm; border-bottom: 1px solid #e3e8ea; }
 .report-footer { margin-top: auto; padding-top: 1.8mm; border-top: 1px solid #aab9bf; color: #6c797f; font-size: 5.8pt; }
 .report-footer p { margin: 0 0 1mm; line-height: 1.45; }
 .report-footer > div { display: flex; justify-content: space-between; font-size: 5.7pt; margin-top: 1.5mm; }
+/* Reclaim spacing before rejecting a larger universe. Keep the type and all rows. */
+.sheet.compact { gap: 1.25mm; }
+.compact .sectors-table tbody tr { height: 3.6mm; }
+.compact .sectors-table td { padding-block: .24mm; }
+.sheet.dense { padding-block: 7mm 6mm; gap: 1mm; }
+.dense .section-head { padding-bottom: 1mm; margin-bottom: .6mm; }
+.dense .sectors-table tbody tr { height: 3.35mm; }
+.dense .sectors-table td { padding-block: .1mm; }
+.dense .highs-table tbody tr { height: 3.9mm; }
+.dense .highs-table td { padding-block: .25mm; }
 @media (max-width: 640px) { .controls { flex-wrap: wrap; padding: 9px; } .controls-actions { flex-wrap: wrap; gap: 8px; } .controls-title span { display: none; } }
 @page { size: A4 portrait; margin: 0; }
 @media print {

@@ -78,7 +78,8 @@
     document.title = `EG Daily Briefing ${model.briefingDate}`;
     status.hidden = true;
     fit();
-    requestAnimationFrame(checkFit);
+    checkFit();
+    document.fonts.ready.then(checkFit);
   }
 
   function fit() {
@@ -92,15 +93,25 @@
     report.style.transform = `scale(${safeScale})`;
   }
 
-  function checkFit() {
+  function overflowsPage() {
     const bounds = report.getBoundingClientRect();
     const scale = bounds.height / report.offsetHeight;
     const padding = parseFloat(getComputedStyle(report).paddingBottom) * scale;
     const bottom = report.lastElementChild?.getBoundingClientRect().bottom ?? bounds.top;
-    const overflow = report.scrollHeight > report.clientHeight + 1 || bottom > bounds.bottom - padding + 1;
+    return report.scrollHeight > report.clientHeight + 1 || bottom > bounds.bottom - padding + 1;
+  }
+
+  function checkFit() {
+    if (!report.lastElementChild) return;
+    report.classList.remove('compact', 'dense');
+    for (const density of ['compact', 'dense']) {
+      if (!overflowsPage()) break;
+      report.classList.add(density);
+    }
+    const overflow = overflowsPage();
     document.querySelector('#print').disabled = overflow;
+    status.hidden = !overflow;
     if (overflow) {
-      status.hidden = false;
       status.textContent = '내용이 한 페이지를 초과했습니다. PDF 인쇄 전에 레이아웃 점검이 필요합니다.';
     }
   }
@@ -174,7 +185,7 @@
   });
   window.addEventListener('resize', fit);
   document.querySelector('#cap-floor').addEventListener('change', render);
-  document.querySelector('#preview-scale').addEventListener('change', fit);
+  document.querySelector('#preview-scale').addEventListener('change', () => { fit(); checkFit(); });
   document.querySelector('#print').addEventListener('click', () => { checkFit(); if (!document.querySelector('#print').disabled) window.print(); });
 
   // Standalone opening uses the same versioned files as the live dashboard.

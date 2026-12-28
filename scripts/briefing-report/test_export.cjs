@@ -3,7 +3,7 @@ const {test} = require('node:test');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const {validateModel, readManifest, existingReport} = require('./export.cjs');
+const {DataNotReady, validateModel, readManifest, existingReport, exportReport} = require('./export.cjs');
 const build = () => ({briefingDate: '2026-09-11', rsDate: '2026-09-11', missing: 0,
   indices: Array.from({length: 6}, () => ({asOf: '2026-09-11', price: 100})),
   sectors: [{label: 'Example', week: 2, month: 3}],
@@ -11,6 +11,19 @@ const build = () => ({briefingDate: '2026-09-11', rsDate: '2026-09-11', missing:
 
 test('weekly validation accepts matching Friday data', () => {
   assert.equal(validateModel(build(), {sessionDate: '2026-09-11'}).week.length, 10);
+});
+test('pending closes are retryable, invalid revisions are not', async () => {
+  const session = {sessionDate: '2026-09-11'};
+  assert.throws(() => validateModel({...build(), rsDate: '2026-09-10'}, session), DataNotReady);
+  assert.throws(() => validateModel(build(), {sessionDate: '2026-09-18'}), DataNotReady);
+  await assert.rejects(exportReport({session, revision: 'main'}), /full source commit/);
+});
+test('a duplicate dispatch verifies the published issue even after market data moves on', async () => {
+  const directory = path.resolve(__dirname, '../../study/briefing-report/archive');
+  const session = {sessionDate: '2026-09-11'};
+  assert.ok(readManifest(directory).reports.some(row => row.date === session.sessionDate));
+  const result = await exportReport({directory, session});
+  assert.deepEqual(result, {changed: false, date: session.sessionDate});
 });
 test('stale, mixed, missing, and invalid index data fail closed', () => {
   assert.throws(() => validateModel(build(), {sessionDate: '2026-09-18'}), /stale/);

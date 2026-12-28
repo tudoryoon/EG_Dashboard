@@ -2,6 +2,48 @@
   "version": 1,
   "reports": [
     {
+      "date": "2026-12-24",
+      "kind": "weekly",
+      "issueDate": "2026-12-26",
+      "createdAt": "2026-12-28T06:03:23.434Z",
+      "sourceCommit": "d4436e6467cf6d9ff01e9d81f4afb7fd9d92c6ac",
+      "universeCount": 235,
+      "eligible": 190,
+      "files": {
+        "report.pdf": "fd3857883d664bcbe93e892104998972204f6e2596402955c5043836f3f524d1",
+        "preview.png": "af508c4d76794585629eaacb26f22fcb1424d423f6e0cb56506bbfce747a7692",
+        "snapshot.json": "74e85fc69de7db5ec289377d016cd1902e1c62d6c7654816e3401c6e7982c51c"
+      }
+    },
+    {
+      "date": "2026-12-18",
+      "kind": "weekly",
+      "issueDate": "2026-12-19",
+      "createdAt": "2026-12-28T06:03:16.404Z",
+      "sourceCommit": "14e3f51e4f0e73bd69b7c782d1d513a0b95b623c",
+      "universeCount": 235,
+      "eligible": 190,
+      "files": {
+        "report.pdf": "e5ab456699fce3d4559a5db3a521d2b1399b5328a02b43dd11a6370bfc8da753",
+        "preview.png": "37d99f69050346b4e23ae0bc14b62824a1782cc6c1371397042ce5b4df918a5b",
+        "snapshot.json": "734b9cd22ef3268ce4f60fcbe727ff1204f835b2334f52dc10150a0d7bd376cb"
+      }
+    },
+    {
+      "date": "2026-12-11",
+      "kind": "weekly",
+      "issueDate": "2026-12-12",
+      "createdAt": "2026-12-28T06:03:09.234Z",
+      "sourceCommit": "29380823c951cc9d4d457112cd6f255d79d8f7b5",
+      "universeCount": 234,
+      "eligible": 189,
+      "files": {
+        "report.pdf": "a999876769aa2873ca6a3b7e624fcde1ef621b91669a65303a74f2c82bf17a04",
+        "preview.png": "d522850edc3b82a572ab3bdff114a825090c2bb62c3ffa9103a5c64b083b1853",
+        "snapshot.json": "5e7a526369e6031b4da45a285cf96a1894b1bb0dcc0d69a266f670c00f714d50"
+      }
+    },
+    {
       "date": "2026-12-04",
       "kind": "weekly",
       "issueDate": "2026-12-05",
@@ -198,5 +240,5 @@
       }
     }
   ],
-  "updatedAt": "2026-12-05T10:13:13.215Z"
+  "updatedAt": "2026-12-28T06:03:23.434Z"
 }

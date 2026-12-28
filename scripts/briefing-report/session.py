@@ -1,4 +1,4 @@
-"""Resolve the final NYSE session for the most recent Saturday 11:00 KST issue."""
+"""Resolve the final NYSE session for the most recent Saturday 07:00 KST issue."""
 import json
 from datetime import datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -10,7 +10,7 @@ def weekly_session(now=None):
     now = now or datetime.now(timezone.utc)
     korea = now.astimezone(ZoneInfo("Asia/Seoul"))
     saturday = korea.date() - timedelta(days=(korea.weekday() - 5) % 7)
-    if korea.date() == saturday and korea.time() < time(11):
+    if korea.date() == saturday and korea.time() < time(7):
         saturday -= timedelta(days=7)
     friday = saturday - timedelta(days=1)
     schedule = mcal.get_calendar("NYSE").schedule(

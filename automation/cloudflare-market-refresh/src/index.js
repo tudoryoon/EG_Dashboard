@@ -27,6 +27,8 @@ const SEOUL_DISPATCHES = {
   "06:23": { workflow: "update-study-cds.yml", label: "cds-and-bonds", days: MON_SAT },
   "06:25": { workflow: "update-market-rs.yml", label: "chart-close", days: TUE_SAT,
     inputs: { ...STALE_ONLY, dispatch_source: "chart-close", prices_only: "true" } },
+  "07:00": { workflow: "publish-weekly-briefing.yml", label: "weekly-briefing-pdf", days: ["Sat"],
+    inputs: { dry_run: "false" } },
   "07:29": { workflow: "update-macro-data.yml", label: "macro-releases" },
   "07:46": { workflow: "update-market-macro-afternoon.yml", label: "market-macro-full" },
   "07:50": { workflow: "update-memory-spot.yml", label: "memory-other" },

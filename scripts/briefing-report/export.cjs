@@ -10,19 +10,24 @@ const DEFAULT_ARCHIVE = path.join(ROOT, 'study/briefing-report/archive');
 const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 
-function loadData(name, variable, root = ROOT) {
-  const source = fs.readFileSync(path.join(root, 'data', name), 'utf8').trim();
+function loadData(name, variable, revision) {
+  const source = (revision
+    ? execFileSync('git', ['show', `${revision}:data/${name}`], {cwd: ROOT, encoding: 'utf8', maxBuffer: 512 * 1024 * 1024})
+    : fs.readFileSync(path.join(ROOT, 'data', name), 'utf8')).trim();
   const prefix = `window.${variable}`;
   if (!source.startsWith(prefix) || source.slice(prefix.length).trimStart()[0] !== '=') throw new Error(`Invalid data assignment: ${name}`);
   return JSON.parse(source.slice(source.indexOf('=') + 1).trim().replace(/;$/, ''));
 }
 
+// The Saturday run can start between the Briefing and RS commits.
+class DataNotReady extends Error {}
+
 function validateModel(model, session, sample = false) {
   const date = model.briefingDate;
-  if (!datePattern.test(date) || date !== model.rsDate) throw new Error(`Mixed report dates: briefing=${date}, RS=${model.rsDate}`);
-  if (!sample && (!session || date !== session.sessionDate)) throw new Error(`Weekly data is stale: expected ${session?.sessionDate}, received ${date}. Previous archive is preserved.`);
-  if (model.missing) throw new Error(`${model.missing} Daily Briefing equities lack current RS prices`);
-  if (model.indices.length !== 6 || model.indices.some(row => row.asOf !== date || !Number.isFinite(row.price))) throw new Error('Index dates or prices are incomplete');
+  if (!datePattern.test(date) || date !== model.rsDate) throw new DataNotReady(`Mixed report dates: briefing=${date}, RS=${model.rsDate}`);
+  if (!sample && (!session || date !== session.sessionDate)) throw new DataNotReady(`Weekly data is stale: expected ${session?.sessionDate}, received ${date}. Previous archive is preserved.`);
+  if (model.missing) throw new DataNotReady(`${model.missing} Daily Briefing equities lack current RS prices`);
+  if (model.indices.length !== 6 || model.indices.some(row => row.asOf !== date || !Number.isFinite(row.price))) throw new DataNotReady('Index dates or prices are incomplete');
   // A sector made of newly listed stocks has no 1W/1M return yet and prints as "-".
   // A gap next to a valid 3M return, or in many sectors at once, is a data failure.
   const gaps = model.sectors.filter(row => !Number.isFinite(row.week) || !Number.isFinite(row.month));
@@ -76,8 +81,10 @@ async function renderPdf(model) {
     await page.waitForFunction(() => document.querySelectorAll('.spark').length === 20);
     await page.evaluate(() => document.fonts.ready);
     await page.locator('#preview-scale').selectOption('1');
-    await page.locator('#print').click({trial: true, timeout: 10000});
     if (errors.length) throw new Error(errors.join('; '));
+    const rows = await page.locator('.sectors-table tbody tr').count();
+    if (rows !== model.sectors.length) throw new Error(`Only ${rows} of ${model.sectors.length} sectors rendered`);
+    if (await page.locator('#print').isDisabled()) throw new Error(`A4 layout overflow (${rows} sectors): ${await page.locator('#status').textContent()}`);
     const pdf = await page.pdf({preferCSSPageSize: true, printBackground: true, displayHeaderFooter: false});
     const document = await PDFDocument.load(pdf);
     const first = document.getPages()[0];
@@ -90,15 +97,18 @@ async function renderPdf(model) {
   }
 }
 
-async function exportReport({directory = DEFAULT_ARCHIVE, session, sample = false} = {}) {
-  const model = reportModel.build(loadData('market-briefing-data.js', 'marketBriefingData'), loadData('market-rs-data.js', 'marketRsData'));
+async function exportReport({directory = DEFAULT_ARCHIVE, session, sample = false, revision} = {}) {
+  if (!sample && !datePattern.test(session?.sessionDate)) throw new Error('Expected a weekly session date');
+  if (revision !== undefined && !/^[a-f0-9]{40}$/.test(revision)) throw new Error('Expected a full source commit SHA');
+  const manifest = readManifest(directory);
+  if (!sample && existingReport(directory, manifest, session.sessionDate)) return {changed: false, date: session.sessionDate};
+  const model = reportModel.build(loadData('market-briefing-data.js', 'marketBriefingData', revision), loadData('market-rs-data.js', 'marketRsData', revision));
   const selected = validateModel(model, session, sample);
   const date = model.briefingDate;
-  const manifest = readManifest(directory);
-  if (existingReport(directory, manifest, date)) return {changed: false, date};
+  if (sample && existingReport(directory, manifest, date)) return {changed: false, date};
   const {pdf, png} = await renderPdf(model);
   const createdAt = new Date().toISOString();
-  const sourceCommit = execFileSync('git', ['rev-parse', 'HEAD'], {cwd: ROOT, encoding: 'utf8'}).trim();
+  const sourceCommit = revision || execFileSync('git', ['rev-parse', 'HEAD'], {cwd: ROOT, encoding: 'utf8'}).trim();
   const snapshot = JSON.stringify({version: 1, kind: sample ? 'sample' : 'weekly', session: session || null, createdAt, sourceCommit, model});
   const files = {'report.pdf': pdf, 'preview.png': png, 'snapshot.json': Buffer.from(snapshot)};
   fs.mkdirSync(directory, {recursive: true});
@@ -118,12 +128,12 @@ async function exportReport({directory = DEFAULT_ARCHIVE, session, sample = fals
 }
 
 if (require.main === module) {
-  const {values} = parseArgs({options: {sample: {type: 'boolean', default: false}, session: {type: 'string'}, output: {type: 'string'}}});
+  const {values} = parseArgs({options: {sample: {type: 'boolean', default: false}, session: {type: 'string'}, output: {type: 'string'}, revision: {type: 'string'}}});
   exportReport({sample: values.sample, session: values.session ? JSON.parse(fs.readFileSync(values.session, 'utf8')) : undefined,
-    directory: values.output ? path.resolve(values.output) : DEFAULT_ARCHIVE}).then(result => {
+    revision: values.revision, directory: values.output ? path.resolve(values.output) : DEFAULT_ARCHIVE}).then(result => {
     console.log(JSON.stringify(result));
     if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `changed=${result.changed}\ndate=${result.date}\n`);
-  }).catch(error => {console.error(error.message); process.exitCode = 1;});
+  }).catch(error => {console.error(error.message); process.exitCode = error instanceof DataNotReady ? 75 : 1;});
 }
 
-module.exports = {validateModel, readManifest, existingReport, exportReport, renderPdf};
+module.exports = {DataNotReady, validateModel, readManifest, existingReport, exportReport, renderPdf};

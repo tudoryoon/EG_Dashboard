@@ -97,6 +97,18 @@ test("chart close in winter, full RS retry without duplicate dispatch in summer"
   assert.equal(at("2026-08-26").inputs.prices_only, undefined);
 });
 
+test("weekly PDF publishes on Saturday at 07:00 Seoul in both US seasons", () => {
+  for (const friday of ["2026-08-28", "2026-12-18", "2026-12-25"]) {
+    const at = Date.parse(friday + "T22:00:00Z");
+    const work = only(at);
+    assert.equal(work.workflow, "publish-weekly-briefing.yml");
+    assert.deepEqual(work.inputs, { dry_run: "false" });
+    for (const delta of [-86400000, -60000, 60000, 86400000]) {
+      assert.equal(only(at + delta), undefined);
+    }
+  }
+});
+
 test("day limits use the Seoul weekday", () => {
   const at = (stamp) => only(Date.parse(`${stamp}:00+09:00`))?.label;
   assert.equal(at("2026-12-20T06:23"), undefined); // Sunday
