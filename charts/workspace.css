@@ -190,7 +190,7 @@ body:has(.eg-chart.ec-expanded) {overflow:hidden}
 @container chart-panel (max-height:220px) {
   .ec-view .ec-quote [data-status] {display:none}
 }
-@container chart-panel (max-height:220px) and (min-width:360px) {
+@container chart-panel (max-height:220px) and (min-width:420px) {
   .ec-split .ec-view .ec-indicators {position:absolute; top:3px; right:27px; padding:0}
 }
 @container chart-panel (max-width:150px) {
@@ -223,6 +223,16 @@ body:has(.eg-chart.ec-expanded) {overflow:hidden}
 .ec-indicators b {font-weight:550; border-bottom:2px solid}
 .ec-indicators [aria-pressed=false] b {opacity:.62}
 .ec-indicators button[aria-pressed=true] {background:var(--hover); color:var(--fg)}
+.ec-indicators [data-ind=RSMomentum]:disabled small {display:none}
+.ec-rs-periods {display:grid; grid-template-columns:repeat(6,minmax(0,1fr))}
+.ec-rs-periods>div {display:grid; justify-items:center; gap:3px}
+.ec-rs-periods button {width:100%; padding:0}
+.ec-rs-periods input:disabled {opacity:.26}
+.ec-rs-options {margin-top:10px}
+.ec-rs-options label {margin-left:auto; font-weight:600}
+.ec-rs-options span:first-of-type {color:var(--rise)}
+.ec-rs-options span:last-of-type {color:var(--fall)}
+.ec-settings button[aria-pressed=true] {color:var(--hot); background:var(--hover); font-weight:650}
 .ec-stage {position:relative; isolation:isolate; flex:1; min-height:0; overflow:hidden}
 .ec-plot,.ec-message {position:absolute; inset:0}
 .ec-plot {touch-action:none}

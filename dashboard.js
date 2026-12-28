@@ -26352,7 +26352,27 @@ async function renderChartWorkspace() {
   usOverviewRoot.replaceChildren(host);
   try {
     const [funds] = await loadChartAssets();
-    if (host.isConnected) disposeChartWorkspace = window.EgCharts.mount(host, marketRsData, marketPriceData, {funds});
+    if (host.isConnected) {
+      const rs = marketRsData;
+      const byTicker = new Map(rs.rows.map(row => [row.ticker, row]));
+      disposeChartWorkspace = window.EgCharts.mount(host, rs, marketPriceData, {
+        funds,
+        async getRanks(ticker, fields, current) {
+          const row = byTicker.get(ticker);
+          if (!row || !rs.histories[ticker]) return;
+          if (!rs.periodWarmup) {
+            try { await loadMarketRsWarmup(); }
+            catch (error) { console.warn("RS lookback:", error); }
+          }
+          if (!current()) return;
+          const ranks = {};
+          for (const period of MARKET_RS_PERIOD_SERIES) {
+            if (fields.includes(period.field)) ranks[period.field] = marketRsPeriodHistory(rs, row, period);
+          }
+          return ranks;
+        }
+      });
+    }
   } catch (error) {
     console.error(error);
     chartAssets = null;

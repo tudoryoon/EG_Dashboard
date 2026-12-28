@@ -2,7 +2,7 @@ import "../workspace.css";
 import "./mobile.css";
 import {createElement,Download,RefreshCw} from "lucide";
 import {mount} from "../workspace.js";
-import {lastCatalog,latestCatalog,dailyReader,briefing} from "./market.js";
+import {lastCatalog,latestCatalog,dailyReader,rankReader,briefing} from "./market.js";
 
 const root = document.querySelector("main");
 const status = document.querySelector("#status");
@@ -49,12 +49,12 @@ new MutationObserver(color).observe(root,{attributes:true,attributeFilter:["clas
 
 let dispose, version, checking = false, checked = 0;
 function show(data) {
-  const next = data.rs.version+":"+data.prices.version+":"+data.etfs?.version;
+  const next = data.rs.version+":"+data.rs.momentumVersion+":"+data.prices.version+":"+data.etfs?.version;
   if (version===next) return;
   const full = root.classList.contains("ec-expanded");
   dispose?.();
   root.className = "eg-chart";
-  dispose = mount(root,data.rs,data.prices,{getHistory:dailyReader(data),briefing,funds:data.etfs?.funds});
+  dispose = mount(root,data.rs,data.prices,{getHistory:dailyReader(data),getRanks:rankReader(data.rs),briefing,funds:data.etfs?.funds});
   if (full) root.querySelector("[data-action=full]").click();
   version = next;
   color();

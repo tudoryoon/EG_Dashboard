@@ -5,6 +5,7 @@ import {createElement, Search, Moon, Sun, Expand, Shrink, Settings2, MousePointe
 import {layouts, cells, defaultWorkspace, changeLayout, snapshot} from "./layouts.js";
 import {recentSeries, quoteCache} from "./cache.js";
 import {defaults, makeEngine} from "./engine.js";
+import {colors,periods,upgradeIndicators} from "./momentum.js";
 import {ranges,tradingDate} from "./ranges.js";
 import {connectionMenu} from "./sync-controls.js";
 import {mountWatchlist} from "./watchlist.js";
@@ -56,6 +57,7 @@ export function mount(root,rs,prices,options={}) {
   const first = read(storeKey,{ticker:"NVDA", frame:"D", dark:!!options.getHistory && matchMedia("(prefers-color-scheme: dark)").matches, extended:false, ink:"#3479ef",
     indicators:structuredClone(defaults), recent:[]});
   let state = read(boardKey,defaultWorkspace(first));
+  for (const panel of state.panels) panel.indicators=upgradeIndicators(panel.indicators);
   let focused = false;
   const panels = [];
   let updateWatch;
@@ -126,7 +128,8 @@ export function mount(root,rs,prices,options={}) {
         state.panels.forEach((prefs,i)=>{
           const incoming = saved?.panels[i];
           if (!incoming) return;
-          const {indicators,ink,recent} = incoming;
+          const {ink,recent} = incoming;
+          const indicators=upgradeIndicators(incoming.indicators);
           const redraw = !equal(prefs.indicators,indicators) || prefs.ink!==ink;
           Object.assign(prefs,{indicators,ink,recent});
           if (redraw) panels[i]?.instance?.indicators();
@@ -199,6 +202,8 @@ export function mount(root,rs,prices,options={}) {
   }
   const board = {
     items,tickers:[...items.keys()].sort(),persist,focus,
+    dates:rs.historyDates, getRanks:options.getRanks,
+    ranked:new Set(rs.rows.map(row=>row.ticker)),
     notify:sync.notify,
     recent(list) {
       if (sync.connected()) for (const prefs of state.panels) prefs.recent=list;
@@ -379,6 +384,7 @@ export function mount(root,rs,prices,options={}) {
 
 function mountPanel(host, view, board, prefs, index) {
   const {items, tickers, persist} = board;
+  prefs.indicators=upgradeIndicators(prefs.indicators);
   if (!items.has(prefs.ticker)) prefs.ticker = items.keys().next().value;
   const $ = selector => host.querySelector(selector) || view.querySelector(selector);
   const $$ = selector => [...host.querySelectorAll(selector),...view.querySelectorAll(selector)];
@@ -473,25 +479,103 @@ function mountPanel(host, view, board, prefs, index) {
       setPressed(el,config.enabled);
       el.querySelector("small").replaceChildren(...config.lines.map(([period,color])=>{
         const n = document.createElement("b");
-        n.textContent = period;
+        n.textContent = String(period).toUpperCase();
         n.style.borderColor = color;
         return n;
       }));
     }
   }
+  let momentumVersion=0;
+  async function updateMomentum() {
+    const version=++momentumVersion;
+    const valid=()=>!signal.aborted && version===momentumVersion;
+    const chip=$('[data-ind="RSMomentum"]');
+    const config=prefs.indicators.RSMomentum;
+    const available=board.ranked.has(prefs.ticker) && !!board.getRanks;
+    chip.disabled=!available;
+    const label=note=>{
+      chip.querySelector("span").textContent=note || config.name;
+      chip.title=note || (feeds[prefs.frame]?"직전 거래일 확정 RS":"일간 RS")+
+        " · "+(config.mode==="raw"?"Raw":"5일 평균")+
+        (config.lines.length===2 && config.crosses?" · ▲ 골든크로스 / ▼ 데드크로스":"");
+    };
+    label(available?"":"RS 미대상");
+    if (!available || !config.enabled || !ready) {
+      engine.setIndicator("RSMomentum");
+      setPressed(chip,false);
+      return;
+    }
+    try {
+      const ranks=await board.getRanks(prefs.ticker,config.lines.map(([key])=>key),valid);
+      if (!valid()) return;
+      const shown=engine.setIndicator("RSMomentum",ranks && {dates:board.dates,ranks});
+      if (!shown) label(ranks?"RS 이력 부족":"RS 미수신");
+      setPressed(chip,!!shown);
+    } catch (error) {
+      if (!valid()) return;
+      console.warn("RS Momentum:",error);
+      engine.setIndicator("RSMomentum");
+      label("RS 미수신");
+      setPressed(chip,false);
+    }
+  }
+  function applyIndicators() {
+    controls();
+    for (const key of Object.keys(defaults)) if (key!=="RSMomentum") engine.setIndicator(key);
+    updateMomentum();
+  }
+  function momentumSettings(config) {
+    return `<fieldset data-name-key="RSMomentum">
+      <legend><label><input type="checkbox" ${config.enabled?"checked":""}> 일간 RS 모멘텀</label></legend>
+      <div class="ec-lines ec-rs-periods">${periods.map(key=>{
+        const entry=config.lines.find(([p])=>p===key);
+        return `<div><button type="button" data-rs-period="${key}" aria-pressed="${!!entry}"
+          ${entry && config.lines.length===1?"disabled":""}>${key.toUpperCase()}</button>
+          <input type="color" aria-label="RS ${key.toUpperCase()} 색상" value="${entry?.[1]??colors[key]}" ${entry?"":"disabled"}></div>`;
+      }).join("")}</div>
+      <div class="ec-lines ec-rs-options">
+        <button type="button" data-rs-mode="sma5" aria-pressed="${config.mode==="sma5"}">5일 평균</button>
+        <button type="button" data-rs-mode="raw" aria-pressed="${config.mode==="raw"}">Raw</button>
+        ${config.lines.length===2?`<label><input type="checkbox" data-rs-cross ${config.crosses?"checked":""}>
+          <span>▲ 골든</span><span>▼ 데드</span></label>`:""}
+      </div></fieldset>`;
+  }
   function openSettings() {
     settings.hidden = false;
-    settings.querySelector("section").innerHTML = Object.entries(edit).map(([key,config]) => `
+    settings.querySelector("section").innerHTML = Object.keys(defaults).map(key=>{
+      const config=edit[key];
+      if (key==="RSMomentum") return momentumSettings(config);
+      return `
       <fieldset data-name-key="${key}"><legend><label><input type="checkbox" ${config.enabled ? "checked":""}> ${config.name}</label></legend>
       <div class="ec-lines">${config.lines.map(([p,color],i) => `
         <label><input type="color" aria-label="${config.name} ${i+1} 색상" value="${color}">
         <input type="number" aria-label="${config.name} ${i+1} 기간" value="${p}" min="1" max="1000" required></label>`).join("")}
       ${key === "VOL" ? `<label><input type="color" value="${config.up}">상승</label><label><input type="color" value="${config.down}">하락</label>` : ""}
       ${key==="MA" || key==="EMA" ? button("add","이평선 추가",Plus) + button("subtract","마지막 이평선 제거",Minus):""}</div>
-      </fieldset>`).join("");
+      </fieldset>`;
+    }).join("");
     for(const field of settings.querySelectorAll("fieldset")) {
       const cfg = edit[field.dataset.nameKey];
       field.querySelector('[type="checkbox"]').onchange = e=>cfg.enabled=e.target.checked;
+      if (field.dataset.nameKey==="RSMomentum") {
+        for (const el of field.querySelectorAll("[data-rs-period]")) {
+          const key=el.dataset.rsPeriod;
+          const color=el.nextElementSibling;
+          color.oninput=()=>cfg.lines.find(([p])=>p===key)[1]=color.value;
+          el.onclick=()=>{
+            const lines=new Map(cfg.lines);
+            if (lines.has(key)) lines.delete(key);
+            else lines.set(key,colors[key]);
+            cfg.lines=periods.filter(p=>lines.has(p)).map(p=>[p,lines.get(p)]);
+            openSettings();
+          };
+        }
+        for (const el of field.querySelectorAll("[data-rs-mode]"))
+          el.onclick=()=>{cfg.mode=el.dataset.rsMode;openSettings();};
+        const cross=field.querySelector("[data-rs-cross]");
+        if (cross) cross.onchange=()=>cfg.crosses=cross.checked;
+        continue;
+      }
       field.querySelectorAll('[type="number"]').forEach((el,i)=>el.oninput=()=>cfg.lines[i][0]=Number(el.value));
       field.querySelectorAll('[type="color"]').forEach((el,i)=>el.oninput=()=>{
         if (i<cfg.lines.length) cfg.lines[i][1] = el.value;
@@ -510,8 +594,7 @@ function mountPanel(host, view, board, prefs, index) {
     prefs.indicators = edit;
     persist();
     board.notify();
-    controls();
-    for (const name of Object.keys(edit)) engine.setIndicator(name);
+    applyIndicators();
     settings.hidden = true;
   };
   function closeMenu() {
@@ -614,6 +697,8 @@ function mountPanel(host, view, board, prefs, index) {
     const interval = feeds[frame];
     current = items.get(ticker);
     if (!background) {
+      ++momentumVersion;
+      engine.setIndicator("RSMomentum");
       markRange(ranges[range]===frame ? range : "");
       dateInput.disabled=true;
       for (const el of shortcuts) el.disabled=!!feeds[ranges[el.dataset.range]] && !current.intraday;
@@ -673,6 +758,7 @@ function mountPanel(host, view, board, prefs, index) {
         view.classList.remove("ec-loading");
         message.hidden = true;
         ready = true;
+        updateMomentum();
       }
       quote(bars,interval,data);
     } catch(error) {
@@ -729,7 +815,9 @@ function mountPanel(host, view, board, prefs, index) {
     if (!ready && (el.closest(".ec-tools") || ind)) return;
     if (ind) {
       prefs.indicators[ind].enabled = !prefs.indicators[ind].enabled;
-      persist();board.notify();controls();engine.setIndicator(ind);
+      persist();board.notify();controls();
+      if (ind==="RSMomentum") updateMomentum();
+      else engine.setIndicator(ind);
     }
     if (tools.some(([key])=>key===id)) tool(id);
     else commands[id]?.();
@@ -758,8 +846,7 @@ function mountPanel(host, view, board, prefs, index) {
     editing:()=>!settings.hidden || engine.isDrawing(),
     indicators() {
       $("[data-ink]").value=prefs.ink;
-      controls();
-      for (const key of Object.keys(defaults)) engine.setIndicator(key);
+      applyIndicators();
     },
     sync(key,records) {if (ready && drawingsKey()===key) engine.restore(records);},
     deactivate() {closeMenu();settings.hidden=true;engine.cancel();},

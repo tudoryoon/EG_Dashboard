@@ -79,6 +79,9 @@ body .eg-chart.ec-expanded {padding:var(--safe)}
   .ec-split:not(.ec-focused) .ec-grid {grid-auto-rows:minmax(calc((100% - 1px)/2),1fr)}
 }
 @media (max-width:580px) {
+  .ec-view .ec-indicators [aria-pressed=false] small,
+  .ec-view .ec-indicators [data-ind=VOL] small,
+  .ec-view .ec-indicators small:has(b:nth-child(4)) {display:none}
   .ec-view .ec-quote [data-status] {order:3; width:100%; margin:0}
   .ec-view .ec-quote [data-action=focus] {margin-left:auto}
 }

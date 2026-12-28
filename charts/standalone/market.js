@@ -1,5 +1,6 @@
 import {history} from "../series.js";
 import {recentSeries} from "../cache.js";
+import {decodeRanks} from "../momentum.js";
 
 const pages = "https://tudoryoon.github.io/EG_Dashboard/";
 const raw = "https://raw.githubusercontent.com/tudoryoon/EG_Dashboard/main/";
@@ -94,6 +95,25 @@ async function download(path,version,[start,end,stamp]) {
     } catch { /* A rollout or weak connection can interrupt a range response. */ }
   }
   throw new Error("No verified history");
+}
+
+export function rankReader(rs) {
+  const spans = new Map(rs.rows.map(row=>[row.ticker,row.momentum]));
+  const recent = new Map();
+  return async symbol=>{
+    const span = spans.get(symbol);
+    if (!span) return;
+    if (recent.has(symbol)) return recent.get(symbol);
+    const stamp = span[2];
+    if (!inflight.has(stamp)) {
+      inflight.set(stamp,download("charts/catalog-rs-ranks.json",rs.momentumVersion,span)
+        .finally(()=>inflight.delete(stamp)));
+    }
+    const ranks=decodeRanks(await inflight.get(stamp),rs.historyDates.length);
+    recent.set(symbol,ranks);
+    if (recent.size>24) recent.delete(recent.keys().next().value);
+    return ranks;
+  };
 }
 
 export function dailyReader({rs,prices}) {

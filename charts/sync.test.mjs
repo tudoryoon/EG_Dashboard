@@ -37,6 +37,17 @@ test("offline edits only remove known shapes, simultaneous moves and independent
   assert.deepEqual(merge(before,before,profile(20,[])).drawings,{});
   assert.deepEqual(merge(before,profile(20,[]),before).drawings,{});
 });
+test("RS period selection survives sync and rejects duplicated or invalid keys",()=>{
+  const data=profile(20,[]);
+  const cfg=data.styles[0].indicators.RSMomentum;
+  cfg.lines[1][0]="6m";
+  cfg.mode="raw";
+  assert.deepEqual(clean(data).styles[0].indicators.RSMomentum,cfg);
+  cfg.lines[1][0]="1m";
+  assert.throws(()=>clean(data));
+  cfg.lines[1][0]="9m";
+  assert.throws(()=>clean(data));
+});
 test("do not accept unrecognized indicators or non-chart storage keys",()=>{
   const data = profile(15,[1]);
   data.drawings["eg.chart.v1.workspace"]=[];

@@ -4,3 +4,4 @@
 *.yml text eol=lf
 *.yaml text eol=lf
 *.py text eol=lf
+charts/catalog-rs-ranks.json text eol=lf

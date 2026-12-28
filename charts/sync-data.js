@@ -1,5 +1,6 @@
 import {layouts} from "./layouts.js";
 import {intervals} from "./series.js";
+import {periods,upgradeIndicators} from "./momentum.js";
 
 export const baseKey = "eg.chart.v1";
 export const workspaceKey = baseKey+".workspace";
@@ -7,7 +8,7 @@ export const presetsKey = baseKey+".presets";
 export const drawingKey = /^eg\.chart\.v1\.[A-Za-z0-9^_.=/-]{1,50}\.(1m|5m|15m|30m|60m|240m|D|W|M)\.(all|regular)$/;
 export const equal = (a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export const limit = 512*1024;
-const names = {MA:"SMA",EMA:"EMA",VOL:"거래량",WilderRSI:"RSI"};
+const names = {MA:"SMA",EMA:"EMA",VOL:"거래량",RSMomentum:"RS 모멘텀",WilderRSI:"RSI"};
 
 function check(ok) {
   if (!ok) throw new TypeError("Invalid chart record");
@@ -22,9 +23,22 @@ function color(s) {
 }
 function style(panel) {
   const indicators = {};
+  const source = upgradeIndicators(panel.indicators);
   for (const [id,name] of Object.entries(names)) {
-    const input = panel.indicators[id];
+    const input = source[id];
     check(input.name===name && typeof input.enabled==="boolean");
+    if (id==="RSMomentum") {
+      const {mode,enabled,crosses}=input;
+      check(["sma5","raw"].includes(mode) && typeof crosses==="boolean");
+      check(input.lines.length>0 && input.lines.length<=periods.length);
+      const lines=input.lines.map(([key,c])=>{
+        check(periods.includes(key));
+        return [key,color(c)];
+      });
+      check(new Set(lines.map(([key])=>key)).size===lines.length);
+      indicators[id]={name,enabled,mode,crosses,lines};
+      continue;
+    }
     check(input.lines.length>0 && input.lines.length<=(["MA","EMA"].includes(id)?6:1));
     const lines = input.lines.map(([period,c])=>{
       check(Number.isInteger(period) && period>=1 && period<=1000);

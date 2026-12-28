@@ -2,6 +2,9 @@ import {init, dispose, registerIndicator, registerOverlay} from "klinecharts";
 import {RSI} from "technicalindicators/lib/oscillators/RSI.js";
 import {rangeCount,tradingDate} from "./ranges.js";
 import {macro} from "./macro.js";
+import {dailyMomentum,momentumDefaults,momentumIndicator} from "./momentum.js";
+
+registerIndicator(momentumIndicator);
 
 registerOverlay({
   name: "box", totalStep: 3, needDefaultPointFigure: true,
@@ -27,7 +30,8 @@ export const defaults = {
   MA: {name:"SMA", enabled:true, lines:[[20,"#e2a210"],[50,"#357bea"],[200,"#0fa871"]]},
   EMA: {name:"EMA", enabled:false, lines:[[10,"#ef4848"],[100,"#9660da"]]},
   VOL: {name:"거래량", enabled:true, lines:[[20,"#8595ad"]], up:"#20a690", down:"#e66468"},
-  WilderRSI: {name:"RSI", enabled:true, lines:[[14,"#9561eb"]]}
+  RSMomentum: momentumDefaults,
+  WilderRSI: {name:"RSI", enabled:false, lines:[[14,"#9561eb"]]}
 };
 const paneId = name => ["MA","EMA"].includes(name) ? "candle_pane" : name;
 const line = (color,size=1.6) => ({color,size,style:"solid",smooth:false,dashedValue:[2,2]});
@@ -53,7 +57,7 @@ export function makeEngine(node, prefs, onTool, onChange, onRange) {
     // Each pane adjustment also redraws the axes. Wait for that canvas pass
     // before changing the next pane, or Chromium can keep the old pixel height.
     const ids = lastHeight===node.clientHeight ? [] :
-      ["VOL","WilderRSI"].filter(id=>chart.getIndicatorByPaneId(id,id));
+      ["VOL","RSMomentum","WilderRSI"].filter(id=>chart.getIndicatorByPaneId(id,id));
     const adjust = () => {
       const id = ids.shift();
       if (id) {
@@ -120,11 +124,12 @@ export function makeEngine(node, prefs, onTool, onChange, onRange) {
     scale();
     chart.resize();
   }
-  function setIndicator(name) {
+  function setIndicator(name,momentum) {
     const config = prefs.indicators[name];
     const id = paneId(name);
     const active = chart.getIndicatorByPaneId(id, name);
-    if (!config.enabled || !bars.length || (name === "VOL" && !bars.some(b => b.volume > 0))) {
+    if (!config.enabled || !bars.length || (name === "VOL" && !bars.some(b => b.volume > 0)) ||
+        (name==="RSMomentum" && !momentum)) {
       if (active) chart.removeIndicator(id,name);
       return;
     }
@@ -132,9 +137,18 @@ export function makeEngine(node, prefs, onTool, onChange, onRange) {
     if (name === "WilderRSI") styles.lines.push(line("#98a4b366",1),line("#98a4b366",1));
     if (name === "VOL") styles.bars = [{upColor:config.up,downColor:config.down,noChangeColor:"#98a4b3"}];
     const indicator = {name, shortName:config.name, calcParams:config.lines.map(([p]) => p),styles};
+    if (name==="RSMomentum") {
+      const rows=dailyMomentum(momentum.dates,momentum.ranks,config);
+      if (!rows.some(row=>indicator.calcParams.some(field=>Number.isFinite(row[field])))) {
+        if (active) chart.removeIndicator(id,name);
+        return false;
+      }
+      indicator.extendData={rows,config,intraday:typeof bars.at(-1).through==="number"};
+    }
     if (active) chart.overrideIndicator(indicator,id);
     else chart.createIndicator(indicator,true, id === "candle_pane" ? {id} :
       {id, height:paneHeight(),minHeight:14});
+    return true;
   }
   function select(id) {
     selected = id;
@@ -222,7 +236,7 @@ export function makeEngine(node, prefs, onTool, onChange, onRange) {
       // Existing indicators recalculate on applyNewData. Only volume may be
       // absent on an index, so avoid overriding every pane on ticker changes.
       if (first) {
-        for (const key of Object.keys(defaults)) setIndicator(key);
+        for (const key of Object.keys(defaults)) if (key!=="RSMomentum") setIndicator(key);
       } else if (Boolean(chart.getIndicatorByPaneId("VOL","VOL")) !==
           (prefs.indicators.VOL.enabled && bars.some(b=>b.volume>0))) setIndicator("VOL");
       if (key) fit(key);

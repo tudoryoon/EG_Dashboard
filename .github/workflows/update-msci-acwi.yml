@@ -42,7 +42,7 @@ jobs:
             mapfile -t changed < <(git diff --name-only -- "${files[@]}")
             python scripts/bump_data_cache_versions.py "${changed[@]}"
             python scripts/build_chart_catalog.py "${changed[@]}"
-            git add -- charts/catalog-rs.json charts/catalog-prices.json
+            git add -- charts/catalog-rs.json charts/catalog-rs-ranks.json charts/catalog-prices.json
             git add -- "${changed[@]}" index.html
             git commit -m "Refresh MSCI ACWI NTR index"
             if git push origin HEAD:main; then
