@@ -47,9 +47,15 @@ function smaReadout({indicator,crosshair,bounding}) {
     const period=indicator.calcParams[i];
     const value=row?.[key];
     const text=Number.isFinite(value)?value.toFixed(indicator.precision):"-";
-    return {title:{text:(compact?"":"SMA")+period+" ",color},value:{text,color}};
+    return {title:{text:(compact?"":"SMA")+period+" ",color},value:text};
   });
   return {name:compact?"SMA":"",calcParamsText:"",values};
+}
+
+// The built-in legend inherits the translucent bars, including their opacity.
+function volumeReadout({indicator,crosshair}) {
+  const row=indicator.result[crosshair.dataIndex];
+  return {values:indicator.figures.map(({title,key})=>({title,value:row?.[key]}))};
 }
 
 export function makeEngine(node, prefs, onTool, onChange, onRange, onRating) {
@@ -150,24 +156,34 @@ export function makeEngine(node, prefs, onTool, onChange, onRange, onRating) {
 
   function theme() {
     const dim = prefs.dark;
-    const text = dim ? "#b5c0d1" : "#576273";
-    const grid = {color:dim ? "#28303e" : "#edf0f3",style:"solid"};
+    const palette = getComputedStyle(node);
+    const color = key=>palette.getPropertyValue("--"+key).trim();
+    const text = color("ec-axis");
+    const grid = {color:color("ec-grid"),style:"solid"};
+    const axis = {tickText:{color:text},axisLine:{color:color("edge")},tickLine:{color:color("edge")}};
+    const cross = {line:{color:dim?"#80828b":"#9699a2"},
+      text:{borderColor:"#41434b",backgroundColor:"#41434b"}};
+    const up = color("ec-up"), down = color("ec-down");
+    const extreme = {color:color("muted")};
     chart.setStyles(dim ? "dark" : "light");
     chart.setStyles({
       grid:{horizontal:grid,vertical:grid},
-      xAxis:{tickText:{color:text}}, yAxis:{tickText:{color:text}},
+      xAxis:axis, yAxis:axis, crosshair:{horizontal:cross,vertical:cross},
       candle:{
         type:closeOnly ? "area" : "candle_solid",
-        area:{lineColor:"#4386fa",lineSize:2,backgroundColor:"#4386fa13"},
-        bar:{upColor:"#0aa28c",upBorderColor:"#0aa28c",upWickColor:"#0aa28c",
-          downColor:"#ed5559",downBorderColor:"#ed5559",downWickColor:"#ed5559"},
+        area:{lineColor:dim?"#6999ef":"#386ed8",lineSize:2,backgroundColor:"#4386fa10"},
+        bar:{upColor:up,upBorderColor:up,upWickColor:up,
+          downColor:down,downBorderColor:down,downWickColor:down},
+        priceMark:{high:extreme,low:extreme,last:{
+          upColor:dim?up:color("rise"),downColor:dim?down:color("fall"),
+          text:{color:dim?"#101113":"#ffffff"},line:{dashedValue:[2,3]}}},
         tooltip:{showRule:"follow_cross",showType:"rect",custom:candleReadout,
-          text:{color:dim?"#e0e7f1":"#253144",marginTop:2,marginBottom:2,marginLeft:2,marginRight:2},
+          text:{color:color("fg"),marginTop:2,marginBottom:2,marginLeft:2,marginRight:2},
           rect:{position:"pointer",offsetLeft:14,offsetRight:14,offsetTop:2,offsetBottom:2,
             paddingTop:3,paddingBottom:3,paddingLeft:5,paddingRight:5,
-            color:dim?"#192332f5":"#fffffffa",borderColor:dim?"#40516a":"#cdd6e3"}},
+            color:dim?"#202125f7":"#fffffff7",borderColor:dim?"#41434b":"#d4d5da"}},
       },
-      separator:{color:grid.color,size:1}, indicator:{tooltip:{showParams:node.clientWidth>=520,text:{color:text}}}
+      separator:{color:color("edge"),size:1}, indicator:{tooltip:{showParams:node.clientWidth>=520,text:{color:text}}}
     });
     scale();
     chart.resize();
@@ -183,13 +199,17 @@ export function makeEngine(node, prefs, onTool, onChange, onRange, onRating) {
     }
     const styles = {lines:config.lines.map(([p,c]) => line(c,p===20 || p===200 ? 2 : 1.5))};
     if (name === "WilderRSI") styles.lines.push(line("#98a4b366",1),line("#98a4b366",1));
-    if (name === "VOL") styles.bars = [{upColor:config.up,downColor:config.down,noChangeColor:"#98a4b3"}];
+    if (name === "VOL") {
+      const volumeColor=key=>config[key]===defaults.VOL[key] ? config[key]+"99" : config[key];
+      styles.bars = [{upColor:volumeColor("up"),downColor:volumeColor("down"),noChangeColor:"#90939c"}];
+    }
     const indicator = {name, shortName:config.name, calcParams:config.lines.map(([p]) => p),styles};
     if (name==="MA") indicator.createTooltipDataSource=smaReadout;
+    if (name==="VOL") indicator.createTooltipDataSource=volumeReadout;
     if (name==="RSRating") {
       indicator.extendData={
         rows:series.dates.map((date,i)=>({date,rating:series.ratings[i]})),
-        color:()=>prefs.dark?"#e2e8f0cc":"#171717be"
+        color:()=>prefs.dark?"#dedfe3a8":"#1b1c21a8"
       };
       onRating(projectMomentum([bars.at(-1)],indicator.extendData.rows)[0].rating,true);
     }

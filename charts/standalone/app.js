@@ -43,7 +43,7 @@ if ("serviceWorker" in navigator) {
 }
 
 function color() {
-  theme.content = root.classList.contains("ec-dark") ? "#10151f" : "#ffffff";
+  theme.content = getComputedStyle(root).getPropertyValue("--bg").trim();
 }
 new MutationObserver(color).observe(root,{attributes:true,attributeFilter:["class"]});
 

@@ -68,6 +68,18 @@ export function mount(root,rs,prices,options={}) {
   const linkKey=boardKey+".linkTime";
   let linked=read(linkKey,true)!==false;
   for (const panel of state.panels) panel.indicators=upgradeIndicators(panel.indicators);
+  // Mounting alone used to persist momentum as enabled. Migrate only that
+  // unmodified combination once, never a named preset or a later opt-in.
+  const defaultsKey=boardKey+".optionalMomentum";
+  if (!read(defaultsKey,false)) {
+    const previous={...defaults,RSMomentum:{...defaults.RSMomentum,enabled:true}};
+    for (const {indicators} of state.panels) {
+      if (Object.keys(previous).every(key=>equal(indicators[key],previous[key]))) {
+        indicators.RSMomentum.enabled=false;
+      }
+    }
+    save(defaultsKey,true);
+  }
   let focused = false;
   const panels = [];
   let updateWatch;

@@ -44,10 +44,10 @@ test("rank byte order and legacy settings",()=>{
   const upgraded=upgradeIndicators({WilderRSI:{enabled:true,lines:[[21,"#234567"]]}});
   assert.equal(upgraded.WilderRSI.enabled,false);
   assert.equal(upgraded.WilderRSI.lines[0][0],21);
-  assert.equal(upgraded.RSMomentum.enabled,true);
-  upgraded.RSMomentum.enabled=false;
-  assert.equal(upgradeIndicators(upgraded).RSMomentum.enabled,false);
-  assert.equal(momentumDefaults.enabled,true);
+  assert.equal(upgraded.RSMomentum.enabled,false);
+  upgraded.RSMomentum.enabled=true;
+  assert.equal(upgradeIndicators(upgraded).RSMomentum.enabled,true);
+  assert.equal(momentumDefaults.enabled,false);
 });
 
 test("composite rating defaults on, independently of momentum and saved RSI settings",()=>{

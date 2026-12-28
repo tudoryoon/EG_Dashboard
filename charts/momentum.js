@@ -7,7 +7,7 @@ export const colors = {
 export const periods = Object.keys(colors);
 export const ratingDefaults={name:"RS Rating",enabled:true,lines:[]};
 export const momentumDefaults = {
-  name:"RS 모멘텀", enabled:true, mode:"sma5", crosses:true,
+  name:"RS 모멘텀", enabled:false, mode:"sma5", crosses:true,
   lines:[["1m",colors["1m"]],["3m",colors["3m"]]]
 };
 export function upgradeIndicators(indicators) {

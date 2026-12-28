@@ -1,6 +1,7 @@
 .eg-chart {
-  --bg:#fff; --fg:#1d293a; --muted:#647085; --edge:#e1e6ec;
-  --hot:#155ddd; --hover:#f1f4f8; --tint:#eaf2ff; --rise:#008672; --fall:#d63b46;
+  --bg:#fbfbfc; --fg:#24262c; --muted:#646872; --edge:#e0e1e5;
+  --hot:#2358c9; --hover:#eff0f3; --tint:#e7edfb; --rise:#087b69; --fall:#ca3744;
+  --ec-grid:#ececef; --ec-axis:#535762; --ec-up:#089981; --ec-down:#e64753;
   position:relative; isolation:isolate; display:grid;
   grid-template-columns:45px minmax(0,1fr) auto; grid-template-rows:auto minmax(0,1fr);
   width:100%; min-width:0; height:clamp(630px,calc(100dvh - 148px),1100px);
@@ -10,8 +11,9 @@
   color-scheme:light; letter-spacing:0;
 }
 .eg-chart.ec-dark {
-  --bg:#10151f; --fg:#e0e7f2; --muted:#a0acbe; --edge:#2a3343;
-  --hot:#82b3ff; --hover:#202938; --tint:#19365f; --rise:#41c4ab; --fall:#ff7479;
+  --bg:#101113; --fg:#dedfe3; --muted:#a0a3ad; --edge:#303135;
+  --hot:#91afff; --hover:#212226; --tint:#232e46; --rise:#38bda4; --fall:#f47179;
+  --ec-grid:#252629; --ec-axis:#b2b5be; --ec-up:#19aa92; --ec-down:#ee535f;
   color-scheme:dark;
 }
 .eg-chart [hidden] {display:none!important}
