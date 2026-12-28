@@ -1,4 +1,4 @@
-import {macroWatch} from "../../charts/macro.js";
+import {macroDay,macroWatch} from "../../charts/macro.js";
 
 const symbols = new Map([["US2Y","US02Y"],["US10Y","US10Y"],["US30Y","US30Y"],[".DXY","DXY"],[".VIX","^VIX"]]);
 const treasuryIds = {US02Y:"5093151",US10Y:"5093160",US30Y:"5093168"};
@@ -41,20 +41,27 @@ async function liveQuotes() {
 async function future(symbol) {
   // Use the same contract as the chart. Nearby futures can roll on different dates across vendors.
   const url=new URL("https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(symbol));
-  url.search = new URLSearchParams({interval:"5m",range:"1d",includePrePost:"true"});
-  const {meta}= (await jsonFeed(url)).chart.result[0];
+  url.search = new URLSearchParams({interval:"1d",range:"1d",includePrePost:"true"});
+  const {meta,indicators}= (await jsonFeed(url)).chart.result[0];
+  const previousClose=meta.previousClose ?? meta.chartPreviousClose;
   if (meta.symbol!==symbol || meta.instrumentType!=="FUTURE" || !Number.isFinite(meta.regularMarketPrice) ||
-      !Number.isFinite(meta.previousClose) || !(meta.regularMarketTime>0)) throw new Error("Invalid futures quote");
-  return {[symbol]:{price:meta.regularMarketPrice,previousClose:meta.previousClose,
-    date:new Date(meta.regularMarketTime*1000).toISOString(),source:meta.shortName+" · Yahoo Finance",delayed:true}};
+      !Number.isFinite(previousClose) || !(meta.regularMarketTime>0)) throw new Error("Invalid futures quote");
+  const quote={price:meta.regularMarketPrice,previousClose,
+    date:new Date(meta.regularMarketTime*1000).toISOString(),source:meta.shortName+" · Yahoo Finance",delayed:true};
+  const open=indicators?.quote?.[0]?.open?.at(-1);
+  const high=meta.regularMarketDayHigh,low=meta.regularMarketDayLow;
+  if (low>0 && low<=Math.min(quote.price,open) && high>=Math.max(quote.price,open))
+    Object.assign(quote,{open,high,low,volume:meta.regularMarketVolume});
+  return {[symbol]:quote};
 }
 
-export async function marketSnapshot() {
-  const contracts=[...macroWatch.keys()].filter(s=>s.endsWith("=F"));
-  const results=await Promise.allSettled([liveQuotes(),...contracts.map(future)]);
+export async function marketSnapshot(symbols=[...macroWatch.keys()]) {
+  const requests=symbols.filter(s=>s.endsWith("=F")).map(future);
+  if (symbols.length>requests.length) requests.push(liveQuotes());
+  const results=await Promise.allSettled(requests);
   const quotes=Object.assign({},...results.filter(r=>r.status==="fulfilled").map(r=>r.value));
-  if (!Object.keys(quotes).length) throw new Error("No macro quotes");
-  return quotes;
+  if (!symbols.some(s=>quotes[s])) throw new Error("No macro quotes");
+  return Object.fromEntries(symbols.filter(s=>quotes[s]).map(s=>[s,quotes[s]]));
 }
 
 export function treasuryUrl(symbol,interval) {
@@ -88,7 +95,7 @@ function currentDaily(data,quote) {
   const {rows}=data;
   if (quote && Number.isFinite(quote.open) && quote.date.includes("T")) {
     // The Sunday evening New York session belongs to Monday's trading day.
-    const day=Date.parse(quote.date.slice(0,10)+"T00:00Z")/1000+(Number(quote.date.slice(11,13))>=18?86400:0);
+    const day=Date.parse(macroDay(data.symbol,Date.parse(quote.date)))/1000;
     const lastDay=Math.floor(rows.at(-1)[0]/86400)*86400;
     if (day>=lastDay) {
       if (day===lastDay) rows.pop();

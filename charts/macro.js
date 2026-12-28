@@ -20,3 +20,35 @@ export const macroWatch = new Map([
   ["GC=F","금"],["SI=F","은"],["HG=F","구리"],["DXY","DXY"],
   ["CL=F","WTI"],["BZ=F","브렌트유"],["NG=F","천연가스"],["^VIX","VIX"]
 ]);
+
+const eastern=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/New_York",
+  year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+
+// The chart and sidebar must agree on the exchange day, including Sunday evening.
+function session(symbol,now) {
+  const local=eastern.format(now);
+  const date=local.slice(0,10);
+  const day=new Date(date).getUTCDay();
+  const clock=local.slice(11,16);
+  const restart=symbol==="DXY" && day!==0 ? "19:45" : symbol.startsWith("US") ? "18:30" : "18:00";
+  const night=symbol!=="^VIX" && clock>=restart;
+  const tradingDay=night ? new Date(Date.parse(date)+86400000).toISOString().slice(0,10) : date;
+  let open;
+  if (symbol==="^VIX") {
+    open=day>0 && day<6 && ((clock>="03:15" && clock<"09:25") || (clock>="09:30" && clock<"16:15"));
+  } else {
+    // Tradeweb's CNBC bars resume at 18:30 ET; ICE DXY has a shorter daily break.
+    const close=symbol==="DXY" && day!==5 ? "19:15" : symbol.startsWith("US") ? "17:05" : "17:00";
+    open=(day>0 && day<6 && clock<close) || (day<5 && night);
+  }
+  if (["01-01","12-25"].includes(tradingDay.slice(5))) open=false;
+  return {open,tradingDay};
+}
+
+export const macroDay=(symbol,now)=>session(symbol,now).tradingDay;
+export function macroDelay(symbol,now) {
+  if (session(symbol,now).open) return 15000;
+  // Every normal reopen is a five-minute boundary. Recheck at that boundary,
+  // even when the panel was first opened seconds before it.
+  return 300000-now%300000;
+}

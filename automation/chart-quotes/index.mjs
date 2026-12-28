@@ -64,10 +64,13 @@ export default {
     const symbol = url.searchParams.get("symbol"), interval = url.searchParams.get("interval");
     const source = quoteRequest(symbol, interval);
     const snapshot = url.pathname==="/macro";
+    const selection=snapshot && url.searchParams.get("symbols")?.split(",");
+    const symbols=snapshot ? [...macroWatch.keys()].filter(s=>!selection || selection.includes(s)) : [];
+    if (snapshot && !symbols.length) return new Response(null,{status:400,headers});
     if (request.method !== "GET" || (!snapshot && (url.pathname !== "/bars" || !source))) {
       return new Response(null, {status: 400, headers});
     }
-    url.search = snapshot ? "" : new URLSearchParams({symbol, interval});
+    url.search = snapshot ? new URLSearchParams({symbols:symbols.join(",")}) : new URLSearchParams({symbol, interval});
     const cache = caches.default;
     const cached = await cache.match(url.href);
     if (cached) return cached;
@@ -77,12 +80,12 @@ export default {
       const history=async()=>extract((await jsonFeed(source)).chart.result[0],symbol,interval);
       const macroDay=interval==="1d" && macroWatch.has(symbol);
       let data;
-      if (snapshot) data=await marketSnapshot();
+      if (snapshot) data=await marketSnapshot(symbols);
       else if (liveInterval(interval)) data=sessionFeed((await jsonFeed(source)).chart.result[0],symbol,interval);
       else if (treasury) data=await treasuryBars(symbol,interval,market.source ? history() : null);
       else if (macroDay) data=await marketDaily(symbol,history());
       else data=await history();
-      const ttl = snapshot ? 30 : liveInterval(interval) ? 10 : interval==="1d" && !macroDay ? 300 : 45;
+      const ttl = snapshot || liveInterval(interval) ? 10 : interval==="1d" && !macroDay ? 300 : 45;
       const response = Response.json(data, {headers: {...headers, "cache-control": "public, max-age="+ttl}});
       ctx.waitUntil(cache.put(url.href, response.clone()));
       return response;

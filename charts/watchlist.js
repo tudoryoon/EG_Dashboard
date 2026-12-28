@@ -5,7 +5,7 @@ const number = new Intl.NumberFormat("en-US",{minimumFractionDigits:2,maximumFra
 const whole = new Intl.NumberFormat("en-US",{maximumFractionDigits:0});
 const signed = (n,fmt)=>(n>0?"+":"")+fmt.format(n);
 const storageKey = "eg.watchlist.v1";
-const marketTime = new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Seoul",dateStyle:"short",timeStyle:"short"});
+const marketTime = new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Seoul",dateStyle:"short",timeStyle:"medium"});
 const macroGroup = {key:"chart-macro",label:"매크로",items:[...macroWatch.keys()].map(ticker=>({ticker}))};
 
 export function watchBounds(available,narrow) {
@@ -99,7 +99,7 @@ export function macroCells(symbol,quote) {
     pct==null?"—":signed(pct,number)+"%"];
 }
 
-export function mountWatchlist(root,{briefing,items,choose,ticker,signal,quotesOrigin}) {
+export function mountWatchlist(root,{briefing,items,choose,ticker,signal,readMacro}) {
   const narrow = matchMedia("(max-width:960px)");
   let prefs = {};
   try {prefs=JSON.parse(localStorage.getItem(storageKey))||{};} catch {}
@@ -127,7 +127,8 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal,quotesO
   const list = panel.querySelector(".ew-list"), fold = panel.querySelector("[data-fold]");
   const jump = panel.querySelector("select"), sections = new Map();
   const macroRows = new Map();
-  let quotes={}, lastCheck=0, fetching=false;
+  const quotes={}, due=new Map();
+  let quoteTimer, fetching=false;
   function paintQuotes() {
     for (const [symbol,row] of macroRows) {
       const quote=quotes[symbol];
@@ -145,23 +146,25 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal,quotesO
     }
   }
   async function refreshQuotes() {
-    if (!open || document.hidden || collapsed.has(macroGroup.key) || fetching || signal.aborted ||
-        Date.now()-lastCheck<45000) return;
+    clearTimeout(quoteTimer);
+    if (!open || document.hidden || collapsed.has(macroGroup.key) || fetching || signal.aborted) return;
+    const now=Date.now();
     fetching=true;
     try {
-      const response=await fetch(new URL("/macro",quotesOrigin),{signal:AbortSignal.any([signal,AbortSignal.timeout(13000)])});
-      if (!response.ok) throw new Error("Missing market snapshot");
-      const next=await response.json();
-      for (const key of macroWatch.keys()) {
-        if (next[key]) quotes[key]=next[key];
-        else if (quotes[key]) quotes[key].stale=true;
-      }
-      lastCheck=Date.now();
-    } catch {
-      for (const quote of Object.values(quotes)) quote.stale=true;
+      await Promise.all([...macroWatch.keys()].map(async key=>{
+        if (due.get(key)>now) return;
+        const next=await readMacro(key);
+        due.set(key,readMacro.next(key));
+        if (next) quotes[key]=next;
+        else if (quotes[key]) quotes[key]={...quotes[key],stale:true};
+      }));
     } finally {
       fetching=false;
-      if (!signal.aborted) paintQuotes();
+      if (!signal.aborted && open && !document.hidden && !collapsed.has(macroGroup.key)) {
+        paintQuotes();
+        const wait=Math.min(...due.values())-Date.now();
+        quoteTimer=setTimeout(refreshQuotes,Math.max(100,wait));
+      }
     }
   }
   function save() {
@@ -185,7 +188,7 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal,quotesO
     section.firstElementChild.setAttribute("aria-expanded",String(!close));
     section.lastElementChild.hidden=close;
     if (close) collapsed.add(key); else collapsed.delete(key);
-    if (key===macroGroup.key && !close) refreshQuotes();
+    if (key===macroGroup.key) refreshQuotes();
   }
   fold.onclick=()=>{
     const close=[...sections.keys()].some(k=>!collapsed.has(k));
@@ -219,7 +222,7 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal,quotesO
       section.className="ew-sector";head.type="button";
       head.className="ew-heading";
       const count=document.createElement("small");
-      count.textContent=group===macroGroup ? "1분 조회 · KST" : group.items.length;
+      count.textContent=group===macroGroup ? "장중 15초 · KST" : group.items.length;
       head.append(createElement(ChevronDown),group.label,count);
       const rows=document.createElement("div");
       for (const item of group.items) {
@@ -300,7 +303,7 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal,quotesO
       load();
       refreshQuotes();
       if (anchor && !anchor.parentNode.hidden && anchor.dataset.ticker===ticker()) reveal(anchor);
-    }
+    } else clearTimeout(quoteTimer);
   }
   function close() {
     if (!narrow.matches) {prefs.open=false;save();}
@@ -321,8 +324,7 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal,quotesO
   narrow.addEventListener("change",reset,{signal});
   document.addEventListener("visibilitychange",load,{signal});
   document.addEventListener("visibilitychange",refreshQuotes,{signal});
-  const quoteTimer=setInterval(refreshQuotes,60000);
-  signal.addEventListener("abort",()=>clearInterval(quoteTimer),{once:true});
+  signal.addEventListener("abort",()=>clearTimeout(quoteTimer),{once:true});
   if (typeof briefing==="function") {
     const timer=setInterval(load,300000);
     signal.addEventListener("abort",()=>clearInterval(timer),{once:true});

@@ -5,6 +5,9 @@ import {createElement, Search, Moon, Sun, Expand, Shrink, Settings2, MousePointe
 import {layouts, cells, defaultWorkspace, changeLayout, snapshot} from "./layouts.js";
 import {recentSeries, quoteCache} from "./cache.js";
 import {liveSeries,pollDelay} from "./live.js";
+import {macroWatch,macroDelay} from "./macro.js";
+import {macroReader} from "./macro-feed.js";
+import {macroSeries} from "./macro-bars.js";
 import {defaults, makeEngine} from "./engine.js";
 import {colors,periods,upgradeIndicators} from "./momentum.js";
 import {ranges,tradingDate} from "./ranges.js";
@@ -203,6 +206,7 @@ export function mount(root,rs,prices,options={}) {
   }
   const board = {
     items,tickers:[...items.keys()].sort(),persist,focus,
+    readMacro:macroReader(quotesOrigin,signal),
     dates:rs.historyDates, getRanks:options.getRanks,
     getRatings:options.getHistory?.ratings ?? (ticker=>rs.histories?.[ticker]?.rsRatingAll),
     ranked:new Set(rs.rows.map(row=>row.ticker)),
@@ -377,7 +381,7 @@ export function mount(root,rs,prices,options={}) {
   arrange(state.layout);
   theme(state.panels[0].dark,false);
   updateWatch = mountWatchlist(root,{
-    briefing:options.briefing || window.marketBriefingData,items,signal,quotesOrigin,
+    briefing:options.briefing || window.marketBriefingData,items,signal,readMacro:board.readMacro,
     ticker:()=>state.panels[state.active].ticker,
     choose:item=>{close();panels[state.active].instance.choose(item);reveal(state.active);}
   });
@@ -393,7 +397,7 @@ function mountPanel(host, view, board, prefs, index) {
   const action = id => $('[data-action="'+id+'"]');
   const drawingsKey = () => [storeKey,prefs.ticker,prefs.frame,feeds[prefs.frame] && prefs.extended && !current?.market ? "all" : "regular"].join(".");
   let current, request, timer, paused = false, ready = false, engine, sequence = 0, edit, results = [], active = 0;
-  let live;
+  let live, macroData;
   const lifetime = new AbortController();
   const {signal} = lifetime;
 
@@ -698,7 +702,7 @@ function mountPanel(host, view, board, prefs, index) {
     board.notify();
     load();
   }
-  function quote(bars, isMinute, data) {
+  function quote(bars, isMinute, data, snapshot) {
     const bar = bars.at(-1), prev = bars.at(-2);
     const market = current.market;
     const prior=bar.previousClose ?? prev?.close;
@@ -709,11 +713,13 @@ function mountPanel(host, view, board, prefs, index) {
     change.className = delta>=0 ? "pos" : "neg";
     change.textContent = prev ? (delta>=0?"+":"")+(market?.yield ? delta.toFixed(1)+"bp" : delta.toFixed(2)+"%") : "";
     change.title = bar.previousClose!=null ? "전일 종가 대비" : "직전 봉 종가 대비";
-    $("[data-status]").textContent = bar.liveAt ? ny.format(bar.liveAt)+" ET · "+(bar.session || (current.symbol.endsWith("=F")?"지연 시세":"최근 시세")) :
+    const delayed=current.symbol.endsWith("=F") || snapshot?.delayed;
+    $("[data-status]").textContent = bar.liveAt ? ny.format(bar.liveAt)+" ET · "+(delayed?"지연 시세":bar.session || "최근 시세") :
       isMinute ? ny.format(bar.through)+" ET · "+bar.session+" · 지연 가능" :
       bar.through+" · 종가"+(bars.some(b=>b.closeOnly) ? " · 선 차트" : "");
     $("footer span:last-child").textContent = current.kr ? "Seoul · KST" : "New York · ET";
     $("[data-source]").textContent = live ? "Yahoo · 장중 15초 조회 · 지연 가능" :
+      macroData ? (snapshot?.source || (market.tradeweb?"Tradeweb · CNBC":data?.liveSource || "Yahoo Finance"))+" · 장중 15초 조회" :
       data?.tradeweb ? "Tradeweb · CNBC"+(market.source?" / 과거 Yahoo":"")+" · 1분마다 조회" :
       data?.liveSource ? data.liveSource+" / 과거 Yahoo · 1분마다 조회" :
       current.kr ? "Yahoo Finance · KRX" : isMinute ? "Yahoo Finance · 분봉 · 1분마다 조회" :
@@ -740,10 +746,12 @@ function mountPanel(host, view, board, prefs, index) {
     const interval = feeds[frame];
     const started=Date.now();
     current = items.get(ticker);
+    const tracked=macroWatch.has(ticker);
     const streaming=current.intraday && !current.market;
     const includeExtended=extended && !current.index && !current.market;
     if (!background) {
       live=null;
+      macroData=tracked ? macroSeries(frame) : null;
       ++ratingVersion;
       engine.setIndicator("RSRating");
       displayRating(undefined,true);
@@ -777,7 +785,10 @@ function mountPanel(host, view, board, prefs, index) {
     const retry = () => {
       if ((!streaming && !interval && !current.remote) || token!==sequence || signal.aborted) return;
       let delay=interval || current.market ? 60000 : 900000;
-      if (streaming) {
+      if (tracked) {
+        const next=background ? board.readMacro.next(ticker) : started+macroDelay(ticker,started);
+        delay=!background && ready ? 0 : Math.max(100,next-Date.now());
+      } else if (streaming) {
         // Paint history first, then poll from the start of each request, not its completion.
         const now=Date.now();
         delay=!background && ready ? 0 : Math.max(1000,pollDelay(now,includeExtended)-(now-started));
@@ -788,7 +799,8 @@ function mountPanel(host, view, board, prefs, index) {
       },delay);
     };
     try {
-      let bars,data;
+      let bars,data,snapshot;
+      const readQuote=background && tracked ? board.readMacro(ticker,force) : null;
       if (background && live) {
         request=new AbortController();
         data=await fetchBars(ticker,interval?"live1m":"live",request.signal,force);
@@ -800,16 +812,29 @@ function mountPanel(host, view, board, prefs, index) {
         bars = Array.isArray(result) ? result : await result;
         if (token!==sequence || signal.aborted) return;
       }
-      else {
+      else if (!readQuote || force || macroData.needsHistory(started)) {
         request = new AbortController();
         let quarters;
         [data,quarters] = await Promise.all([
           fetchBars(ticker,interval || "1d",request.signal,force),
           interval==="60m" && !current.market?.tradeweb ? fetchBars(ticker,"15m",request.signal,force).catch(()=>null) : null
-        ]);
+        ]).catch(error=>{
+          // A slow history endpoint should not discard a fresh quote.
+          if (!readQuote) throw error;
+          return [];
+        });
         if (token!==sequence || signal.aborted) return;
-        bars = interval ? intraday(quarters ? withRecentQuarters(data,quarters) : data,frame,includeExtended) :
-          dailyQuotes(data,frame);
+        if (data) {
+          if (quarters) data=withRecentQuarters(data,quarters);
+          bars = interval ? intraday(data,frame,includeExtended) : dailyQuotes(data,frame);
+          if (macroData && bars.length) macroData.history(data,bars,started);
+        }
+      }
+      if (readQuote) {
+        snapshot=await readQuote;
+        if (token!==sequence || signal.aborted) return;
+        if (!snapshot && !bars) throw new Error("No current market quote");
+        bars=macroData.update(snapshot);
       }
       if (!bars.length) throw new Error("Empty");
       if (background) {
@@ -824,7 +849,7 @@ function mountPanel(host, view, board, prefs, index) {
         updateRating();
         updateMomentum();
       }
-      quote(bars,interval,data);
+      quote(bars,interval,data,snapshot);
     } catch(error) {
       if (token!==sequence || signal.aborted) return;
       if (background) $("[data-source]").textContent = "갱신 지연 · 마지막 조회 유지";
