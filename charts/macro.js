@@ -1,7 +1,8 @@
 // Keep chart/drawing identifiers stable while requesting the provider's own symbols.
 export const macro = new Map([
-  ["US10Y",{source:"^TNX",title:"미국채 10년 금리",aliases:"10Y TNX 미국10년물 미10년 미국국채10년 미국채10Y 10년물 US Treasury Yield",yield:true,precision:3}],
-  ["US30Y",{source:"^TYX",title:"미국채 30년 금리",aliases:"30Y TYX 미국30년물 미30년 미국국채30년 미국채30Y 30년물 US Treasury Yield",yield:true,precision:3}],
+  ["US02Y",{title:"미국채 2년 금리",aliases:"2Y US2Y TVC:US02Y 미국2년물 미2년 미국국채2년 미국채2Y 2년물 US Treasury Yield",yield:true,precision:3,tradeweb:true}],
+  ["US10Y",{source:"^TNX",title:"미국채 10년 금리",aliases:"10Y TNX 미국10년물 미10년 미국국채10년 미국채10Y 10년물 US Treasury Yield",yield:true,precision:3,tradeweb:true}],
+  ["US30Y",{source:"^TYX",title:"미국채 30년 금리",aliases:"30Y TYX 미국30년물 미30년 미국국채30년 미국채30Y 30년물 US Treasury Yield",yield:true,precision:3,tradeweb:true}],
   ["US05Y",{source:"^FVX",title:"미국채 5년 금리",aliases:"5Y US5Y FVX 미국5년물 미국국채5년 미국채5Y 5년물 US Treasury Yield",yield:true,precision:3}],
   ["US03M",{source:"^IRX",title:"미국채 13주 금리",aliases:"3M US3M IRX 3개월 미국국채3개월 미국채3개월 Treasury Bill",yield:true,precision:3}],
   ["DXY",{source:"DX-Y.NYB",title:"달러 인덱스",aliases:"달러지수 미국달러 US Dollar Index USDX",precision:3}],
@@ -9,6 +10,13 @@ export const macro = new Map([
   ["SI=F",{title:"은 선물 · Silver",aliases:"은 실버 SI COMEX",precision:3}],
   ["HG=F",{title:"구리 선물 · Copper",aliases:"구리 동 HG COMEX",precision:4}],
   ["CL=F",{title:"WTI 원유 선물",aliases:"원유 유가 오일 CL Crude Oil",precision:2}],
+  ["BZ=F",{title:"브렌트유 선물 · Brent",aliases:"브렌트 원유 유가 오일 BZ Brent Crude Oil",precision:2}],
   ["NG=F",{title:"천연가스 선물",aliases:"가스 NG Natural Gas",precision:3}],
   ["^VIX",{title:"변동성 지수 · VIX",aliases:"VIX 공포지수 Volatility",precision:2}]
+]);
+
+export const macroWatch = new Map([
+  ["US02Y","미국채 2Y"],["US10Y","미국채 10Y"],["US30Y","미국채 30Y"],
+  ["GC=F","금"],["SI=F","은"],["HG=F","구리"],["DXY","DXY"],
+  ["CL=F","WTI"],["BZ=F","브렌트유"],["NG=F","천연가스"],["^VIX","VIX"]
 ]);

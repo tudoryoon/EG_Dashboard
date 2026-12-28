@@ -1,9 +1,12 @@
 import {createElement,ChevronDown,ChevronsDownUp,ChevronsUpDown,X} from "lucide";
+import {macro,macroWatch} from "./macro.js";
 
 const number = new Intl.NumberFormat("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 const whole = new Intl.NumberFormat("en-US",{maximumFractionDigits:0});
 const signed = (n,fmt)=>(n>0?"+":"")+fmt.format(n);
 const storageKey = "eg.watchlist.v1";
+const marketTime = new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Seoul",dateStyle:"short",timeStyle:"short"});
+const macroGroup = {key:"chart-macro",label:"매크로",items:[...macroWatch.keys()].map(ticker=>({ticker}))};
 
 export function watchBounds(available,narrow) {
   const max = narrow ? Math.min(available,640) : Math.min(Math.floor(available/2),680);
@@ -83,7 +86,20 @@ export function quoteCells(item) {
     !stale && Number.isFinite(pct)?signed(pct,number)+"%":"—"];
 }
 
-export function mountWatchlist(root,{briefing,items,choose,ticker,signal}) {
+export function macroCells(symbol,quote) {
+  const label=macroWatch.get(symbol), market=macro.get(symbol);
+  if (!Number.isFinite(quote?.price)) return [label,"—","—","—"];
+  const {price,previousClose}=quote;
+  const value=price.toLocaleString("en-US",{minimumFractionDigits:market.precision,maximumFractionDigits:market.precision});
+  const change=Number.isFinite(previousClose)?price-previousClose:NaN;
+  const diff=market.yield ? Number((change*100).toFixed(1)) : Number(change.toFixed(market.precision));
+  const pct=previousClose ? Number((100*change/previousClose).toFixed(2)) : null;
+  return [label,value+(market.yield?"%":""),
+    Number.isFinite(diff)?(diff>0?"+":"")+diff.toFixed(market.yield?1:market.precision)+(market.yield?"bp":""):"—",
+    pct==null?"—":signed(pct,number)+"%"];
+}
+
+export function mountWatchlist(root,{briefing,items,choose,ticker,signal,quotesOrigin}) {
   const narrow = matchMedia("(max-width:960px)");
   let prefs = {};
   try {prefs=JSON.parse(localStorage.getItem(storageKey))||{};} catch {}
@@ -103,13 +119,51 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal}) {
       <time></time><button type="button" data-fold></button>
       <button type="button" data-close title="관심종목 닫기" aria-label="관심종목 닫기">${createElement(X).outerHTML}</button>
     </div>
-    <div class="ew-cols"><span>종목</span><span>종가</span><span>등락</span><span>등락률</span></div>
+    <div class="ew-cols"><span>종목</span><span>가격</span><span>등락</span><span>등락률</span></div>
     <div class="ew-list"></div>`;
   const shade = document.createElement("div");
   shade.className="ew-shade";shade.hidden=true;
   root.append(shade,panel);
   const list = panel.querySelector(".ew-list"), fold = panel.querySelector("[data-fold]");
   const jump = panel.querySelector("select"), sections = new Map();
+  const macroRows = new Map();
+  let quotes={}, lastCheck=0, fetching=false;
+  function paintQuotes() {
+    for (const [symbol,row] of macroRows) {
+      const quote=quotes[symbol];
+      const when=quote?.date?.includes("T") ? marketTime.format(new Date(quote.date))+" KST" : quote?.date;
+      const diff=Number.isFinite(quote?.previousClose)?quote.price-quote.previousClose:NaN;
+      row.title=[macro.get(symbol).title,quote?.source,when,quote?.delayed?"지연 시세":"",
+        quote?.stale?"이전 시세":"",!quote?"시세 미수신":""].filter(Boolean).join(" · ");
+      row.classList.toggle("ew-up",diff>0 && !quote.stale);
+      row.classList.toggle("ew-down",diff<0 && !quote.stale);
+      row.classList.toggle("ew-stale",!!quote?.stale);
+      macroCells(symbol,quote).forEach((text,i)=>row.children[i].textContent=text);
+      const today=when?.slice(0,10)===marketTime.format(Date.now()).slice(0,10);
+      row.children[0].dataset.asof=quote?.stale?"이전 시세":when ?
+        (today && quote.date.includes("T") ? when.slice(11,16) : when.slice(5,10))+(quote.delayed?" 지연":"") : "";
+    }
+  }
+  async function refreshQuotes() {
+    if (!open || document.hidden || collapsed.has(macroGroup.key) || fetching || signal.aborted ||
+        Date.now()-lastCheck<45000) return;
+    fetching=true;
+    try {
+      const response=await fetch(new URL("/macro",quotesOrigin),{signal:AbortSignal.any([signal,AbortSignal.timeout(13000)])});
+      if (!response.ok) throw new Error("Missing market snapshot");
+      const next=await response.json();
+      for (const key of macroWatch.keys()) {
+        if (next[key]) quotes[key]=next[key];
+        else if (quotes[key]) quotes[key].stale=true;
+      }
+      lastCheck=Date.now();
+    } catch {
+      for (const quote of Object.values(quotes)) quote.stale=true;
+    } finally {
+      fetching=false;
+      if (!signal.aborted) paintQuotes();
+    }
+  }
   function save() {
     try {localStorage.setItem(storageKey,JSON.stringify({...prefs,closed:[...collapsed]}));} catch {}
   }
@@ -131,6 +185,7 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal}) {
     section.firstElementChild.setAttribute("aria-expanded",String(!close));
     section.lastElementChild.hidden=close;
     if (close) collapsed.add(key); else collapsed.delete(key);
+    if (key===macroGroup.key && !close) refreshQuotes();
   }
   fold.onclick=()=>{
     const close=[...sections.keys()].some(k=>!collapsed.has(k));
@@ -156,21 +211,26 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal}) {
     if (!next?.sectorPanels?.length) throw new Error("Missing briefing");
     const scroll=list.scrollTop;
     const fragment=document.createDocumentFragment();
-    sections.clear();buttons=[];
+    sections.clear();macroRows.clear();buttons=[];
     jump.replaceChildren(new Option("섹터 바로가기",""));
     panel.querySelector("time").textContent=next.updatedAt;
-    for (const group of next.sectorPanels) {
+    for (const group of [macroGroup,...next.sectorPanels]) {
       const section=document.createElement("section"), head=document.createElement("button");
       section.className="ew-sector";head.type="button";
       head.className="ew-heading";
       const count=document.createElement("small");
-      count.textContent=group.items.length;
+      count.textContent=group===macroGroup ? "1분 조회 · KST" : group.items.length;
       head.append(createElement(ChevronDown),group.label,count);
       const rows=document.createElement("div");
       for (const item of group.items) {
         const row=document.createElement("button");
         row.type="button";row.className="ew-row";
         row.dataset.ticker=item.ticker;
+        if (group===macroGroup) {
+          macroRows.set(item.ticker,row);
+          row.classList.add("ew-macro");
+          if (macro.get(item.ticker).yield) row.classList.add("ew-rate");
+        }
         row.disabled=!items.has(item.ticker);
         row.title=[item.name,item.priceDate,item.currency,item.isStalePrice?"이전 시세":"",row.disabled?"차트 미지원":""].filter(Boolean).join(" · ");
         row.setAttribute("aria-pressed","false");
@@ -190,7 +250,7 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal}) {
     }
     list.replaceChildren(fragment);
     data=next;anchor=null;list.scrollTop=scroll;
-    foldState();mark();
+    paintQuotes();foldState();mark();
   }
   function activate(row) {
     if (!row || row.disabled) return;
@@ -238,6 +298,7 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal}) {
     update();
     if (open) {
       load();
+      refreshQuotes();
       if (anchor && !anchor.parentNode.hidden && anchor.dataset.ticker===ticker()) reveal(anchor);
     }
   }
@@ -259,6 +320,9 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal}) {
   const reset=()=>display(!narrow.matches && prefs.open!==false);
   narrow.addEventListener("change",reset,{signal});
   document.addEventListener("visibilitychange",load,{signal});
+  document.addEventListener("visibilitychange",refreshQuotes,{signal});
+  const quoteTimer=setInterval(refreshQuotes,60000);
+  signal.addEventListener("abort",()=>clearInterval(quoteTimer),{once:true});
   if (typeof briefing==="function") {
     const timer=setInterval(load,300000);
     signal.addEventListener("abort",()=>clearInterval(timer),{once:true});

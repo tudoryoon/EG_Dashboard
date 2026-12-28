@@ -27,9 +27,10 @@ const tools = [
 const ny = new Intl.DateTimeFormat("sv-SE",{timeZone:"America/New_York",month:"2-digit",day:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
 const price = number => number.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:number < 1 ? 4 : 2});
 
+const quotesOrigin = document.documentElement.classList.contains("chart-app")
+  ? location.origin : "https://eg-chart-quotes.tmdals2008.workers.dev";
 const fetchBars = quoteCache(async (symbol,interval,signal,force) => {
-  const endpoint = new URL("/bars",document.documentElement.classList.contains("chart-app")
-    ? location.origin : "https://eg-chart-quotes.tmdals2008.workers.dev");
+  const endpoint = new URL("/bars",quotesOrigin);
   endpoint.search = new URLSearchParams({symbol,interval});
   const response = await fetch(endpoint,{signal,cache:force?"reload":"default"});
   if (!response.ok) throw new Error("Unavailable");
@@ -357,7 +358,7 @@ export function mount(root,rs,prices,options={}) {
   arrange(state.layout);
   theme(state.panels[0].dark,false);
   updateWatch = mountWatchlist(root,{
-    briefing:options.briefing || window.marketBriefingData,items,signal,
+    briefing:options.briefing || window.marketBriefingData,items,signal,quotesOrigin,
     ticker:()=>state.panels[state.active].ticker,
     choose:item=>{close();panels[state.active].instance.choose(item);reveal(state.active);}
   });
@@ -495,7 +496,7 @@ function mountPanel(host, view, board, prefs, index) {
   function lookup(text) {
     results = text.trim() ? search(items,text) :
       [...new Set([...prefs.recent,"NVDA","AAPL","TSLA","SPY","QQQ","^GSPC","^NDX","^SOX","^IXIC","^DJI","^RUT",
-        "US10Y","US30Y","DXY","GC=F","SI=F","HG=F","CL=F","NG=F","^VIX","US05Y","US03M"])].map(s=>items.get(s)).filter(Boolean);
+        "US02Y","US10Y","US30Y","GC=F","SI=F","HG=F","DXY","CL=F","BZ=F","NG=F","^VIX","US05Y","US03M"])].map(s=>items.get(s)).filter(Boolean);
     menu.hidden = false;
     input.setAttribute("aria-expanded","true");
     menu.replaceChildren();
@@ -538,20 +539,24 @@ function mountPanel(host, view, board, prefs, index) {
     board.notify();
     load();
   }
-  function quote(bars, isMinute) {
+  function quote(bars, isMinute, data) {
     const bar = bars.at(-1), prev = bars.at(-2);
     const market = current.market;
-    const delta = prev && (market?.yield ? (bar.close-prev.close)*100 : (bar.close/prev.close-1)*100);
+    const prior=bar.previousClose ?? prev?.close;
+    const delta = prev && (market?.yield ? (bar.close-prior)*100 : (bar.close/prior-1)*100);
     $("[data-price]").textContent = current.kr ? "₩"+bar.close.toLocaleString("en-US") :
       market ? bar.close.toLocaleString("en-US",{minimumFractionDigits:market.precision,maximumFractionDigits:market.precision})+(market.yield?"%":"") : price(bar.close);
     const change = $("[data-return]");
     change.className = delta>=0 ? "pos" : "neg";
     change.textContent = prev ? (delta>=0?"+":"")+(market?.yield ? delta.toFixed(1)+"bp" : delta.toFixed(2)+"%") : "";
-    change.title = "직전 봉 종가 대비";
-    $("[data-status]").textContent = isMinute ? ny.format(bar.through)+" ET · "+bar.session+" · 지연 가능" :
+    change.title = bar.previousClose!=null ? "전일 종가 대비" : "직전 봉 종가 대비";
+    $("[data-status]").textContent = bar.liveAt ? ny.format(bar.liveAt)+" ET · "+(current.symbol.endsWith("=F")?"지연 시세":"최근 시세") :
+      isMinute ? ny.format(bar.through)+" ET · "+bar.session+" · 지연 가능" :
       bar.through+" · 종가"+(bars.some(b=>b.closeOnly) ? " · 선 차트" : "");
     $("footer span:last-child").textContent = current.kr ? "Seoul · KST" : "New York · ET";
-    $("[data-source]").textContent = current.kr ? "Yahoo Finance · KRX" : isMinute ? "Yahoo Finance · 분봉 · 1분마다 조회" :
+    $("[data-source]").textContent = data?.tradeweb ? "Tradeweb · CNBC"+(market.source?" / 과거 Yahoo":"")+" · 1분마다 조회" :
+      data?.liveSource ? data.liveSource+" / 과거 Yahoo · 1분마다 조회" :
+      current.kr ? "Yahoo Finance · KRX" : isMinute ? "Yahoo Finance · 분봉 · 1분마다 조회" :
       current.remote ? "Yahoo Finance · "+(market ? market.source || current.symbol : "ETF") :
       "EG Dashboard · "+(current.index ? "Index Trend":"RS");
     $("[data-price]").title = $("[data-status]").textContent+" · "+$("[data-source]").textContent;
@@ -596,10 +601,10 @@ function mountPanel(host, view, board, prefs, index) {
       timer = setTimeout(()=>{
         if (document.hidden || view.hidden || !board.visible(index)) paused = true;
         else load(ready);
-      },interval ? 60000 : 900000);
+      },interval || current.market ? 60000 : 900000);
     };
     try {
-      let bars;
+      let bars,data;
       if (!interval && !current.remote) {
         const result = current.kr ? koreanHistory(ticker,frame) : board.history(current,frame);
         bars = Array.isArray(result) ? result : await result;
@@ -607,9 +612,10 @@ function mountPanel(host, view, board, prefs, index) {
       }
       else {
         request = new AbortController();
-        const [data,quarters] = await Promise.all([
+        let quarters;
+        [data,quarters] = await Promise.all([
           fetchBars(ticker,interval || "1d",request.signal,force),
-          interval==="60m" ? fetchBars(ticker,"15m",request.signal,force).catch(()=>null) : null
+          interval==="60m" && !current.market?.tradeweb ? fetchBars(ticker,"15m",request.signal,force).catch(()=>null) : null
         ]);
         if (token!==sequence || signal.aborted) return;
         bars = interval ? intraday(quarters ? withRecentQuarters(data,quarters) : data,frame,extended && !current.index) :
@@ -624,7 +630,7 @@ function mountPanel(host, view, board, prefs, index) {
         message.hidden = true;
         ready = true;
       }
-      quote(bars,interval);
+      quote(bars,interval,data);
     } catch(error) {
       if (token!==sequence || signal.aborted) return;
       if (background) $("[data-source]").textContent = "갱신 지연 · 마지막 조회 유지";

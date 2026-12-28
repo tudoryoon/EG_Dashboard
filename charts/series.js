@@ -62,7 +62,12 @@ export function dailyQuotes(data,frame) {
     index.values.push(c);
     index.volume.push(v);
   }
-  return history({index},null,frame);
+  const bars=history({index},null,frame);
+  if (data.liveAt && bars.length) {
+    bars.at(-1).liveAt=data.liveAt;
+    if (frame==="D") bars.at(-1).previousClose=data.previousClose;
+  }
+  return bars;
 }
 
 function merge(bars, time, open, high, low, close, volume, session) {

@@ -1,5 +1,6 @@
 // Independent public price reader. No tokens, user credentials or dispatcher bindings.
-import {macro} from "../../charts/macro.js";
+import {macro,macroWatch} from "../../charts/macro.js";
+import {jsonFeed,marketDaily,marketSnapshot,treasuryBars,treasuryUrl} from "./markets.mjs";
 
 const ORIGIN = "https://tudoryoon.github.io";
 const ranges = new Map([["1m", "5d"], ["5m", "1mo"], ["15m", "1mo"], ["60m", "6mo"], ["1d","5y"]]);
@@ -8,6 +9,7 @@ const headers = { "access-control-allow-origin": ORIGIN, "x-content-type-options
 export function quoteRequest(symbol, interval) {
   const market = macro.get(symbol);
   if (!ranges.has(interval) || (!market && !/^([A-Z]{1,6}(-[A-Z])?|\^(GSPC|IXIC|NDX|DJI|RUT|SOX))$/.test(symbol ?? ""))) return null;
+  if (market?.tradeweb && !market.source) return treasuryUrl(symbol,interval);
   const url = new URL("https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(market?.source || symbol));
   url.search = new URLSearchParams({interval, range: ranges.get(interval)});
   if (interval!=="1d") url.searchParams.set("includePrePost","true");
@@ -30,15 +32,25 @@ export function extract(result, symbol, interval, now=Date.now()) {
   const session = meta.currentTradingPeriod?.regular;
   if (daily ? !(session?.end > session?.start) : !regular.length) throw new Error("No regular session");
   const rows = [];
+  let liveAt;
   for (let i = 0; i < timestamp.length; i++) {
-    // Yahoo can append a live trade to daily history. Only label completed bars as closes.
-    if (daily && timestamp[i]>=session.start && session.end*1000>now) continue;
+    const active=daily && timestamp[i]>=session.start && session.end*1000>now;
+    if (active && !symbol.endsWith("=F")) continue;
     const o = q.open[i], h = q.high[i], l = q.low[i], c = q.close[i];
     if (!(l > 0 && o >= l && c >= l && o <= h && c <= h && timestamp[i] > 0)) continue;
-    rows.push([timestamp[i], o, h, l, c, q.volume?.[i] ?? null]);
+    let time=timestamp[i];
+    if (active && meta.regularMarketTime>=session.start) {
+      liveAt=meta.regularMarketTime*1000;
+      // A futures session starts the evening before its trade date.
+      const local=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/New_York",year:"numeric",
+        month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"}).format(liveAt);
+      time=Date.parse(local.slice(0,10)+"T00:00Z")/1000+(Number(local.slice(-2))>=18?86400:0);
+      if (rows.length && Math.floor(rows.at(-1)[0]/86400)===time/86400) rows.pop();
+    } else if (active) continue;
+    rows.push([time, o, h, l, c, q.volume?.[i] ?? null]);
   }
   if (!rows.length) throw new Error("No candles");
-  return {symbol, interval, regular, rows};
+  return {symbol, interval, regular, rows,liveAt};
 }
 
 export default {
@@ -48,20 +60,26 @@ export default {
     if (origin && origin !== ORIGIN) return new Response(null, {status: 403});
     const symbol = url.searchParams.get("symbol"), interval = url.searchParams.get("interval");
     const source = quoteRequest(symbol, interval);
-    if (request.method !== "GET" || url.pathname !== "/bars" || !source) {
+    const snapshot = url.pathname==="/macro";
+    if (request.method !== "GET" || (!snapshot && (url.pathname !== "/bars" || !source))) {
       return new Response(null, {status: 400, headers});
     }
-    url.search = new URLSearchParams({symbol, interval});
+    url.search = snapshot ? "" : new URLSearchParams({symbol, interval});
     const cache = caches.default;
     const cached = await cache.match(url.href);
     if (cached) return cached;
     try {
-      const upstream = await fetch(source, {headers: {"User-Agent": "Mozilla/5.0 (compatible; EG-Dashboard/1.0)", Accept: "application/json"},
-        signal: AbortSignal.timeout(9500)});
-      if (!upstream.ok) throw new Error("Provider " + upstream.status);
-      const {chart} = await upstream.json();
-      const data = extract(chart.result[0], symbol, interval);
-      const response = Response.json(data, {headers: {...headers, "cache-control": "public, max-age="+(interval==="1d" ? 300 : 45)}});
+      const market = macro.get(symbol);
+      const treasury=market?.tradeweb;
+      const history=async()=>extract((await jsonFeed(source)).chart.result[0],symbol,interval);
+      const macroDay=interval==="1d" && macroWatch.has(symbol);
+      let data;
+      if (snapshot) data=await marketSnapshot();
+      else if (treasury) data=await treasuryBars(symbol,interval,market.source ? history() : null);
+      else if (macroDay) data=await marketDaily(symbol,history());
+      else data=await history();
+      const ttl = snapshot ? 30 : interval==="1d" && !macroDay ? 300 : 45;
+      const response = Response.json(data, {headers: {...headers, "cache-control": "public, max-age="+ttl}});
       ctx.waitUntil(cache.put(url.href, response.clone()));
       return response;
     } catch (error) {
