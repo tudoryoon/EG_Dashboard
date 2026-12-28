@@ -1,10 +1,11 @@
 import {createElement, Search, Moon, Sun, Expand, Shrink, Settings2, MousePointer2, TrendingUp,
   Minus, Plus, Square, ChartNoAxesGantt, Trash2, Undo2, Lock, Unlock, Eye, EyeOff, X, RefreshCw,
   ZoomIn, ZoomOut, Scan, ChartCandlestick, ChevronLeft, ChevronRight, Grid2X2, Save,
-  Maximize2, Minimize2, Smartphone, List} from "lucide";
+  Maximize2, Minimize2, Smartphone, List, CalendarArrowUp} from "lucide";
 import {layouts, cells, defaultWorkspace, changeLayout, snapshot} from "./layouts.js";
 import {recentSeries, quoteCache} from "./cache.js";
 import {defaults, makeEngine} from "./engine.js";
+import {ranges,tradingDate} from "./ranges.js";
 import {connectionMenu} from "./sync-controls.js";
 import {mountWatchlist} from "./watchlist.js";
 import {koreanHistory} from "./kr-daily.js";
@@ -26,6 +27,7 @@ const tools = [
 ];
 const ny = new Intl.DateTimeFormat("sv-SE",{timeZone:"America/New_York",month:"2-digit",day:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
 const price = number => number.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:number < 1 ? 4 : 2});
+const seoul = new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Seoul",timeStyle:"medium"});
 
 const quotesOrigin = document.documentElement.classList.contains("chart-app")
   ? location.origin : "https://eg-chart-quotes.tmdals2008.workers.dev";
@@ -142,6 +144,14 @@ export function mount(root,rs,prices,options={}) {
     save(boardKey,state);
     save(storeKey,state.panels[0]);
   }
+  const desktop=matchMedia("(min-width:961px)");
+  function tick() {
+    if (!desktop.matches || document.hidden) return;
+    const clock=panels[state.active]?.host.querySelector(".ec-rangebar time");
+    if (clock) clock.textContent=seoul.format(Date.now())+" UTC+9";
+  }
+  const clockTimer=setInterval(tick,1000);
+  signal.addEventListener("abort",()=>clearInterval(clockTimer),{once:true});
   function active(index) {
     if (index !== state.active) panels[state.active]?.instance?.deactivate();
     state.active = index;
@@ -151,6 +161,7 @@ export function mount(root,rs,prices,options={}) {
       switcher.children[i].setAttribute("aria-pressed",String(i===index));
     });
     panels[index].start();
+    tick();
     updateWatch?.();
     const selected = switcher.children[index];
     if (selected.offsetWidth) {
@@ -181,8 +192,9 @@ export function mount(root,rs,prices,options={}) {
     focused = !focused;
     root.classList.toggle("ec-focused",focused);
     panels.forEach(({view},i)=>{view.hidden = focused && i!==index;});
-    updateIcon(panels[index].view.querySelector('[data-action="focus"]'),focused ? Minimize2 : Maximize2,
-      focused ? "분할 화면 복귀" : "이 차트 확대",focused);
+    for (const target of [panels[index].view,panels[index].host])
+      updateIcon(target.querySelector('[data-action="focus"]'),focused ? Minimize2 : Maximize2,
+        focused ? "분할 화면 복귀" : "이 차트 확대",focused);
     if (!focused) reveal(index);
   }
   const board = {
@@ -393,6 +405,18 @@ function mountPanel(host, view, board, prefs, index) {
         ${button("reload","시세 다시 조회",RefreshCw)}
       </div>
     </div>
+    <div class="ec-rangebar">
+      <div class="ec-ranges" role="group" aria-label="표시 기간">
+        ${Object.entries(ranges).map(([key,frame])=>`<button type="button" data-range="${key}" aria-pressed="false"
+          title="${key} · ${intervals[frame]}${feeds[frame]?"":"봉"}">${key}</button>`).join("")}
+      </div>
+      <label class="ec-calendar" title="날짜로 이동">${icon(CalendarArrowUp)}
+        <input type="date" aria-label="날짜로 이동" disabled>
+      </label>
+      <span data-active-source></span>
+      <time title="한국 표준시"></time>
+      ${button("focus","이 차트 확대",Maximize2)}
+    </div>
       <aside class="ec-tools" aria-label="차트 도구">
         ${tools.map(t=>button(...t)).join("")}
         <label title="그리기 색상"><input type="color" aria-label="그리기 색상" data-ink></label>
@@ -415,6 +439,13 @@ function mountPanel(host, view, board, prefs, index) {
     <div class="ec-stage"><div class="ec-plot"></div><div class="ec-message" hidden></div></div>
     <footer><span data-source></span><span>New York · ET</span></footer>`;
   const input = $(".ec-symbol input"), menu = $(".ec-results"), settings = $(".ec-settings");
+  const dateInput=$(".ec-calendar input");
+  const shortcuts=$$("[data-range]");
+  let selectedRange="";
+  function markRange(key) {
+    selectedRange=key;
+    for (const el of shortcuts) setPressed(el,el.dataset.range===key);
+  }
   function setPressed(el,value) {el.setAttribute("aria-pressed",String(value));}
   function pressed(id) {return action(id).getAttribute("aria-pressed")==="true";}
   function toolState(tool,selected,count) {
@@ -423,7 +454,11 @@ function mountPanel(host, view, board, prefs, index) {
     action("undo").disabled = !count && !tool;
   }
   controls();
-  engine = makeEngine($(".ec-plot"),prefs,toolState,records => board.drawings(index,drawingsKey(),records));
+  engine = makeEngine($(".ec-plot"),prefs,toolState,records => board.drawings(index,drawingsKey(),records),markRange);
+  dateInput.onchange=()=>{
+    if (dateInput.value && dateInput.validity.valid) engine.goTo(dateInput.value);
+    dateInput.value="";
+  };
   toolState(null,null,0);
   $("[data-ink]").value = prefs.ink;
   $("[data-ink]").oninput = e => {
@@ -560,11 +595,15 @@ function mountPanel(host, view, board, prefs, index) {
       current.remote ? "Yahoo Finance · "+(market ? market.source || current.symbol : "ETF") :
       "EG Dashboard · "+(current.index ? "Index Trend":"RS");
     $("[data-price]").title = $("[data-status]").textContent+" · "+$("[data-source]").textContent;
+    const overnight=!!market && current.symbol!=="^VIX";
+    dateInput.min=tradingDate(bars[0],overnight);
+    dateInput.max=tradingDate(bar,overnight);
+    dateInput.disabled=false;
     const vol = $('[data-ind="VOL"]');
     vol.disabled = !bars.some(b => b.volume>0);
     vol.title = vol.disabled ? "거래량 미제공" : "거래량";
   }
-  async function load(background=false, force=false) {
+  async function load(background=false, force=false, range=selectedRange) {
     if (signal.aborted) return;
     const token = ++sequence;
     const message = $(".ec-message");
@@ -575,6 +614,10 @@ function mountPanel(host, view, board, prefs, index) {
     const interval = feeds[frame];
     current = items.get(ticker);
     if (!background) {
+      markRange(ranges[range]===frame ? range : "");
+      dateInput.disabled=true;
+      for (const el of shortcuts) el.disabled=!!feeds[ranges[el.dataset.range]] && !current.intraday;
+      $("[data-active-source]").textContent="";
       engine.cancel();
       ready = false;
       input.value = ticker;
@@ -625,7 +668,8 @@ function mountPanel(host, view, board, prefs, index) {
       if (background) {
         if (!engine.refresh(bars)) return;
       } else {
-        engine.show(bars,read(drawingsKey(),[]),current.market?.precision);
+        // A resize of the previous plot can fire while the new timeframe is loading.
+        engine.show(bars,read(drawingsKey(),[]),current.market?.precision,ranges[range]===frame ? range : "");
         view.classList.remove("ec-loading");
         message.hidden = true;
         ready = true;
@@ -639,7 +683,10 @@ function mountPanel(host, view, board, prefs, index) {
         message.insertAdjacentHTML("beforeend",button("reload","다시 조회",RefreshCw));
       }
       console.warn(error);
-    } finally {retry();}
+    } finally {
+      if (token===sequence) $("[data-active-source]").textContent=$("[data-source]").textContent;
+      retry();
+    }
   }
   function toggle(id,on,image) {
     setPressed(action(id),on);
@@ -668,7 +715,16 @@ function mountPanel(host, view, board, prefs, index) {
   host.onclick = view.onclick = event=>{
     const el = event.target.closest("button");
     if (!el) return;
-    const {action:id,frame,ind} = el.dataset;
+    const {action:id,frame,ind,range} = el.dataset;
+    if (range) {
+      if (ready && prefs.frame===ranges[range]) engine.fit(range);
+      else {
+        prefs.frame=ranges[range];
+        persist();
+        load(false,false,range);
+      }
+      return;
+    }
     if (frame && prefs.frame!==frame) {prefs.frame=frame;persist();load();}
     if (!ready && (el.closest(".ec-tools") || ind)) return;
     if (ind) {

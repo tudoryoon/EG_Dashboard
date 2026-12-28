@@ -1,5 +1,7 @@
 import {init, dispose, registerIndicator, registerOverlay} from "klinecharts";
 import {RSI} from "technicalindicators/lib/oscillators/RSI.js";
+import {rangeCount,tradingDate} from "./ranges.js";
+import {macro} from "./macro.js";
 
 registerOverlay({
   name: "box", totalStep: 3, needDefaultPointFigure: true,
@@ -30,10 +32,19 @@ export const defaults = {
 const paneId = name => ["MA","EMA"].includes(name) ? "candle_pane" : name;
 const line = (color,size=1.6) => ({color,size,style:"solid",smooth:false,dashedValue:[2,2]});
 
-export function makeEngine(node, prefs, onTool, onChange) {
+export function makeEngine(node, prefs, onTool, onChange, onRange) {
   const chart = init(node, {locale:"en-US",timezone:"America/New_York"});
   let bars = [], closeOnly = false, selected, drawing, locked = false, hidden = false;
   let drawings = new Map();
+  let range="";
+  const overnight=()=>macro.has(prefs.ticker) && prefs.ticker!=="^VIX";
+  function clearRange() {
+    if (!range) return;
+    range="";
+    onRange(range);
+  }
+  chart.subscribeAction("onZoom",clearRange);
+  chart.subscribeAction("onScroll",clearRange);
   const paneHeight = () => Math.min(146,Math.round(node.clientHeight * (node.clientHeight<160 ? .16 : .19)));
   let lastWidth = node.clientWidth;
   let precision, resizeFrame, lastHeight = node.clientHeight;
@@ -51,12 +62,17 @@ export function makeEngine(node, prefs, onTool, onChange) {
         return;
       }
       lastHeight = node.clientHeight;
-      chart.resize();
       scale();
+      // The price-axis width and the time-axis canvas settle on the next paint.
+      resizeFrame=requestAnimationFrame(()=>{
+        if (!node.clientWidth || !node.clientHeight) return;
+        chart.resize();
+        if (range) fit(range);
+        else if (Math.abs(node.clientWidth-lastWidth)>lastWidth*.3) reset();
+        lastWidth = node.clientWidth;
+      });
     };
     adjust();
-    if (Math.abs(node.clientWidth-lastWidth)>lastWidth*.3) reset();
-    lastWidth = node.clientWidth;
   }
   const observer = new ResizeObserver(() => {
     cancelAnimationFrame(resizeFrame);
@@ -71,8 +87,9 @@ export function makeEngine(node, prefs, onTool, onChange) {
     const showRule = small ? "follow_cross" : "always";
     chart.setPaneOptions({id:"candle_pane",gap:{top:small ? .14 : compact ? 96 : 72,bottom:.1}});
     chart.setStyles({
-      xAxis:{size:tight ? 16 : "auto",tickLine:{show:!tight},
-        tickText:{size:tight ? 10 : 12,marginStart:tight ? 2 : 4,marginEnd:tight ? 2 : 4}},
+      // KLineCharts still offsets text by the tick length when ticks are hidden.
+      xAxis:{size:tight ? 24 : 28,tickLine:{show:false,length:0},
+        tickText:{size:tight ? 10 : 12,marginStart:tight ? 5 : 6,marginEnd:6}},
       candle:{priceMark:{high:{show:!tight},low:{show:!tight}},
         tooltip:{showRule,showType:small?"rect":"standard"}},
       indicator:{tooltip:{showRule,showParams:!compact}}
@@ -161,15 +178,34 @@ export function makeEngine(node, prefs, onTool, onChange) {
     select(null);
   }
   function reset() {
+    clearRange();
     chart.setBarSpace(Math.max(4,Math.min(14,node.clientWidth/135)));
     chart.setOffsetRightDistance(Math.min(58,node.clientWidth*.06));
     chart.scrollToRealTime();
   }
+  function fit(key) {
+    if (!bars.length || !node.clientWidth) return;
+    const count=rangeCount(bars,key,overnight());
+    const width=chart.getSize("candle_pane","main")?.width || node.clientWidth;
+    const right=Math.min(58,width*.06);
+    chart.setBarSpace(Math.max(1,Math.min(50,(width-right)/count)));
+    chart.setOffsetRightDistance(right);
+    range=key;
+    onRange(range);
+  }
+  function goTo(day) {
+    if (!day || !bars.length) return;
+    const index=bars.findIndex(b=>tradingDate(b,overnight())>=day);
+    if (index<0) return;
+    clearRange();
+    const width=chart.getSize("candle_pane","main").width;
+    chart.scrollToDataIndex(Math.min(bars.length-1,index+Math.floor(width/chart.getBarSpace()/2)));
+  }
   return {
-    theme, setIndicator, cancel, reset, restore,
+    theme, setIndicator, cancel, reset, restore, fit, goTo,
     isDrawing:()=>!!drawing,
     destroy() { observer.disconnect();cancelAnimationFrame(resizeFrame);drawings.clear();dispose(node); },
-    show(data, records, marketPrecision) {
+    show(data, records, marketPrecision, key) {
       const first = !bars.length;
       const wasLine = closeOnly;
       bars = data;
@@ -187,7 +223,8 @@ export function makeEngine(node, prefs, onTool, onChange) {
         for (const key of Object.keys(defaults)) setIndicator(key);
       } else if (Boolean(chart.getIndicatorByPaneId("VOL","VOL")) !==
           (prefs.indicators.VOL.enabled && bars.some(b=>b.volume>0))) setIndicator("VOL");
-      reset();
+      if (key) fit(key);
+      else reset();
       if (records.length || drawings.size) restore(records);
     },
     refresh(data) {
@@ -200,6 +237,7 @@ export function makeEngine(node, prefs, onTool, onChange) {
         for (const bar of data.slice(bars.length-1)) chart.updateData(bar);
       }
       bars = data;
+      if (range && old.timestamp!==bars.at(-1).timestamp) fit(range);
       return true;
     },
     draw(name) {cancel();overlay(name);},
@@ -216,6 +254,6 @@ export function makeEngine(node, prefs, onTool, onChange) {
         onChange([...drawings.values()]);
       }
     },
-    zoom(delta) { chart.zoomAtCoordinate(delta); }
+    zoom(delta) { chart.zoomAtCoordinate(delta>0 ? 1.25 : .8); }
   };
 }

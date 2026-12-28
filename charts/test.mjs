@@ -5,6 +5,29 @@ import {readFileSync} from "node:fs";
 import {extract, quoteRequest} from "../automation/chart-quotes/index.mjs";
 import {layouts, cells, defaultWorkspace, changeLayout, snapshot} from "./layouts.js";
 import {recentSeries, quoteCache} from "./cache.js";
+import {rangeCount, tradingDate} from "./ranges.js";
+
+test("shortcuts count actual sessions and keep evening futures in the next trading day",()=>{
+  const bars=["18T15","21T15","22T15","23T15","24T15","27T23","28T03","28T16"]
+    .map(time=>({through:Date.parse("2026-12-"+time+":00Z")}));
+  assert.equal(tradingDate(bars[5],true),"2026-12-28");
+  assert.equal(tradingDate(bars[5],false),"2026-12-27");
+  assert.equal(rangeCount(bars,"1D",true),3);
+  assert.equal(rangeCount(bars,"5D",true),7);
+  assert.equal(rangeCount(bars.slice(-2),"5D"),2);
+});
+
+test("range shortcuts anchor to the final trading date and clamp leap-month boundaries",()=>{
+  const bars=["2018-01-02","2019-03-31","2023-03-31","2023-12-29","2024-01-02","2024-02-28",
+    "2024-02-29","2024-03-31"].map(through=>({through}));
+  assert.equal(rangeCount(bars,"1M"),2);
+  assert.equal(rangeCount(bars,"3M"),4);
+  assert.equal(rangeCount(bars,"6M"),5);
+  assert.equal(rangeCount(bars,"YTD"),4);
+  assert.equal(rangeCount(bars,"1Y"),6);
+  assert.equal(rangeCount(bars,"5Y"),7);
+  assert.equal(rangeCount(bars,"전체"),8);
+});
 
 test("daily cache evicts by retained candles and promotes recently viewed history",()=>{
   const history = recentSeries(4);
