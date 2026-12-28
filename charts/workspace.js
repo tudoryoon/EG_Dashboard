@@ -5,12 +5,13 @@ import {createElement, Search, Moon, Sun, Expand, Shrink, Settings2, MousePointe
 import {layouts, cells, defaultWorkspace, changeLayout, snapshot} from "./layouts.js";
 import {recentSeries, quoteCache} from "./cache.js";
 import {liveSeries,pollDelay} from "./live.js";
+import {stockHours} from "./stock-hours.js";
 import {macroWatch,macroDelay} from "./macro.js";
 import {macroReader} from "./macro-feed.js";
 import {macroSeries} from "./macro-bars.js";
 import {defaults, makeEngine} from "./engine.js";
 import {colors,periods,upgradeIndicators} from "./momentum.js";
-import {ranges,tradingDate} from "./ranges.js";
+import {ranges,displayDay} from "./ranges.js";
 import {connectionMenu} from "./sync-controls.js";
 import {mountWatchlist} from "./watchlist.js";
 import {koreanHistory} from "./kr-daily.js";
@@ -30,7 +31,7 @@ const tools = [
   ["horizontalStraightLine","수평선",Minus],["box","사각형",Square],
   ["fibonacciLine","피보나치 되돌림",ChartNoAxesGantt]
 ];
-const ny = new Intl.DateTimeFormat("sv-SE",{timeZone:"America/New_York",month:"2-digit",day:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit"});
+const kst = new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Seoul",dateStyle:"short",timeStyle:"medium"});
 const price = number => number.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:number < 1 ? 4 : 2});
 const seoul = new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Seoul",timeStyle:"medium"});
 
@@ -38,7 +39,10 @@ const quotesOrigin = document.documentElement.classList.contains("chart-app")
   ? location.origin : "https://eg-chart-quotes.tmdals2008.workers.dev";
 const fetchBars = quoteCache(async (symbol,interval,signal,force) => {
   const endpoint = new URL("/bars",quotesOrigin);
+  const night=interval.startsWith("night");
+  if (night) interval=interval.replace("night","live");
   endpoint.search = new URLSearchParams({symbol,interval});
+  if (night) endpoint.searchParams.set("extended","1");
   const response = await fetch(endpoint,{signal,cache:force?"reload":"default"});
   if (!response.ok) throw new Error("Unavailable");
   const data = await response.json();
@@ -155,7 +159,7 @@ export function mount(root,rs,prices,options={}) {
   function tick() {
     if (!desktop.matches || document.hidden) return;
     const clock=panels[state.active]?.host.querySelector(".ec-rangebar time");
-    if (clock) clock.textContent=seoul.format(Date.now())+" UTC+9";
+    if (clock) clock.textContent=seoul.format(Date.now())+" KST";
   }
   const clockTimer=setInterval(tick,1000);
   signal.addEventListener("abort",()=>clearInterval(clockTimer),{once:true});
@@ -412,7 +416,7 @@ function mountPanel(host, view, board, prefs, index) {
         ${Object.entries(intervals).map(([key,s]) => `<button type="button" data-frame="${key}">${s}</button>`).join("")}
       </div>
       ${button("watchlist","Daily Briefing 관심종목",List)}
-      <button type="button" data-action="extended" title="프리마켓·애프터마켓 포함" aria-label="미국 시간외 거래 포함">${icon(Sun)}시간외</button>
+      <button type="button" data-action="extended" title="야간·프리마켓·애프터마켓 포함" aria-label="미국 시간외 거래 포함">${icon(Sun)}시간외</button>
       <div class="ec-group ec-actions">
         <button type="button" data-action="settings" title="지표 설정">${icon(Settings2)}지표 설정</button>
         ${button("reload","시세 다시 조회",RefreshCw)}
@@ -445,12 +449,14 @@ function mountPanel(host, view, board, prefs, index) {
 
   view.innerHTML = `
     <div class="ec-quote"><div><button type="button" data-action="search" title="종목 검색">${icon(ChartCandlestick)}<b data-symbol></b></button>
-      <span data-period></span><span data-name></span><strong data-price></strong><span data-return></span></div>
+      <span data-period></span><span data-name></span><span data-session hidden></span>
+      <strong data-price></strong><span data-return></span></div>
+      <small data-reference hidden><span data-regular-close></span><span data-close-change></span></small>
       <small data-status role="status"></small>${button("focus","이 차트 확대",Maximize2)}</div>
     <div class="ec-indicators">${Object.entries(defaults).map(([key,item]) =>
       `<button type="button" data-ind="${key}"><span>${item.name}</span><small></small></button>`).join("")}</div>
     <div class="ec-stage"><div class="ec-plot"></div><div class="ec-message" hidden></div></div>
-    <footer><span data-source></span><span>New York · ET</span></footer>`;
+    <footer><span data-source></span><span>Seoul · KST</span></footer>`;
   const input = $(".ec-symbol input"), menu = $(".ec-results"), settings = $(".ec-settings");
   const dateInput=$(".ec-calendar input");
   const shortcuts=$$("[data-range]");
@@ -705,31 +711,49 @@ function mountPanel(host, view, board, prefs, index) {
   function quote(bars, isMinute, data, snapshot) {
     const bar = bars.at(-1), prev = bars.at(-2);
     const market = current.market;
-    const prior=bar.previousClose ?? prev?.close;
-    const delta = prev && (market?.yield ? (bar.close-prior)*100 : (bar.close/prior-1)*100);
+    const extra=live && bar.session && bar.session!=="정규장";
+    const prior=extra ? bar.regularClose : bar.previousClose ?? prev?.close;
+    const delta=market?.yield ? (bar.close-prior)*100 : (bar.close/prior-1)*100;
+    const session=$("[data-session]"),reference=$("[data-reference]");
+    session.hidden=reference.hidden=!extra;
+    session.textContent=extra ? bar.session : "";
+    $("[data-regular-close]").textContent=extra ? "정규장 종가 "+(prior>0 ? price(prior) : "미수신") : "";
+    const regularChange=data?.closeChange ?? (bar.session==="애프터마켓" && data?.previousClose>0
+      ? (prior/data.previousClose-1)*100 : null);
+    const closeChange=$("[data-close-change]");
+    closeChange.textContent=extra && Number.isFinite(regularChange) ?
+      " "+(regularChange>0?"+":"")+regularChange.toFixed(2)+"%" : "";
+    closeChange.className=regularChange>0?"pos":regularChange<0?"neg":"";
+    reference.title=extra && data?.closeDate ? data.closeDate+" 미국 거래일" : "";
     $("[data-price]").textContent = current.kr ? "₩"+bar.close.toLocaleString("en-US") :
       market ? bar.close.toLocaleString("en-US",{minimumFractionDigits:market.precision,maximumFractionDigits:market.precision})+(market.yield?"%":"") : price(bar.close);
     const change = $("[data-return]");
     change.className = delta>=0 ? "pos" : "neg";
-    change.textContent = prev ? (delta>=0?"+":"")+(market?.yield ? delta.toFixed(1)+"bp" : delta.toFixed(2)+"%") : "";
-    change.title = bar.previousClose!=null ? "전일 종가 대비" : "직전 봉 종가 대비";
+    change.textContent = Number.isFinite(delta) ? (delta>=0?"+":"")+(market?.yield ? delta.toFixed(1)+"bp" : delta.toFixed(2)+"%") : "";
+    change.title = extra ? "정규장 종가 대비" : bar.previousClose!=null ? "전일 종가 대비" : "직전 봉 종가 대비";
     const delayed=current.symbol.endsWith("=F") || snapshot?.delayed;
-    $("[data-status]").textContent = bar.liveAt ? ny.format(bar.liveAt)+" ET · "+(delayed?"지연 시세":bar.session || "최근 시세") :
-      isMinute ? ny.format(bar.through)+" ET · "+bar.session+" · 지연 가능" :
-      bar.through+" · 종가"+(bars.some(b=>b.closeOnly) ? " · 선 차트" : "");
-    $("footer span:last-child").textContent = current.kr ? "Seoul · KST" : "New York · ET";
-    $("[data-source]").textContent = live ? "Yahoo · 장중 15초 조회 · 지연 가능" :
+    const now=Date.now(),status=$("[data-status]");
+    const missingNight=live && prefs.extended && !current.index && stockHours(now).session==="야간" && !data?.nightStart;
+    const closeAt=live && data?.regularAt && bar.through===new Date(data.regular[0][0]*1000).toISOString().slice(0,10)
+      ? data.regularAt : null;
+    const at=bar.liveAt ?? (isMinute ? bar.through : closeAt);
+    const old=missingNight || (live && at && now-at>120000);
+    const label=missingNight ? "야간 미수신 · 이전 시세" : old ? "마지막 시세" : delayed ? "지연 시세" :
+      extra ? "" : bar.session || (closeAt?"정규장 종가":"최근 시세");
+    status.classList.toggle("ec-stale",!!old);
+    status.textContent = at ? [label,kst.format(at)+" KST"].filter(Boolean).join(" · ") :
+      (missingNight ? "야간 미수신 · " : "")+bar.through+" · 종가"+(bars.some(b=>b.closeOnly) ? " · 선 차트" : "");
+    $("[data-source]").textContent = live ? (data?.nightStart?"CNBC 야간 · 과거 Yahoo":"Yahoo")+" · 장중 15초 조회 · 지연 가능" :
       macroData ? (snapshot?.source || (market.tradeweb?"Tradeweb · CNBC":data?.liveSource || "Yahoo Finance"))+" · 장중 15초 조회" :
       data?.tradeweb ? "Tradeweb · CNBC"+(market.source?" / 과거 Yahoo":"")+" · 1분마다 조회" :
       data?.liveSource ? data.liveSource+" / 과거 Yahoo · 1분마다 조회" :
       current.kr ? "Yahoo Finance · KRX" : isMinute ? "Yahoo Finance · 분봉 · 1분마다 조회" :
       current.remote ? "Yahoo Finance · "+(market ? market.source || current.symbol : "ETF") :
       "EG Dashboard · "+(current.index ? "Index Trend":"RS");
-    if (bar.noExtendedVolume) $("[data-status]").textContent+=" · 시간외 거래량 미제공";
-    $("[data-price]").title = $("[data-status]").textContent+" · "+$("[data-source]").textContent;
-    const overnight=!!market && current.symbol!=="^VIX";
-    dateInput.min=tradingDate(bars[0],overnight);
-    dateInput.max=tradingDate(bar,overnight);
+    if (bar.noExtendedVolume) status.textContent+=isMinute?" · 현재 봉 거래량 미제공":" · 시간외 거래량 미제공";
+    $("[data-price]").title = [reference.textContent,status.textContent,$("[data-source]").textContent].filter(Boolean).join(" · ");
+    dateInput.min=displayDay(bars[0]);
+    dateInput.max=displayDay(bar);
     dateInput.disabled=false;
     const vol = $('[data-ind="VOL"]');
     vol.disabled = !bars.some(b => b.volume>0);
@@ -769,6 +793,7 @@ function mountPanel(host, view, board, prefs, index) {
       $("[data-period]").textContent = intervals[frame]+(interval ? "" : "봉");
       $("[data-name]").textContent = current.title;
       for(const el of $$("[data-price],[data-return],[data-status],[data-source]")) el.textContent="";
+      $("[data-session]").hidden=$("[data-reference]").hidden=true;
       $("[data-price]").removeAttribute("title");
       for(const el of $$("[data-frame]")) {
         setPressed(el,el.dataset.frame===frame);
@@ -803,10 +828,11 @@ function mountPanel(host, view, board, prefs, index) {
       const readQuote=background && tracked ? board.readMacro(ticker,force) : null;
       if (background && live) {
         request=new AbortController();
-        data=await fetchBars(ticker,interval?"live1m":"live",request.signal,force);
+        const feed=includeExtended && stockHours(started).session==="야간" ? "night" : "live";
+        data=await fetchBars(ticker,feed+(interval?"1m":""),request.signal,force);
         if (token!==sequence || signal.aborted) return;
         bars=live(data);
-        if (!bars) return;
+        if (!bars) throw new Error("No newer session prices");
       } else if (!interval && !current.remote) {
         const result = current.kr ? koreanHistory(ticker,frame) : board.history(current,frame);
         bars = Array.isArray(result) ? result : await result;
@@ -852,7 +878,12 @@ function mountPanel(host, view, board, prefs, index) {
       quote(bars,interval,data,snapshot);
     } catch(error) {
       if (token!==sequence || signal.aborted) return;
-      if (background) $("[data-source]").textContent = "갱신 지연 · 마지막 조회 유지";
+      if (background) {
+        $("[data-source]").textContent = "갱신 지연 · 마지막 조회 유지";
+        const status=$("[data-status]");
+        if (!status.classList.contains("ec-stale")) status.textContent="갱신 지연 · "+status.textContent;
+        status.classList.add("ec-stale");
+      }
       else {
         message.textContent = ticker+" · "+intervals[frame]+"봉 데이터 미수신";
         message.insertAdjacentHTML("beforeend",button("reload","다시 조회",RefreshCw));

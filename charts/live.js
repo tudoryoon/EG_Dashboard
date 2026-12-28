@@ -1,16 +1,10 @@
 import {feeds,intraday,periodKey} from "./series.js";
-
-const eastern=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",
-  weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+import {stockHours} from "./stock-hours.js";
 
 export function pollDelay(now,extended) {
-  const {weekday,hour,minute}=Object.fromEntries(eastern.formatToParts(now).map(p=>[p.type,p.value]));
-  const time=Number(hour)*60+Number(minute);
-  const weekdaySession=weekday!=="Sat" && weekday!=="Sun";
-  if (weekdaySession && time>=(extended?240:570) && time<(extended?1205:965)) return 15000;
-  // Keep a slow check for delayed closes, waking on the next minute near the open.
-  const untilOpen=(extended?240:570)-time;
-  return weekdaySession && untilOpen>0 && untilOpen<=5 ? 15000 : 300000;
+  const {minute,closed,close}=stockHours(now);
+  if (!closed && minute>=(extended?-180:565) && minute<close+(extended?245:5)) return 15000;
+  return 300000-now%300000;
 }
 
 function dailyUpdate(base,data,frame,extended,date) {
@@ -40,28 +34,49 @@ function dailyUpdate(base,data,frame,extended,date) {
   }
   bar.through=date;
   bar.pending=!sameDay;
-  bar.session=!extra ? "정규장" : extra[0]<open ? "프리마켓" : "애프터마켓";
+  bar.session=!extra ? "정규장" : data.nightStart ? "야간" : extra[0]<open ? "프리마켓" : "애프터마켓";
   bar.liveAt=extra ? extra[0]*1000 : data.regularAt ?? regular[0]*1000;
   bar.noExtendedVolume=!!extra && extra[5]==null;
+  if (extra) {
+    bar.regularClose=extra[0]>=close ? data.regularPrice ?? regular?.[4] ?? (sameDay ? last.close : undefined)
+      : data.previousClose ?? (!sameDay ? last.close : undefined);
+  } else delete bar.regularClose;
   return [...(samePeriod?base.slice(0,-1):base),bar];
 }
 
 // Rebuild from an immutable baseline, carrying only the regular close
 // into the next daily, weekly or monthly calculation.
 export function liveSeries(history,frame,extended) {
-  let base=history, day, settled, latest=0;
+  let base=history, day, settled, latest=0, nightHistory;
   return data=>{
     const date=new Date(data.regular[0][0]*1000).toISOString().slice(0,10);
     const stamp=data.rows.at(-1)[0];
     if (stamp<latest) return null;
     latest=stamp;
-    if (day && date>day && settled) base=settled;
+    // A quote may arrive while the minute service is unavailable. Preserve
+    // previous bars and replace cumulative volume instead of adding it.
+    if (data.nightStart && data.tickOnly && data.nightStart===nightHistory?.nightStart) {
+      const rows=nightHistory.rows.slice();
+      const last=rows.at(-1),tick=data.rows[0];
+      if (feeds[frame] && Math.floor(last[0]/60)!==Math.floor(tick[0]/60)) rows.push(tick);
+      else rows[rows.length-1]=[stamp,last[1],Math.max(last[2],tick[2]),Math.min(last[3],tick[3]),
+        tick[4],tick[5] ?? last[5]];
+      data={...data,rows};
+    }
+    nightHistory=data.nightStart ? data : undefined;
+    // Keep observed overnight bars when the regular feed takes over at 04:00 ET.
+    if (settled && (date>day || (!data.nightStart && settled.at(-1).session==="야간"))) base=settled;
     day=date;
     if (feeds[frame]) {
       const tail=intraday(data,frame,extended);
       if (!tail.length || tail.at(-1).timestamp<base.at(-1).timestamp) return null;
       const last=tail.at(-1);
       last.noExtendedVolume=last.session!=="정규장" && last.volume==null;
+      if (last.session!=="정규장") {
+        const regular=last.session==="애프터마켓" ? data.regularPrice : data.previousClose;
+        last.regularClose=regular ?? tail.findLast(b=>b.session==="정규장")?.close ??
+          base.findLast(b=>b.session==="정규장")?.close;
+      }
       const first=base.findIndex(b=>b.timestamp>=tail[0].timestamp);
       settled=(first<0?base:base.slice(0,first)).concat(tail);
       return settled;

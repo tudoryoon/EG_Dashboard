@@ -217,6 +217,24 @@ body:has(.eg-chart.ec-expanded) {overflow:hidden}
 .ec-quote .pos {color:var(--rise)}
 .ec-quote .neg {color:var(--fall)}
 .ec-quote small,.ec-view footer {font-size:12px; color:var(--muted)}
+.ec-quote [data-session] {font-size:12px; font-weight:650; color:var(--hot); white-space:nowrap}
+.ec-quote [data-reference] {margin-left:6px; white-space:nowrap; padding-left:10px; border-left:1px solid var(--edge)}
+.ec-quote [data-status] {font-variant-numeric:tabular-nums; word-break:keep-all; overflow-wrap:anywhere}
+.ec-quote .ec-stale {color:#a85a07}
+.ec-dark .ec-quote .ec-stale {color:#f0bf77}
+@container chart-panel (max-width:850px) {
+  .ec-quote:has([data-session]:not([hidden])) [data-name] {display:none}
+  .ec-view .ec-quote [data-reference] {padding-left:6px; margin-left:2px; font-size:11px}
+}
+@container chart-panel (max-width:380px) {
+  .ec-quote [data-close-change] {display:none}
+  .ec-quote:has([data-session]:not([hidden])) [data-period] {display:none}
+  .ec-view .ec-quote [data-reference] {border:0; padding:0; margin:0}
+  .ec-quote [data-session] {font-size:11px}
+}
+@container chart-panel (max-height:220px) and (min-width:470px) {
+  .ec-split .ec-view .ec-quote:has([data-session]:not([hidden])) [data-reference] {order:3; width:100%; border:0; padding-left:0}
+}
 .ec-indicators {flex-wrap:wrap; padding:1px 9px 5px}
 .ec-indicators button {font-size:12px; height:26px; color:var(--muted)}
 .ec-indicators small {display:flex; font-size:11px; gap:6px}

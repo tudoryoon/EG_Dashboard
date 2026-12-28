@@ -53,6 +53,9 @@ export function sessionFeed(result,symbol,interval,now=Date.now()) {
     regular[4]=price;
   }
   const data={symbol,interval,regular:[[open,close]],rows:minutes};
+  const previous=meta.previousClose ?? meta.chartPreviousClose;
+  if (previous>0) data.previousClose=previous;
+  if (matching) data.regularPrice=price;
   if (interval==="live1m") return data;
 
   // Send only the three session totals for daily/weekly/monthly panels.

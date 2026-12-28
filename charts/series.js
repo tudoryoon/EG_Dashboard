@@ -142,9 +142,9 @@ export function intraday(data, frame, extended) {
     if (i === data.regular.length) break;
     const [open, close] = data.regular[i];
     // Futures and DXY have overnight quotes. Never apply US equity trading hours to them.
-    const pre = market ? open : open - 330*60, post = market ? close : open + 630*60;
+    const pre = market ? open : data.nightStart ?? open - 330*60, post = market ? close : open + 630*60;
     if (t < pre || t >= post) continue;
-    const session = t < open ? "프리마켓" : t < close ? "정규장" : "애프터마켓";
+    const session = data.nightStart ? "야간" : t < open ? "프리마켓" : t < close ? "정규장" : "애프터마켓";
     if (!extended && session !== "정규장") continue;
     const base = t < open ? pre : t < close ? open : close;
     const time = base + Math.floor((t - base) / seconds) * seconds;
@@ -152,6 +152,7 @@ export function intraday(data, frame, extended) {
     if (data.interval!=="live1m" && t % 60 !== 0 && bars.at(-1)?.timestamp === time*1000) continue;
     merge(bars,time*1000,o,h,l,c,v,session);
     bars.at(-1).through = t*1000;
+    if (data.nightStart) bars.at(-1).tradeDate=new Date(open*1000).toISOString().slice(0,10);
   }
   return bars;
 }

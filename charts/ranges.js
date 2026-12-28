@@ -8,10 +8,18 @@ const eastern = new Intl.DateTimeFormat("sv-SE",{
 
 export function tradingDate(bar, overnight) {
   if (typeof bar.through==="string") return bar.through;
+  if (bar.tradeDate) return bar.tradeDate;
   const stamp=eastern.format(bar.through);
   const day=stamp.slice(0,10);
   if (!overnight || Number(stamp.slice(-2))<18) return day;
   return new Date(Date.parse(day)+86400000).toISOString().slice(0,10);
+}
+
+// Calendar navigation follows the visible axis. Daily bars use a stable
+// synthetic timestamp for saved drawings, not an intraday execution time.
+export function displayDay(bar) {
+  return typeof bar.through==="string" ? bar.through :
+    new Date(bar.timestamp+9*3600000).toISOString().slice(0,10);
 }
 
 // Work back from the latest available bar, not today's date. Count trading sessions

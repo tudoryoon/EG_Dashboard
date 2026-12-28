@@ -1,6 +1,6 @@
-import {init, dispose, registerIndicator, registerOverlay} from "klinecharts";
+import {init, dispose, registerIndicator, registerOverlay,utils} from "klinecharts";
 import {RSI} from "technicalindicators/lib/oscillators/RSI.js";
-import {rangeCount,tradingDate} from "./ranges.js";
+import {rangeCount,displayDay} from "./ranges.js";
 import {macro} from "./macro.js";
 import {dailyMomentum,momentumDefaults,momentumIndicator,projectMomentum,ratingDefaults} from "./momentum.js";
 import {ratingIndicator} from "./rating.js";
@@ -53,8 +53,16 @@ function smaReadout({indicator,crosshair,bounding}) {
 }
 
 export function makeEngine(node, prefs, onTool, onChange, onRange, onRating) {
-  const chart = init(node, {locale:"en-US",timezone:"America/New_York"});
   let bars = [], closeOnly = false, selected, drawing, locked = false, hidden = false;
+  const chart = init(node, {locale:"en-US",timezone:"Asia/Seoul",customApi:{
+    formatDate(formatter,timestamp,format) {
+      if (typeof bars.at(-1)?.through!=="string") return utils.formatDate(formatter,timestamp,format);
+      const date=new Date(timestamp).toISOString().slice(0,10);
+      if (format==="YYYY") return date.slice(0,4);
+      if (format==="YYYY-MM") return date.slice(0,7);
+      return format==="MM-DD" || format==="HH:mm" ? date.slice(5) : date;
+    }
+  }});
   let drawings = new Map();
   let range="";
   const overnight=()=>macro.has(prefs.ticker) && prefs.ticker!=="^VIX";
@@ -259,7 +267,7 @@ export function makeEngine(node, prefs, onTool, onChange, onRange, onRating) {
   }
   function goTo(day) {
     if (!day || !bars.length) return;
-    const index=bars.findIndex(b=>tradingDate(b,overnight())>=day);
+    const index=bars.findIndex(b=>displayDay(b)>=day);
     if (index<0) return;
     clearRange();
     const width=chart.getSize("candle_pane","main").width;

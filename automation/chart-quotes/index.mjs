@@ -1,6 +1,8 @@
 // Independent public price reader. No tokens, user credentials or dispatcher bindings.
 import {macro,macroWatch} from "../../charts/macro.js";
 import {sessionFeed} from "./live.mjs";
+import {nightFeed} from "./night.mjs";
+import {stockHours} from "../../charts/stock-hours.js";
 import {jsonFeed,marketDaily,marketSnapshot,treasuryBars,treasuryUrl} from "./markets.mjs";
 
 const ORIGIN = "https://tudoryoon.github.io";
@@ -70,7 +72,10 @@ export default {
     if (request.method !== "GET" || (!snapshot && (url.pathname !== "/bars" || !source))) {
       return new Response(null, {status: 400, headers});
     }
+    const night=!snapshot && liveInterval(interval) && !symbol.startsWith("^") &&
+      url.searchParams.get("extended")==="1" ? stockHours(Date.now()) : null;
     url.search = snapshot ? new URLSearchParams({symbols:symbols.join(",")}) : new URLSearchParams({symbol, interval});
+    if (night?.session==="야간") url.searchParams.set("extended","1");
     const cache = caches.default;
     const cached = await cache.match(url.href);
     if (cached) return cached;
@@ -81,7 +86,10 @@ export default {
       const macroDay=interval==="1d" && macroWatch.has(symbol);
       let data;
       if (snapshot) data=await marketSnapshot(symbols);
-      else if (liveInterval(interval)) data=sessionFeed((await jsonFeed(source)).chart.result[0],symbol,interval);
+      else if (liveInterval(interval)) {
+        if (night?.session==="야간") data=await nightFeed(symbol,interval,night);
+        if (!data) data=sessionFeed((await jsonFeed(source)).chart.result[0],symbol,interval);
+      }
       else if (treasury) data=await treasuryBars(symbol,interval,market.source ? history() : null);
       else if (macroDay) data=await marketDaily(symbol,history());
       else data=await history();
