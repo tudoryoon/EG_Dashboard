@@ -13,7 +13,7 @@ window.studySpcxBondData = {
     "name": "SpaceX 5.350% Senior Unsecured Notes 2031 (144A)"
   },
   "updatedAt": "2026-12-24",
-  "checkedAt": "2026-12-28T00:54:11+00:00",
+  "checkedAt": "2026-12-28T21:24:07+00:00",
   "defaultRange": "3m",
   "source": {
     "name": "iShares LQD official holdings",
@@ -27,18 +27,20 @@ window.studySpcxBondData = {
   },
   "coverage": {
     "startDate": "2026-06-26",
-    "endDate": "2026-12-25",
+    "endDate": "2026-12-28",
     "missingWeekdays": [
       "2026-07-03",
       "2026-09-07",
       "2026-11-26",
-      "2026-12-25"
+      "2026-12-25",
+      "2026-12-28"
     ],
     "unavailableDates": [
       "2026-07-03",
       "2026-09-07",
       "2026-11-26",
-      "2026-12-25"
+      "2026-12-25",
+      "2026-12-28"
     ],
     "notHeldDates": [],
     "errors": [],
@@ -1313,7 +1315,7 @@ window.studySpcxBondData = {
       "yieldToWorstPct": 7.46,
       "sourceUrl": "https://www.ishares.com/us/products/239566/ishares-iboxx-investment-grade-corporate-bond-etf/latest-holdings.csv",
       "firstCollectedAt": "2026-12-25T21:23:38+00:00",
-      "lastCollectedAt": "2026-12-28T00:54:11+00:00"
+      "lastCollectedAt": "2026-12-28T21:24:07+00:00"
     }
   ]
 };
