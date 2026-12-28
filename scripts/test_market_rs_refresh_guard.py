@@ -42,6 +42,18 @@ class RefreshPlanTest(unittest.TestCase):
                 self.assertEqual([key for key in REFRESH_KEYS if result[key]], ["refresh_breadth"])
                 self.assertTrue(result["should_run"])
 
+    def test_index_only_refresh_cannot_hide_stale_or_missing_stock_scores(self):
+        self.rs["rows"] = [{"ticker": "AAPL"}, {"ticker": "MSFT"}, {"ticker": "INDEX", "isIndex": True}]
+        self.trend["rows"] = {"all": [{"ticker": "AAPL", "asOfDate": "2026-11-02"}]}
+        self.assertTrue(self.plan(prices_only=True)["refresh_trend"])
+        stale = {"ticker": "MSFT", "asOfDate": "2026-10-30"}
+        self.trend["rows"]["all"].append(stale)
+        plan = self.plan(prices_only=True)
+        self.assertTrue(plan["refresh_trend"])
+        self.assertFalse(plan["refresh_rs"])
+        stale["asOfDate"] = "2026-11-02"
+        self.assertFalse(self.plan(prices_only=True)["refresh_trend"])
+
     def test_current_rs_does_not_hide_stale_trend(self):
         self.trend["updatedAt"] = "2026-10-30"
         result = self.plan()

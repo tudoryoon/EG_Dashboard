@@ -52,6 +52,14 @@ def build_refresh_plan(
     session = max(latest_session, price_session(rs))
     rs_partial = (rs.get("refreshScope") or {}).get("mode") == "daily-briefing-priority"
     trend_partial = (trend.get("refreshScope") or {}).get("mode") == "daily-briefing-priority"
+    # A targeted index refresh can advance the shared date and pad other
+    # histories with nulls. Require a dated score row for each current stock.
+    if not trend_partial and session and rs.get("rows"):
+        trend_dates = {row["ticker"]: row.get("asOfDate") for row in (trend.get("rows") or {}).get("all", [])}
+        trend_partial = any(
+            trend_dates.get(row["ticker"], "") != session
+            for row in rs["rows"] if not row.get("isIndex")
+        )
     refresh_rs = force or rs_partial or not price_session(rs) or price_session(rs) < session
     refresh_trend = refresh_rs or trend_partial or not price_session(trend) or price_session(trend) < session
     # A prices-only recovery can publish RS without rebuilding the breadth series.

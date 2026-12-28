@@ -160,6 +160,10 @@ SYMBOL_ALIASES = {
     "MOGA": "MOG-A",
 }
 TERMINAL_SKIP_TICKERS = {
+    # Nasdaq ECA 2026-984 and 2026-985: last traded Dec 24, halted
+    # throughout the Dec 28 merger session, suspended effective Dec 29.
+    "SMTI",
+    "VRNS",
     # Nasdaq ECA 2026-932: FULC stopped trading after the Dec 14 close.
     # The change-of-control merger and 1-for-30 reverse split created SLTE.
     "FULC",

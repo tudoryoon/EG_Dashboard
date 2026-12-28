@@ -18,6 +18,13 @@ class TerminalAcquisitionTests(unittest.TestCase):
         result = rs.read_cached_universe(existing)
         self.assertEqual(result["ticker"].tolist(), ["HZN"])
 
+    def test_december_28_completed_mergers(self):
+        cached = {"rows": [{"ticker": ticker, "name": ticker, "memberships": {"russell2000": True}}
+                           for ticker in ("SMTI", "VRNS", "MDXG", "PFPT")]}
+        self.assertEqual(set(rs.read_cached_universe(cached)["ticker"]), {"MDXG", "PFPT"})
+        self.assertTrue(rs.is_terminal_symbol("SMTI"))
+        self.assertTrue(rs.is_terminal_symbol("VRNS"))
+
     def test_closed_names_cannot_reenter_through_manual_universe(self):
         self.assertTrue(rs.is_terminal_symbol("LXFR"))
         self.assertTrue(rs.is_terminal_symbol("BIPC"))
