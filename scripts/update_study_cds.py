@@ -323,12 +323,13 @@ def find_prior_value(values: list[float | None], latest_index: int, sessions: in
 def build_payload(
     daily_map: dict[str, dict[str, dict[str, Any]]],
     latest_file_date: date,
+    issuers: dict[str, dict[str, Any]] = ISSUERS,
 ) -> dict[str, Any]:
     start_date = latest_file_date - timedelta(days=LOOKBACK_DAYS)
     dates = weekday_dates(start_date, latest_file_date)
     items: dict[str, Any] = {}
 
-    for issuer, meta in ISSUERS.items():
+    for issuer, meta in issuers.items():
         observed: list[float | None] = []
         low_values: list[float | None] = []
         high_values: list[float | None] = []

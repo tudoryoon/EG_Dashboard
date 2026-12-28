@@ -34,8 +34,20 @@ items.spcx.latest.bps = 265;
 context.renderStudyCdsOverview();
 assert.ok(rootElement.innerHTML.includes('7개사 중앙값'));
 assert.ok(rootElement.innerHTML.includes('SPCX 265bp'));
+const sbg = items.sbg = {
+  ticker: 'SBG', currency: 'JPY', name: 'SoftBank Group', asOf: '2026-10-24',
+  dates: ['2026-10-22', '2026-10-23'], values: [525, 525], observedBps: [525, null],
+  trades: [[{kind: 'estimated', notionalJpy: 250000000, spreadBps: 525}], []],
+  latest: {bps: 525, observedDate: '2026-10-22', directTrades1y: 0, allTrades1y: 1}
+};
+context.renderStudyCdsOverview();
+assert.ok(rootElement.innerHTML.includes('data-study-cds-chart="SBG"'));
+assert.ok(rootElement.innerHTML.includes('data-study-cds-company="SBG"'));
+assert.ok(rootElement.innerHTML.includes('최근 추정치'));
+assert.ok(rootElement.innerHTML.includes('USD 7개사 중앙값'));
+assert.ok(rootElement.innerHTML.includes('SPCX 265bp'));
 assert.match(source, /studyCdsCompanySelection: Object\.values\(studyCdsData\.items \?\? \{\}\)/);
-for (const name of ['formatStudyCdsBps', 'getStudyCdsFreshness', 'getStudyCdsPayload', 'createStudyCdsChart', 'createStudyCdsComparisonChart']) {
+for (const name of ['formatStudyCdsBps', 'getStudyCdsFreshness', 'getStudyCdsPayload', 'getStudyCdsTickSet', 'createStudyCdsChart', 'createStudyCdsComparisonChart']) {
   const offset = source.indexOf(`function ${name}(`);
   vm.runInContext(source.slice(offset, source.indexOf('\nfunction ', offset + 1)), context);
 }
@@ -43,6 +55,8 @@ assert.equal(context.formatStudyCdsBps(null), '-');
 assert.equal(context.getStudyCdsFreshness({staleDays: null}).label, '관측 없음');
 context.charts = [];
 context.Chart = function(_, config) { this.config = config; };
+context.getMacroTickIndexes = () => [0, 1, 22, 43];
+assert.deepEqual([...context.getStudyCdsTickSet(Array(63), '3m', 640)], [1, 22, 43]);
 context.getMacroTickIndexes = () => [];
 context.getStudyCdsIndexPayload = () => null;
 context.studyCdsData.dates = ['2026-10-21', '2026-10-22', '2026-10-23'];
@@ -58,4 +72,11 @@ const combo = context.charts[1].config;
 assert.equal(JSON.stringify(combo.data.datasets[0].data), '[null,250,250]');
 assert.equal(JSON.stringify(combo.data.datasets[0].pointRadius), '[0,2.1,0]');
 assert.ok(combo.options.plugins.tooltip.callbacks.label({dataIndex: 2, parsed: {y: 250}, dataset: combo.data.datasets[0]}).includes('이월'));
+context.createStudyCdsChart({}, sbg, '1y');
+const tip = context.charts[2].config.options.plugins.tooltip.callbacks;
+assert.match(tip.afterLabel({dataIndex: 0})[0], /선급금 환산.*¥250,000,000/);
+context.createStudyCdsComparisonChart({}, [sample, sbg], '1y', []);
+const aligned = context.charts[3].config.data.datasets[1];
+assert.equal(JSON.stringify(aligned.data), '[null,525,525]');
+assert.match(aligned.label, /JPY 추정/);
 console.log('CDS company selection and summary tests passed');

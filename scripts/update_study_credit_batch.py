@@ -18,6 +18,8 @@ def main(backfill=False):
         run_task("Treasury-matched G-spreads", "update_study_credit_spreads.py", ["data/study-credit-spreads-data.js"], 180),
         run_task("DTCC CDS", "update_study_cds.py", ["data/study-cds-data.js"], 1080,
                  script_args=["--backfill"] if backfill else []),
+        run_task("SoftBank Group JPY 5Y CDS", "update_study_sbg_cds.py", ["data/study-sbg-cds-data.js"], 600,
+                 script_args=["--backfill"] if backfill else []),
     ]
     changed = [file for result in results for file in result["changed"]]
     failures = sum(result["status"] == "failed" for result in results)

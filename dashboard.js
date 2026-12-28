@@ -22,6 +22,12 @@ const studyData = window.studyData ?? { updatedAt: "", startDate: "2025-01-01", 
 const studyDataCenterDeals = window.studyDataCenterDeals ?? { updatedAt: "", scope: "", companies: [], statusLegend: [], deals: [] };
 const studyEtfFlowData = window.studyEtfFlowData ?? { updatedAt: "", startDate: "", defaultRange: "ytd", ranges: [], methodology: {}, sources: [], items: {} };
 const studyCdsData = window.studyCdsData ?? { updatedAt: "", generatedAt: "", startDate: "", defaultRange: "1y", ranges: [], source: {}, methodology: {}, dates: [], items: {} };
+const sbgCds = window.studySbgCdsData;
+if (sbgCds?.item && sbgCds.dates?.length) {
+  studyCdsData.items = { ...studyCdsData.items, sbg: {
+    ...sbgCds.item, currency: "JPY", dates: sbgCds.dates, asOf: sbgCds.updatedAt,
+  } };
+}
 const studyCrwvBondData = window.studyCrwvBondData ?? { observations: [], source: {}, bond: {} };
 const studyCreditSpreadsData = window.studyCreditSpreadsData ?? { items: {}, treasury: {} };
 const studyCreditBondData = {
@@ -442,7 +448,7 @@ const state = {
   studyCreditBondTicker: "CRWV",
   studyCreditBondMode: "ytm",
   studyCdsIndexSelection: ["sox"],
-  studyCdsCompanySelection: Object.values(studyCdsData.items ?? {}).map((item) => item.ticker),
+  studyCdsCompanySelection: Object.values(studyCdsData.items ?? {}).filter((item) => item.currency !== "JPY").map((item) => item.ticker),
   studyEtfFlowRange: studyEtfFlowData.defaultRange ?? "ytd",
   studyDataCenterCompany: "All",
   studyDataCenterSort: "dateDesc",
@@ -19135,18 +19141,29 @@ function formatStudyCdsNotional(value, isCapped = false) {
   return `$${numeric.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
 }
 
-function getStudyCdsPayload(item, rangeKey) {
-  const dates = studyCdsData.dates ?? [];
+function getStudyCdsPayload(item, rangeKey, comparisonDates) {
+  const dates = item.dates ?? studyCdsData.dates ?? [];
   const range = (studyCdsData.ranges ?? []).find((option) => option.key === rangeKey);
   const sessionCount = rangeKey === "1y" ? dates.length : Number(range?.sessions) || dates.length;
-  const startIndex = Math.max(0, dates.length - sessionCount);
+  const labels = comparisonDates ?? dates.slice(-sessionCount);
+  const byDate = new Map(dates.map((date, index) => [date, index]));
+  const align = (values) => labels.map((date) => values?.[byDate.get(date)] ?? null);
   return {
-    labels: dates.slice(startIndex),
-    values: (item.values ?? []).slice(startIndex),
-    observed: (item.observedBps ?? []).slice(startIndex),
-    directTradeCounts: (item.directTradeCounts ?? []).slice(startIndex),
-    directTrades: (item.directTrades ?? []).slice(startIndex),
+    labels,
+    values: align(item.values),
+    observed: align(item.observedBps),
+    trades: align(item.trades ?? item.directTrades),
+    tradeCounts: align(item.directTradeCounts),
   };
+}
+
+function getStudyCdsTickSet(labels, rangeKey, width) {
+  const ticks = new Set(getMacroTickIndexes(labels, rangeKey, width));
+  // A rolling window can start just one session before a month boundary.
+  const minGap = Math.ceil(50 * (labels.length - 1) / Math.max(100, width - 80));
+  const second = [...ticks][1];
+  if (ticks.has(0) && second < minGap) ticks.delete(0);
+  return ticks;
 }
 
 function createStudyCdsChart(canvas, item, rangeKey) {
@@ -19157,7 +19174,7 @@ function createStudyCdsChart(canvas, item, rangeKey) {
   if (!payload.labels.length || !payload.values.some(Number.isFinite)) {
     return;
   }
-  const tickSet = new Set(getMacroTickIndexes(payload.labels, rangeKey, canvas.clientWidth ?? 0));
+  const tickSet = getStudyCdsTickSet(payload.labels, rangeKey, canvas.clientWidth ?? 0);
   const pointRadius = payload.observed.map((value) => (Number.isFinite(value) ? 2.8 : 0));
   const pointHoverRadius = payload.observed.map((value) => (Number.isFinite(value) ? 5 : 3));
   const chart = new Chart(canvas, {
@@ -19199,22 +19216,29 @@ function createStudyCdsChart(canvas, item, rangeKey) {
             label: (context) => {
               const index = context.dataIndex;
               const isObserved = Number.isFinite(payload.observed[index]);
-              const tradeCount = Number(payload.directTradeCounts[index]) || 0;
+              const tradeCount = payload.trades[index]?.length || Number(payload.tradeCounts[index]) || 0;
               return isObserved
-                ? `일별 중앙값 ${formatStudyCdsBps(context.parsed.y)} · 직접 거래 ${tradeCount}건`
+                ? `일별 중앙값 ${formatStudyCdsBps(context.parsed.y)} · ${item.currency === "JPY" ? "산출" : "직접 거래"} ${tradeCount}건`
                 : `${formatStudyCdsBps(context.parsed.y)} · 직전 관측값 이월`;
             },
             afterLabel: (context) => {
-              const trades = payload.directTrades[context.dataIndex] ?? [];
+              const trades = payload.trades[context.dataIndex] ?? [];
               if (!trades.length) {
                 return "";
+              }
+              if (item.currency === "JPY") {
+                return trades.map((trade) => {
+                  const amount = trade.notionalJpy ? ` · ¥${trade.notionalJpy.toLocaleString("en-US")}` : "";
+                  const kind = trade.kind === "estimated" ? "선급금 환산" : "직접 보고";
+                  return `${kind} ${formatStudyCdsBps(trade.spreadBps)}${amount}`;
+                });
               }
               return trades.map((trade, index) => (
                 `#${index + 1} ${formatStudyCdsBps(trade.spreadBps)} · ${formatStudyCdsNotional(trade.notionalUsd, trade.isCapped)}`
               ));
             },
             footer: (itemsForDate) => {
-              const trades = payload.directTrades[itemsForDate[0]?.dataIndex] ?? [];
+              const trades = payload.trades[itemsForDate[0]?.dataIndex] ?? [];
               return trades.some((trade) => trade.isCapped) ? "$5M+는 DTCC 공개 상한" : "";
             },
           },
@@ -19265,12 +19289,16 @@ function createStudyCdsComparisonChart(canvas, items, rangeKey, selectedIndexKey
   if (!canvas || typeof Chart === "undefined" || !items.length) {
     return;
   }
-  const payloads = items.map((item) => getStudyCdsPayload(item, rangeKey));
-  const labels = payloads[0]?.labels ?? [];
+  // Independent collectors may finish on different dates. Never align by array position.
+  const newest = items.reduce((a, b) => (
+    (a.dates ?? studyCdsData.dates).at(-1) >= (b.dates ?? studyCdsData.dates).at(-1) ? a : b
+  ));
+  const labels = getStudyCdsPayload(newest, rangeKey).labels;
+  const payloads = items.map((item) => getStudyCdsPayload(item, rangeKey, labels));
   if (!labels.length) {
     return;
   }
-  const tickSet = new Set(getMacroTickIndexes(labels, rangeKey, canvas.clientWidth ?? 0));
+  const tickSet = getStudyCdsTickSet(labels, rangeKey, canvas.clientWidth ?? 0);
   const indexPayloads = selectedIndexKeys
     .map((key) => getStudyCdsIndexPayload(key, labels))
     .filter(Boolean);
@@ -19290,7 +19318,7 @@ function createStudyCdsComparisonChart(canvas, items, rangeKey, selectedIndexKey
   const cdsDatasets = items.map((item, index) => {
     const payload = payloads[index];
     return {
-      label: item.ticker,
+      label: item.currency === "JPY" ? "SBG (JPY 추정)" : item.ticker,
       data: payload.values,
       borderColor: item.color,
       backgroundColor: item.color,
@@ -19351,7 +19379,8 @@ function createStudyCdsComparisonChart(canvas, items, rangeKey, selectedIndexKey
               }
               const payload = payloads[context.dataset.cdsPayloadIndex];
               const isObserved = Number.isFinite(payload.observed[context.dataIndex]);
-              const suffix = isObserved ? "직접 관측" : "직전값 이월";
+              const estimated = payload.trades[context.dataIndex]?.some((trade) => trade.kind === "estimated");
+              const suffix = !isObserved ? "직전값 이월" : estimated ? "선급금 환산 포함" : "직접 관측";
               return `${context.dataset.label} ${formatStudyCdsBps(context.parsed.y)} · ${suffix}`;
             },
           },
@@ -19717,7 +19746,8 @@ function renderStudyCdsOverview() {
     createStudyCrwvBondChart(usOverviewRoot.querySelector("[data-study-crwv-bond-chart]"));
     return;
   }
-  const latestItems = items.filter((item) => item.latest?.bps != null && Number.isFinite(Number(item.latest.bps)));
+  const sbg = items.find((item) => item.currency === "JPY");
+  const latestItems = items.filter((item) => item !== sbg && item.latest?.bps != null && Number.isFinite(Number(item.latest.bps)));
   const sortedLatest = [...latestItems].sort((a, b) => Number(b.latest.bps) - Number(a.latest.bps));
   const medianValues = sortedLatest.map((item) => Number(item.latest.bps)).sort((a, b) => a - b);
   const medianIndex = Math.floor(medianValues.length / 2);
@@ -19739,7 +19769,7 @@ function renderStudyCdsOverview() {
   state.studyCdsIndexSelection = activeIndexKeys;
   const companyOptions = items.map((item) => ({
     key: item.ticker,
-    label: item.ticker,
+    label: item === sbg ? "SBG · JPY 추정" : item.ticker,
     color: item.color || "#20201d",
   }));
   const validCompanyKeys = new Set(companyOptions.map((option) => option.key));
@@ -19775,6 +19805,8 @@ function renderStudyCdsOverview() {
   const cardsMarkup = items.map((item) => {
     const latest = item.latest ?? {};
     const freshness = getStudyCdsFreshness(latest);
+    const isSbg = item === sbg;
+    const latestEstimated = isSbg && item.trades[item.dates.indexOf(latest.observedDate)]?.some((trade) => trade.kind === "estimated");
     const changeClass = Number(latest.change1mBps) > 0 ? "is-wider" : Number(latest.change1mBps) < 0 ? "is-tighter" : "";
     return `
       <article class="study-cds-card" style="--cds-color: ${escapeHtml(item.color || "#20201d")}">
@@ -19783,14 +19815,14 @@ function renderStudyCdsOverview() {
             <span class="study-cds-ticker">${escapeHtml(item.ticker)}</span>
             <div>
               <h3>${escapeHtml(item.name)}</h3>
-              <p>USD Senior Single-name · 5Y</p>
+              <p>${isSbg ? "JPY 선순위 · 5Y · 거래 기반 추정" : "USD Senior Single-name · 5Y"}</p>
             </div>
           </div>
           <span class="study-cds-freshness ${freshness.className}">${freshness.label}</span>
         </div>
         <div class="study-cds-metrics">
           <div>
-            <span>Latest</span>
+            <span>${latestEstimated ? "최근 추정치" : "Latest"}</span>
             <strong>${formatStudyCdsBps(latest.bps)}</strong>
           </div>
           <div>
@@ -19802,7 +19834,7 @@ function renderStudyCdsOverview() {
             <strong>${formatStudyCdsObservationDate(latest.observedDate)}</strong>
           </div>
           <div>
-            <span>1Y 직접 관측</span>
+            <span>${isSbg ? "1Y 산출일" : "1Y 직접 관측"}</span>
             <strong>${Number(latest.observedDays || 0).toLocaleString("en-US")}일</strong>
           </div>
         </div>
@@ -19810,9 +19842,11 @@ function renderStudyCdsOverview() {
           <canvas data-study-cds-chart="${escapeHtml(item.ticker)}" aria-label="${escapeHtml(item.name)} 5-year CDS transaction spread"></canvas>
         </div>
         <div class="study-cds-card-foot">
-          <span><i class="is-observed"></i>직접 관측</span>
+          <span><i class="is-observed"></i>${isSbg ? "거래일 중앙값" : "직접 관측"}</span>
           <span><i class="is-carried"></i>직전값 이월</span>
-          <span>직접 ${Number(latest.directTrades1y || 0).toLocaleString("en-US")}건 / 전체 5Y ${Number(latest.allTrades1y || 0).toLocaleString("en-US")}건</span>
+          ${isSbg ? `<span>환산 ${latest.allTrades1y - latest.directTrades1y}건 · 직접 보고 ${latest.directTrades1y}건</span>
+            <span>DTCC ${escapeHtml(item.asOf)}</span>`
+            : `<span>직접 ${Number(latest.directTrades1y || 0).toLocaleString("en-US")}건 / 전체 5Y ${Number(latest.allTrades1y || 0).toLocaleString("en-US")}건</span>`}
         </div>
       </article>
     `;
@@ -19828,7 +19862,7 @@ function renderStudyCdsOverview() {
         </div>
         <div class="study-cds-head-actions">
           <div class="m7-range-row">${rangeMarkup}</div>
-          <span>DTCC file ${escapeHtml(studyCdsData.updatedAt || "-")}</span>
+          <span>DTCC ${sbg ? "USD " : ""}${escapeHtml(studyCdsData.updatedAt || "-")}${sbg ? ` · JPY ${escapeHtml(sbg.asOf)}` : ""}</span>
         </div>
       </header>
 
@@ -19855,22 +19889,28 @@ function renderStudyCdsOverview() {
       </section>
 
       <div class="study-cds-snapshot-grid">
-        <div><span>가장 높은 위험 보험료</span><strong>${escapeHtml(sortedLatest[0]?.ticker ?? "-")} ${formatStudyCdsBps(sortedLatest[0]?.latest?.bps)}</strong></div>
-        <div><span>가장 낮은 위험 보험료</span><strong>${escapeHtml(tightestItem?.ticker ?? "-")} ${formatStudyCdsBps(tightestItem?.latest?.bps)}</strong></div>
-        <div><span>${latestItems.length}개사 중앙값</span><strong>${formatStudyCdsBps(medianBps)}</strong></div>
-        <div><span>3일 이내 직접 관측</span><strong>${freshCount} / ${latestItems.length}</strong></div>
+        <div><span>USD 최고 보험료</span><strong>${escapeHtml(sortedLatest[0]?.ticker ?? "-")} ${formatStudyCdsBps(sortedLatest[0]?.latest?.bps)}</strong></div>
+        <div><span>USD 최저 보험료</span><strong>${escapeHtml(tightestItem?.ticker ?? "-")} ${formatStudyCdsBps(tightestItem?.latest?.bps)}</strong></div>
+        <div><span>USD ${latestItems.length}개사 중앙값</span><strong>${formatStudyCdsBps(medianBps)}</strong></div>
+        <div><span>USD 3일 이내 직접 관측</span><strong>${freshCount} / ${latestItems.length}</strong></div>
       </div>
 
       <div class="study-cds-method-strip">
-        <div><span>산출</span><strong>${escapeHtml(studyCdsData.methodology?.summary ?? "")}</strong></div>
+        <div><span>USD 산출</span><strong>${escapeHtml(studyCdsData.methodology?.summary ?? "")}</strong></div>
         <div><span>필터</span><strong>${escapeHtml(studyCdsData.methodology?.filters ?? "")}</strong></div>
         <div><span>주의</span><strong>${escapeHtml(studyCdsData.methodology?.limits ?? "")}</strong></div>
       </div>
 
       <section class="study-cds-grid">${cardsMarkup}</section>
 
+      ${sbg ? `<div class="study-cds-source-row">
+        <p><strong>SBG · JPY 5Y</strong>는 블룸버그 종가가 아닙니다. DTCC 직접 보고값과 선급금 환산값의 일별 중앙값으로, USD 요약에서 제외합니다.
+        환산 시 선급금을 보호 매수자가 지급한 것으로 보고 실제 만기(4.25~5.75년), 쿠폰 100bp, 회수율 35%, 직전 일본 5년 국채 금리를 고정 할인율로 적용합니다.</p>
+        <a href="https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/index.htm" target="_blank" rel="noreferrer">일본 재무성</a>
+        <a href="https://cdsmodel.com/fee-computations.html" target="_blank" rel="noreferrer">ISDA 환산 기준</a>
+      </div>` : ""}
       <footer class="study-cds-source-row">
-        <p>${escapeHtml(studyCdsData.methodology?.carry ?? "")} ${escapeHtml(studyCdsData.methodology?.notionalDisclosure ?? "")}</p>
+        <p>USD · ${escapeHtml(studyCdsData.methodology?.carry ?? "")} ${escapeHtml(studyCdsData.methodology?.notionalDisclosure ?? "")}</p>
         <a href="${escapeHtml(studyCdsData.source?.url ?? "https://pddata.dtcc.com/ppd/secdashboard")}" target="_blank" rel="noreferrer">DTCC 원자료</a>
       </footer>
       ${renderStudyCrwvBondSection()}
