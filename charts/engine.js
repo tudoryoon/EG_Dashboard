@@ -280,7 +280,8 @@ export function makeEngine(node, prefs, onTool, onChange, onRange, onRating) {
         precision = nextPrecision;
         chart.setPriceVolumePrecision(precision,0);
       }
-      chart.applyNewData(bars,false);
+      // KLineCharts mutates its list on updateData; keep cached histories immutable.
+      chart.applyNewData(bars.slice(),false);
       // Existing indicators recalculate on applyNewData. Only volume may be
       // absent on an index, so avoid overriding every pane on ticker changes.
       if (first) {
@@ -294,13 +295,19 @@ export function makeEngine(node, prefs, onTool, onChange, onRange, onRating) {
     refresh(data) {
       const old = bars.at(-1);
       if (!old || data.at(-1).timestamp < old.timestamp || drawing) return false;
+      if (data===bars || old===data.at(-1)) return true;
       if (data[0].timestamp !== bars[0].timestamp || data.length < bars.length ||
           data[bars.length-1].timestamp !== old.timestamp) {
-        chart.applyNewData(data,false);
+        chart.applyNewData(data.slice(),false);
       } else {
         for (const bar of data.slice(bars.length-1)) chart.updateData(bar);
       }
       bars = data;
+      if (old.timestamp!==bars.at(-1).timestamp) {
+        const rating=chart.getIndicatorByPaneId("candle_pane","RSRating");
+        if (rating) onRating(projectMomentum([bars.at(-1)],rating.extendData.rows)[0].rating,true);
+        if (prefs.indicators.VOL.enabled && !chart.getIndicatorByPaneId("VOL","VOL")) setIndicator("VOL");
+      }
       if (range && old.timestamp!==bars.at(-1).timestamp) fit(range);
       return true;
     },

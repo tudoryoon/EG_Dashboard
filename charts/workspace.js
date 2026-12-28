@@ -4,6 +4,7 @@ import {createElement, Search, Moon, Sun, Expand, Shrink, Settings2, MousePointe
   Maximize2, Minimize2, Smartphone, List, CalendarArrowUp} from "lucide";
 import {layouts, cells, defaultWorkspace, changeLayout, snapshot} from "./layouts.js";
 import {recentSeries, quoteCache} from "./cache.js";
+import {liveSeries,pollDelay} from "./live.js";
 import {defaults, makeEngine} from "./engine.js";
 import {colors,periods,upgradeIndicators} from "./momentum.js";
 import {ranges,tradingDate} from "./ranges.js";
@@ -26,7 +27,7 @@ const tools = [
   ["horizontalStraightLine","수평선",Minus],["box","사각형",Square],
   ["fibonacciLine","피보나치 되돌림",ChartNoAxesGantt]
 ];
-const ny = new Intl.DateTimeFormat("sv-SE",{timeZone:"America/New_York",month:"2-digit",day:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
+const ny = new Intl.DateTimeFormat("sv-SE",{timeZone:"America/New_York",month:"2-digit",day:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit"});
 const price = number => number.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:number < 1 ? 4 : 2});
 const seoul = new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Seoul",timeStyle:"medium"});
 
@@ -107,7 +108,7 @@ export function mount(root,rs,prices,options={}) {
         else panel.start();
       }
     }
-  },{root:grid});
+  });
   const global = root.querySelector(".ec-global");
   const layoutMenu = root.querySelector(".ec-layout");
   const presetsMenu = root.querySelector(".ec-presets");
@@ -392,6 +393,7 @@ function mountPanel(host, view, board, prefs, index) {
   const action = id => $('[data-action="'+id+'"]');
   const drawingsKey = () => [storeKey,prefs.ticker,prefs.frame,feeds[prefs.frame] && prefs.extended && !current?.market ? "all" : "regular"].join(".");
   let current, request, timer, paused = false, ready = false, engine, sequence = 0, edit, results = [], active = 0;
+  let live;
   const lifetime = new AbortController();
   const {signal} = lifetime;
 
@@ -406,7 +408,7 @@ function mountPanel(host, view, board, prefs, index) {
         ${Object.entries(intervals).map(([key,s]) => `<button type="button" data-frame="${key}">${s}</button>`).join("")}
       </div>
       ${button("watchlist","Daily Briefing 관심종목",List)}
-      <button type="button" data-action="extended" title="미국 시간외 거래 포함">${icon(Sun)}시간외</button>
+      <button type="button" data-action="extended" title="프리마켓·애프터마켓 포함" aria-label="미국 시간외 거래 포함">${icon(Sun)}시간외</button>
       <div class="ec-group ec-actions">
         <button type="button" data-action="settings" title="지표 설정">${icon(Settings2)}지표 설정</button>
         ${button("reload","시세 다시 조회",RefreshCw)}
@@ -707,15 +709,17 @@ function mountPanel(host, view, board, prefs, index) {
     change.className = delta>=0 ? "pos" : "neg";
     change.textContent = prev ? (delta>=0?"+":"")+(market?.yield ? delta.toFixed(1)+"bp" : delta.toFixed(2)+"%") : "";
     change.title = bar.previousClose!=null ? "전일 종가 대비" : "직전 봉 종가 대비";
-    $("[data-status]").textContent = bar.liveAt ? ny.format(bar.liveAt)+" ET · "+(current.symbol.endsWith("=F")?"지연 시세":"최근 시세") :
+    $("[data-status]").textContent = bar.liveAt ? ny.format(bar.liveAt)+" ET · "+(bar.session || (current.symbol.endsWith("=F")?"지연 시세":"최근 시세")) :
       isMinute ? ny.format(bar.through)+" ET · "+bar.session+" · 지연 가능" :
       bar.through+" · 종가"+(bars.some(b=>b.closeOnly) ? " · 선 차트" : "");
     $("footer span:last-child").textContent = current.kr ? "Seoul · KST" : "New York · ET";
-    $("[data-source]").textContent = data?.tradeweb ? "Tradeweb · CNBC"+(market.source?" / 과거 Yahoo":"")+" · 1분마다 조회" :
+    $("[data-source]").textContent = live ? "Yahoo · 장중 15초 조회 · 지연 가능" :
+      data?.tradeweb ? "Tradeweb · CNBC"+(market.source?" / 과거 Yahoo":"")+" · 1분마다 조회" :
       data?.liveSource ? data.liveSource+" / 과거 Yahoo · 1분마다 조회" :
       current.kr ? "Yahoo Finance · KRX" : isMinute ? "Yahoo Finance · 분봉 · 1분마다 조회" :
       current.remote ? "Yahoo Finance · "+(market ? market.source || current.symbol : "ETF") :
       "EG Dashboard · "+(current.index ? "Index Trend":"RS");
+    if (bar.noExtendedVolume) $("[data-status]").textContent+=" · 시간외 거래량 미제공";
     $("[data-price]").title = $("[data-status]").textContent+" · "+$("[data-source]").textContent;
     const overnight=!!market && current.symbol!=="^VIX";
     dateInput.min=tradingDate(bars[0],overnight);
@@ -734,8 +738,12 @@ function mountPanel(host, view, board, prefs, index) {
     request?.abort();
     const {ticker,frame,extended} = prefs;
     const interval = feeds[frame];
+    const started=Date.now();
     current = items.get(ticker);
+    const streaming=current.intraday && !current.market;
+    const includeExtended=extended && !current.index && !current.market;
     if (!background) {
+      live=null;
       ++ratingVersion;
       engine.setIndicator("RSRating");
       displayRating(undefined,true);
@@ -758,24 +766,36 @@ function mountPanel(host, view, board, prefs, index) {
         setPressed(el,el.dataset.frame===frame);
         el.disabled = !current.intraday && !!feeds[el.dataset.frame];
       }
-      action("extended").disabled = !interval || !!current.index || !!current.market;
-      action("reload").disabled = !interval && !current.remote;
-      action("reload").title = interval || current.remote ? "시세 다시 조회" : "일·주·월봉은 대시보드 새로고침으로 갱신";
+      action("extended").disabled = !streaming || !!current.index;
+      action("reload").disabled = !streaming && !interval && !current.remote;
+      action("reload").title = action("reload").disabled ? "일·주·월봉은 대시보드 새로고침으로 갱신" : "시세 다시 조회";
       setPressed(action("extended"),!action("extended").disabled && extended);
       view.classList.add("ec-loading");
       message.hidden = false;
       message.textContent = "시세 불러오는 중…";
     }
     const retry = () => {
-      if ((!interval && !current.remote) || token!==sequence || signal.aborted) return;
+      if ((!streaming && !interval && !current.remote) || token!==sequence || signal.aborted) return;
+      let delay=interval || current.market ? 60000 : 900000;
+      if (streaming) {
+        // Paint history first, then poll from the start of each request, not its completion.
+        const now=Date.now();
+        delay=!background && ready ? 0 : Math.max(1000,pollDelay(now,includeExtended)-(now-started));
+      }
       timer = setTimeout(()=>{
         if (document.hidden || view.hidden || !board.visible(index)) paused = true;
         else load(ready);
-      },interval || current.market ? 60000 : 900000);
+      },delay);
     };
     try {
       let bars,data;
-      if (!interval && !current.remote) {
+      if (background && live) {
+        request=new AbortController();
+        data=await fetchBars(ticker,interval?"live1m":"live",request.signal,force);
+        if (token!==sequence || signal.aborted) return;
+        bars=live(data);
+        if (!bars) return;
+      } else if (!interval && !current.remote) {
         const result = current.kr ? koreanHistory(ticker,frame) : board.history(current,frame);
         bars = Array.isArray(result) ? result : await result;
         if (token!==sequence || signal.aborted) return;
@@ -788,13 +808,14 @@ function mountPanel(host, view, board, prefs, index) {
           interval==="60m" && !current.market?.tradeweb ? fetchBars(ticker,"15m",request.signal,force).catch(()=>null) : null
         ]);
         if (token!==sequence || signal.aborted) return;
-        bars = interval ? intraday(quarters ? withRecentQuarters(data,quarters) : data,frame,extended && !current.index) :
+        bars = interval ? intraday(quarters ? withRecentQuarters(data,quarters) : data,frame,includeExtended) :
           dailyQuotes(data,frame);
       }
       if (!bars.length) throw new Error("Empty");
       if (background) {
         if (!engine.refresh(bars)) return;
       } else {
+        if (streaming) live=liveSeries(bars,frame,includeExtended);
         // A resize of the previous plot can fire while the new timeframe is loading.
         engine.show(bars,read(drawingsKey(),[]),current.market?.precision,ranges[range]===frame ? range : "");
         view.classList.remove("ec-loading");
@@ -830,7 +851,7 @@ function mountPanel(host, view, board, prefs, index) {
   const commands = {
     prev:()=>choose(items.get(tickers[(tickers.indexOf(prefs.ticker)+tickers.length-1)%tickers.length])),
     next:()=>choose(items.get(tickers[(tickers.indexOf(prefs.ticker)+1)%tickers.length])),
-    reload:()=>load(ready && (!!feeds[prefs.frame] || current.remote),true),
+    reload:()=>load(ready && (!!live || !!feeds[prefs.frame] || current.remote),true),
     extended:()=>{prefs.extended=!prefs.extended;persist();load();},
     search:()=>input.focus(),
     focus:()=>board.focus(index),

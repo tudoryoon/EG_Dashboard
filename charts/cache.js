@@ -30,7 +30,8 @@ export function quoteCache(download, now=Date.now) {
     const key = symbol+":"+interval;
     if (signal.aborted) return Promise.reject(signal.reason);
     const cached = fresh.get(key);
-    if (!force && cached && now()-cached.time < 45000) return Promise.resolve(cached.value);
+    const ttl=interval==="live" || interval==="live1m" ? 8000 : 45000;
+    if (!force && cached && now()-cached.time < ttl) return Promise.resolve(cached.value);
     fresh.delete(key);
     let task = pending.get(key);
     if (!task || task.controller.signal.aborted) {

@@ -69,7 +69,7 @@ export function projectMomentum(bars,daily) {
       // A weekly/monthly candle can hold multiple daily signals. Keep the last one.
       if (!intraday && daily[i].cross && daily[i].date>=new Date(bar.timestamp).toISOString().slice(0,10)) cross=daily[i].cross;
     }
-    if (i<0 || (!intraday && daily[i].date!==end)) return {};
+    if (i<0 || (!intraday && !bar.pending && daily[i].date!==end)) return {};
     const row=daily[i];
     if (intraday) cross=previous===i ? undefined : row.cross;
     previous=i;

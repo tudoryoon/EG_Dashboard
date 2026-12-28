@@ -82,6 +82,11 @@ function merge(bars, time, open, high, low, close, volume, session) {
   }
 }
 
+export function periodKey(date,frame) {
+  if (frame==="W") return Math.floor((Date.parse(date)/86400000+3)/7);
+  return frame==="M" ? date.slice(0,7) : date;
+}
+
 export function history(item, rs, frame) {
   const index = item.index;
   const raw = index || rs.histories[item.symbol];
@@ -97,7 +102,7 @@ export function history(item, rs, frame) {
     const l = (index ? index.lows : raw.low)?.[i];
     const time = Date.parse(date+"T16:00:00Z");
     // Group actual trading dates by Monday/month. Keep the first observed date on the axis.
-    const key = frame === "M" ? date.slice(0,7) : frame === "W" ? Math.floor((time / 86400000 + 3) / 7) : date;
+    const key = periodKey(date,frame);
     const stamp = key === previous ? bars.at(-1).timestamp : time;
     if (o > 0 && h > 0 && l > 0) {
       merge(bars, stamp, o, h, l, close, raw.volume?.[i]);
@@ -126,7 +131,7 @@ export function withRecentQuarters(hours, quarters) {
 }
 
 export function intraday(data, frame, extended) {
-  if (feeds[frame] !== data.interval) throw new Error("Interval mismatch");
+  if (!feeds[frame] || (feeds[frame] !== data.interval && data.interval!=="live1m")) throw new Error("Interval mismatch");
   const seconds = parseInt(frame, 10) * 60;
   const market = macro.get(data.symbol);
   const bars = [];
@@ -144,7 +149,7 @@ export function intraday(data, frame, extended) {
     const base = t < open ? pre : t < close ? open : close;
     const time = base + Math.floor((t - base) / seconds) * seconds;
     // Quote feeds may append a live price inside the last candle, with no volume.
-    if (t % 60 !== 0 && bars.at(-1)?.timestamp === time*1000) continue;
+    if (data.interval!=="live1m" && t % 60 !== 0 && bars.at(-1)?.timestamp === time*1000) continue;
     merge(bars,time*1000,o,h,l,c,v,session);
     bars.at(-1).through = t*1000;
   }

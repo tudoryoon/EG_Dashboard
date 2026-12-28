@@ -1,17 +1,20 @@
 // Independent public price reader. No tokens, user credentials or dispatcher bindings.
 import {macro,macroWatch} from "../../charts/macro.js";
+import {sessionFeed} from "./live.mjs";
 import {jsonFeed,marketDaily,marketSnapshot,treasuryBars,treasuryUrl} from "./markets.mjs";
 
 const ORIGIN = "https://tudoryoon.github.io";
 const ranges = new Map([["1m", "5d"], ["5m", "1mo"], ["15m", "1mo"], ["60m", "6mo"], ["1d","5y"]]);
 const headers = { "access-control-allow-origin": ORIGIN, "x-content-type-options": "nosniff" };
+const liveInterval=interval=>interval==="live" || interval==="live1m";
 
 export function quoteRequest(symbol, interval) {
   const market = macro.get(symbol);
-  if (!ranges.has(interval) || (!market && !/^([A-Z]{1,6}(-[A-Z])?|\^(GSPC|IXIC|NDX|DJI|RUT|SOX))$/.test(symbol ?? ""))) return null;
+  const live=liveInterval(interval);
+  if ((live ? !!market : !ranges.has(interval)) || (!market && !/^([A-Z]{1,6}(-[A-Z])?|\^(GSPC|IXIC|NDX|DJI|RUT|SOX))$/.test(symbol ?? ""))) return null;
   if (market?.tradeweb && !market.source) return treasuryUrl(symbol,interval);
   const url = new URL("https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(market?.source || symbol));
-  url.search = new URLSearchParams({interval, range: ranges.get(interval)});
+  url.search = new URLSearchParams(live ? {interval:"1m",range:"1d"} : {interval, range: ranges.get(interval)});
   if (interval!=="1d") url.searchParams.set("includePrePost","true");
   return url;
 }
@@ -75,10 +78,11 @@ export default {
       const macroDay=interval==="1d" && macroWatch.has(symbol);
       let data;
       if (snapshot) data=await marketSnapshot();
+      else if (liveInterval(interval)) data=sessionFeed((await jsonFeed(source)).chart.result[0],symbol,interval);
       else if (treasury) data=await treasuryBars(symbol,interval,market.source ? history() : null);
       else if (macroDay) data=await marketDaily(symbol,history());
       else data=await history();
-      const ttl = snapshot ? 30 : interval==="1d" && !macroDay ? 300 : 45;
+      const ttl = snapshot ? 30 : liveInterval(interval) ? 10 : interval==="1d" && !macroDay ? 300 : 45;
       const response = Response.json(data, {headers: {...headers, "cache-control": "public, max-age="+ttl}});
       ctx.waitUntil(cache.put(url.href, response.clone()));
       return response;
