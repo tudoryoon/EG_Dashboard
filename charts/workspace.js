@@ -1,8 +1,8 @@
 import {createElement, Search, Moon, Sun, Expand, Shrink, Settings2, MousePointer2, TrendingUp,
   Minus, Plus, Square, ChartNoAxesGantt, Trash2, Undo2, Lock, Unlock, Eye, EyeOff, X, RefreshCw,
   ZoomIn, ZoomOut, Scan, ChartCandlestick, ChevronLeft, ChevronRight, Grid2X2, Save,
-  Maximize2, Minimize2, Smartphone, List, CalendarArrowUp} from "lucide";
-import {layouts, cells, defaultWorkspace, changeLayout, snapshot} from "./layouts.js";
+  Maximize2, Minimize2, Smartphone, List, CalendarArrowUp, Link2, Link2Off} from "lucide";
+import {layouts, cells, defaultWorkspace, changeLayout, snapshot, timeTargets, changeTime} from "./layouts.js";
 import {recentSeries, quoteCache} from "./cache.js";
 import {liveSeries,pollDelay} from "./live.js";
 import {stockHours} from "./stock-hours.js";
@@ -65,6 +65,8 @@ export function mount(root,rs,prices,options={}) {
   const first = read(storeKey,{ticker:"NVDA", frame:"D", dark:!!options.getHistory && matchMedia("(prefers-color-scheme: dark)").matches, extended:false, ink:"#3479ef",
     indicators:structuredClone(defaults), recent:[]});
   let state = read(boardKey,defaultWorkspace(first));
+  const linkKey=boardKey+".linkTime";
+  let linked=read(linkKey,true)!==false;
   for (const panel of state.panels) panel.indicators=upgradeIndicators(panel.indicators);
   let focused = false;
   const panels = [];
@@ -172,6 +174,7 @@ export function mount(root,rs,prices,options={}) {
       switcher.children[i].setAttribute("aria-pressed",String(i===index));
     });
     panels[index].start();
+    panels[index].instance.timeControls();
     tick();
     updateWatch?.();
     const selected = switcher.children[index];
@@ -208,8 +211,36 @@ export function mount(root,rs,prices,options={}) {
         focused ? "분할 화면 복귀" : "이 차트 확대",focused);
     if (!focused) reveal(index);
   }
+  function setTime(options) {
+    const changes=changeTime(state,items,linked,options);
+    if (changes.length) persist();
+    for (const {index,changed,fit} of changes) {
+      const panel=panels[index];
+      if (panel.instance) panel.instance.setTime(changed,fit);
+      else {
+        const prefs=state.panels[index];
+        panel.range=fit;
+        panel.view.querySelector(".ec-placeholder").textContent=prefs.ticker+" · "+intervals[prefs.frame];
+      }
+    }
+    panels[state.active].instance.timeControls();
+  }
   const board = {
     items,tickers:[...items.keys()].sort(),persist,focus,
+    setTime,
+    timeScope() {
+      const targets=timeTargets(state,items,linked);
+      const stocks=targets.filter(t=>t.extended);
+      return {linked,intraday:targets.some(t=>t.intraday),canExtend:stocks.length>0,
+        extended:stocks.length>0 && stocks.every(t=>t.prefs.extended)};
+    },
+    toggleLink() {
+      linked=!linked;
+      save(linkKey,linked);
+      if (!linked) return panels[state.active].instance.timeControls();
+      const [selected]=timeTargets(state,items,false);
+      setTime({frame:selected.prefs.frame,extended:selected.extended ? selected.prefs.extended : undefined});
+    },
     readMacro:macroReader(quotesOrigin,signal),
     dates:rs.historyDates, getRanks:options.getRanks,
     getRatings:options.getHistory?.ratings ?? (ticker=>rs.histories?.[ticker]?.rsRatingAll),
@@ -287,7 +318,7 @@ export function mount(root,rs,prices,options={}) {
       view.append(label);
       const panel = {
         host,view,visible:false,
-        start() {this.instance ??= mountPanel(host,view,board,prefs,i);},
+        start() {this.instance ??= mountPanel(host,view,board,prefs,i,this.range);},
         destroy() {
           observer.unobserve(view);
           this.instance?.destroy();
@@ -392,7 +423,7 @@ export function mount(root,rs,prices,options={}) {
   return ()=>{lifetime.abort();observer.disconnect();clear();};
 }
 
-function mountPanel(host, view, board, prefs, index) {
+function mountPanel(host, view, board, prefs, index, initialRange) {
   const {items, tickers, persist} = board;
   prefs.indicators=upgradeIndicators(prefs.indicators);
   if (!items.has(prefs.ticker)) prefs.ticker = items.keys().next().value;
@@ -417,6 +448,7 @@ function mountPanel(host, view, board, prefs, index) {
       </div>
       ${button("watchlist","Daily Briefing 관심종목",List)}
       <button type="button" data-action="extended" title="야간·프리마켓·애프터마켓 포함" aria-label="미국 시간외 거래 포함">${icon(Sun)}시간외</button>
+      <button type="button" data-action="link-time" aria-label="분할 차트 봉 주기 및 시간외 전체 연동"></button>
       <div class="ec-group ec-actions">
         <button type="button" data-action="settings" title="지표 설정">${icon(Settings2)}지표 설정</button>
         ${button("reload","시세 다시 조회",RefreshCw)}
@@ -467,6 +499,23 @@ function mountPanel(host, view, board, prefs, index) {
   }
   function setPressed(el,value) {el.setAttribute("aria-pressed",String(value));}
   function pressed(id) {return action(id).getAttribute("aria-pressed")==="true";}
+  function timeControls() {
+    const scope=board.timeScope();
+    const link=action("link-time");
+    if (link.getAttribute("aria-pressed")!==String(scope.linked)) {
+      link.innerHTML=icon(scope.linked ? Link2 : Link2Off)+"<span>"+(scope.linked?"전체":"개별")+"</span>";
+      link.title=scope.linked ? "봉 주기·시간외 전체 연동 중 · 개별로 전환" :
+        "개별 조절 중 · 현재 차트 기준으로 전체 연동";
+      setPressed(link,scope.linked);
+    }
+    for (const el of $$("[data-frame]")) {
+      setPressed(el,el.dataset.frame===prefs.frame);
+      el.disabled=!scope.intraday && !!feeds[el.dataset.frame];
+    }
+    for (const el of shortcuts) el.disabled=!!feeds[ranges[el.dataset.range]] && !scope.intraday;
+    action("extended").disabled=!scope.canExtend;
+    setPressed(action("extended"),scope.extended);
+  }
   function toolState(tool,selected,count) {
     for (const [name] of tools) setPressed(action(name),name === (tool || "cursor"));
     action("remove").disabled = !selected && !tool;
@@ -783,7 +832,6 @@ function mountPanel(host, view, board, prefs, index) {
       engine.setIndicator("RSMomentum");
       markRange(ranges[range]===frame ? range : "");
       dateInput.disabled=true;
-      for (const el of shortcuts) el.disabled=!!feeds[ranges[el.dataset.range]] && !current.intraday;
       $("[data-active-source]").textContent="";
       engine.cancel();
       ready = false;
@@ -795,14 +843,9 @@ function mountPanel(host, view, board, prefs, index) {
       for(const el of $$("[data-price],[data-return],[data-status],[data-source]")) el.textContent="";
       $("[data-session]").hidden=$("[data-reference]").hidden=true;
       $("[data-price]").removeAttribute("title");
-      for(const el of $$("[data-frame]")) {
-        setPressed(el,el.dataset.frame===frame);
-        el.disabled = !current.intraday && !!feeds[el.dataset.frame];
-      }
-      action("extended").disabled = !streaming || !!current.index;
+      if (!host.hidden) timeControls();
       action("reload").disabled = !streaming && !interval && !current.remote;
       action("reload").title = action("reload").disabled ? "일·주·월봉은 대시보드 새로고침으로 갱신" : "시세 다시 조회";
-      setPressed(action("extended"),!action("extended").disabled && extended);
       view.classList.add("ec-loading");
       message.hidden = false;
       message.textContent = "시세 불러오는 중…";
@@ -908,7 +951,8 @@ function mountPanel(host, view, board, prefs, index) {
     prev:()=>choose(items.get(tickers[(tickers.indexOf(prefs.ticker)+tickers.length-1)%tickers.length])),
     next:()=>choose(items.get(tickers[(tickers.indexOf(prefs.ticker)+1)%tickers.length])),
     reload:()=>load(ready && (!!live || !!feeds[prefs.frame] || current.remote),true),
-    extended:()=>{prefs.extended=!prefs.extended;persist();load();},
+    extended:()=>board.setTime({extended:!pressed("extended")}),
+    "link-time":board.toggleLink,
     search:()=>input.focus(),
     focus:()=>board.focus(index),
     settings:()=>{edit=structuredClone(prefs.indicators);openSettings();},
@@ -922,16 +966,7 @@ function mountPanel(host, view, board, prefs, index) {
     const el = event.target.closest("button");
     if (!el) return;
     const {action:id,frame,ind,range} = el.dataset;
-    if (range) {
-      if (ready && prefs.frame===ranges[range]) engine.fit(range);
-      else {
-        prefs.frame=ranges[range];
-        persist();
-        load(false,false,range);
-      }
-      return;
-    }
-    if (frame && prefs.frame!==frame) {prefs.frame=frame;persist();load();}
+    if (range || frame) return board.setTime({frame:frame || ranges[range],range});
     if (!ready && (el.closest(".ec-tools") || ind)) return;
     if (ind) {
       prefs.indicators[ind].enabled = !prefs.indicators[ind].enabled;
@@ -961,9 +996,13 @@ function mountPanel(host, view, board, prefs, index) {
     if (paused && !document.hidden && !view.hidden && board.visible(index)) load(ready);
   }
   document.addEventListener("visibilitychange",resume,{signal});
-  load();
+  load(false,false,initialRange);
   return {
-    resume,choose,theme:engine.theme,
+    resume,choose,theme:engine.theme,timeControls,
+    setTime(changed,range) {
+      if (!changed && ready) engine.fit(range);
+      else load(false,false,range);
+    },
     editing:()=>!settings.hidden || engine.isDrawing(),
     indicators() {
       $("[data-ink]").value=prefs.ink;

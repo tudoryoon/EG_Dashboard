@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {catalog, search, history, dailyQuotes, intraday, withRecentQuarters} from "./series.js";
 import {readFileSync} from "node:fs";
 import {extract, quoteRequest} from "../automation/chart-quotes/index.mjs";
-import {layouts, cells, defaultWorkspace, changeLayout, snapshot} from "./layouts.js";
+import {layouts, cells, defaultWorkspace, changeLayout, snapshot, changeTime} from "./layouts.js";
 import {recentSeries, quoteCache} from "./cache.js";
 import {rangeCount, tradingDate} from "./ranges.js";
 
@@ -109,6 +109,30 @@ test("indicators stay independent and presets capture only visible charts by val
   changeLayout(state,"2222");
   assert.equal(state.panels[7].frame,"15m");
   assert.throws(()=>changeLayout(state,"999"));
+});
+
+test("linked split periods and extended hours respect each instrument and the current layout",()=>{
+  const state=defaultWorkspace({ticker:"NVDA",frame:"D",extended:false});
+  changeLayout(state,"44");
+  state.panels[4].ticker="DXY";
+  state.panels[7].ticker="005930.KS";
+  const items=new Map(state.panels.map(p=>[p.ticker,{intraday:true}]));
+  items.get("^SOX").index={};
+  items.get("DXY").market={};
+  items.get("005930.KS").intraday=false;
+  changeTime(state,items,true,{frame:"15m",extended:true});
+  assert.deepEqual(state.panels.map(p=>p.frame),[...Array(7).fill("15m"),"D"]);
+  assert.deepEqual(state.panels.map(p=>p.extended),[true,true,true,false,false,true,true,false]);
+  state.active=1;
+  changeTime(state,items,false,{frame:"5m",extended:false});
+  assert.equal(state.panels[0].extended,true);
+  assert.equal(state.panels[1].extended,false);
+  assert.equal(state.panels[2].frame,"15m");
+  changeLayout(state,"2");
+  const changes=changeTime(state,items,true,{frame:"5m",range:"1D"});
+  assert.deepEqual(changes,[{index:0,changed:true,fit:"1D"},{index:1,changed:false,fit:"1D"}]);
+  assert.equal(state.panels[2].frame,"15m");
+  assert.deepEqual(changeTime(state,items,true,{frame:"5m"}),[]);
 });
 
 const stock = {symbol:"NVDA"};

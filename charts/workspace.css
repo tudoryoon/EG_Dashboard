@@ -49,6 +49,8 @@ body:has(.eg-chart.ec-expanded) {overflow:hidden}
 .ec-results button b {display:inline-block; min-width:74px}
 .ec-step,.ec-frames {padding-right:8px; margin-right:4px; border-right:1px solid var(--edge)}
 .ec-actions {margin-left:auto}
+.eg-chart:not(.ec-split) [data-action=link-time] {display:none}
+.ec-toolbar [data-action=link-time] {min-width:66px; font-weight:600}
 .ec-controls {display:contents}
 .ec-global {
   grid-area:1/3; display:flex; align-items:start; gap:4px; padding:7px 9px 7px 0;
@@ -321,6 +323,18 @@ body:has(.eg-chart.ec-expanded) {overflow:hidden}
 }
 @media(max-width:410px) {
   .eg-chart:has(.ec-app-link) .ec-toolbar [data-action=reload] {display:none}
+}
+@media(max-width:660px) {
+  .ec-split .ec-toolbar [data-action=link-time] {min-width:36px}
+  .ec-split .ec-toolbar [data-action=link-time] svg {display:none}
+}
+@media(max-width:450px) {
+  .ec-split .ec-toolbar [data-action=reload] {display:none}
+  .ec-split .ec-toolbar .ec-symbol {min-width:54px}
+}
+@media(max-width:359px) {
+  .ec-split .ec-toolbar .ec-symbol svg {display:none}
+  .ec-split .ec-toolbar [data-action=link-time] {min-width:32px; padding-inline:3px}
 }
 @media(max-width:354px) {
   .eg-chart:has(.ec-app-link) .ec-toolbar [data-action=extended] {font-size:0}
