@@ -85,7 +85,8 @@ export function makeEngine(node, prefs, onTool, onChange, onRange) {
     const tight = node.clientHeight < 210;
     const small = node.clientHeight < 395 || (compact && document.documentElement.classList.contains("chart-app"));
     const showRule = small ? "follow_cross" : "always";
-    chart.setPaneOptions({id:"candle_pane",gap:{top:small ? .14 : compact ? 96 : 72,bottom:.1}});
+    // Measure the new height before changing the price gap. A width-only paint
+    // queued first can leave the previous layout's y-axis bitmap in place.
     chart.setStyles({
       // KLineCharts still offsets text by the tick length when ticks are hidden.
       xAxis:{size:tight ? 24 : 28,tickLine:{show:false,length:0},
@@ -94,6 +95,7 @@ export function makeEngine(node, prefs, onTool, onChange, onRange) {
         tooltip:{showRule,showType:small?"rect":"standard"}},
       indicator:{tooltip:{showRule,showParams:!compact}}
     });
+    chart.setPaneOptions({id:"candle_pane",gap:{top:small ? .14 : compact ? 96 : 72,bottom:.1}});
   }
 
   function theme() {
