@@ -8,7 +8,7 @@ export const presetsKey = baseKey+".presets";
 export const drawingKey = /^eg\.chart\.v1\.[A-Za-z0-9^_.=/-]{1,50}\.(1m|5m|15m|30m|60m|240m|D|W|M)\.(all|regular)$/;
 export const equal = (a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export const limit = 512*1024;
-const names = {MA:"SMA",EMA:"EMA",VOL:"거래량",RSMomentum:"RS 모멘텀",WilderRSI:"RSI"};
+const names = {MA:"SMA",EMA:"EMA",VOL:"거래량",RSRating:"RS Rating",RSMomentum:"RS 모멘텀",WilderRSI:"RSI"};
 
 function check(ok) {
   if (!ok) throw new TypeError("Invalid chart record");
@@ -27,6 +27,10 @@ function style(panel) {
   for (const [id,name] of Object.entries(names)) {
     const input = source[id];
     check(input.name===name && typeof input.enabled==="boolean");
+    if (id==="RSRating") {
+      indicators[id]={name,enabled:input.enabled,lines:[]};
+      continue;
+    }
     if (id==="RSMomentum") {
       const {mode,enabled,crosses}=input;
       check(["sma5","raw"].includes(mode) && typeof crosses==="boolean");

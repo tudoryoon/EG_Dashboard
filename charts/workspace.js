@@ -203,6 +203,7 @@ export function mount(root,rs,prices,options={}) {
   const board = {
     items,tickers:[...items.keys()].sort(),persist,focus,
     dates:rs.historyDates, getRanks:options.getRanks,
+    getRatings:options.getHistory?.ratings ?? (ticker=>rs.histories?.[ticker]?.rsRatingAll),
     ranked:new Set(rs.rows.map(row=>row.ticker)),
     notify:sync.notify,
     recent(list) {
@@ -459,8 +460,19 @@ function mountPanel(host, view, board, prefs, index) {
     action("remove").disabled = !selected && !tool;
     action("undo").disabled = !count && !tool;
   }
+  const ratingChip=$('[data-ind="RSRating"]');
+  const ratingValue=document.createElement("b");
+  ratingValue.className="ec-rating-value";
+  ratingChip.append(ratingValue);
+  let latestRating, ratingVersion=0;
+  function displayRating(value,latest=false) {
+    if (latest) latestRating=value;
+    const text=Number.isFinite(value) && value>=1 && value<=99 ? String(value) : "-";
+    if (ratingValue.textContent!==text) ratingValue.textContent=text;
+  }
+  $(".ec-plot").addEventListener("pointerleave",()=>displayRating(latestRating),{signal});
   controls();
-  engine = makeEngine($(".ec-plot"),prefs,toolState,records => board.drawings(index,drawingsKey(),records),markRange);
+  engine = makeEngine($(".ec-plot"),prefs,toolState,records => board.drawings(index,drawingsKey(),records),markRange,displayRating);
   dateInput.onchange=()=>{
     if (dateInput.value && dateInput.validity.valid) engine.goTo(dateInput.value);
     dateInput.value="";
@@ -483,6 +495,30 @@ function mountPanel(host, view, board, prefs, index) {
         n.style.borderColor = color;
         return n;
       }));
+    }
+  }
+  async function updateRating() {
+    const version=++ratingVersion;
+    const valid=()=>!signal.aborted && version===ratingVersion;
+    ratingChip.hidden=!board.ranked.has(prefs.ticker);
+    ratingChip.title="종합 RS Rating (1~99) · "+(feeds[prefs.frame]?"직전 거래일":"일간 종가 기준");
+    if (ratingChip.hidden || !ready || !prefs.indicators.RSRating.enabled) {
+      engine.setIndicator("RSRating");
+      setPressed(ratingChip,false);
+      return;
+    }
+    try {
+      const ratings=await board.getRatings(prefs.ticker);
+      if (!valid()) return;
+      const shown=engine.setIndicator("RSRating",ratings && {dates:board.dates,ratings});
+      setPressed(ratingChip,!!shown);
+      if (!shown) ratingChip.title="RS Rating 이력 없음";
+    } catch (error) {
+      if (!valid()) return;
+      console.warn("RS Rating:",error);
+      engine.setIndicator("RSRating");
+      ratingChip.title="RS Rating 미수신";
+      setPressed(ratingChip,false);
     }
   }
   let momentumVersion=0;
@@ -521,7 +557,8 @@ function mountPanel(host, view, board, prefs, index) {
   }
   function applyIndicators() {
     controls();
-    for (const key of Object.keys(defaults)) if (key!=="RSMomentum") engine.setIndicator(key);
+    for (const key of Object.keys(defaults)) if (key!=="RSMomentum" && key!=="RSRating") engine.setIndicator(key);
+    updateRating();
     updateMomentum();
   }
   function momentumSettings(config) {
@@ -545,6 +582,8 @@ function mountPanel(host, view, board, prefs, index) {
     settings.querySelector("section").innerHTML = Object.keys(defaults).map(key=>{
       const config=edit[key];
       if (key==="RSMomentum") return momentumSettings(config);
+      if (key==="RSRating") return `<fieldset data-name-key="RSRating">
+        <legend><label><input type="checkbox" ${config.enabled?"checked":""}> RS Rating · 종합 (1~99)</label></legend></fieldset>`;
       return `
       <fieldset data-name-key="${key}"><legend><label><input type="checkbox" ${config.enabled ? "checked":""}> ${config.name}</label></legend>
       <div class="ec-lines">${config.lines.map(([p,color],i) => `
@@ -697,6 +736,9 @@ function mountPanel(host, view, board, prefs, index) {
     const interval = feeds[frame];
     current = items.get(ticker);
     if (!background) {
+      ++ratingVersion;
+      engine.setIndicator("RSRating");
+      displayRating(undefined,true);
       ++momentumVersion;
       engine.setIndicator("RSMomentum");
       markRange(ranges[range]===frame ? range : "");
@@ -758,6 +800,7 @@ function mountPanel(host, view, board, prefs, index) {
         view.classList.remove("ec-loading");
         message.hidden = true;
         ready = true;
+        updateRating();
         updateMomentum();
       }
       quote(bars,interval,data);
@@ -817,6 +860,7 @@ function mountPanel(host, view, board, prefs, index) {
       prefs.indicators[ind].enabled = !prefs.indicators[ind].enabled;
       persist();board.notify();controls();
       if (ind==="RSMomentum") updateMomentum();
+      else if (ind==="RSRating") updateRating();
       else engine.setIndicator(ind);
     }
     if (tools.some(([key])=>key===id)) tool(id);

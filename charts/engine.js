@@ -2,9 +2,11 @@ import {init, dispose, registerIndicator, registerOverlay} from "klinecharts";
 import {RSI} from "technicalindicators/lib/oscillators/RSI.js";
 import {rangeCount,tradingDate} from "./ranges.js";
 import {macro} from "./macro.js";
-import {dailyMomentum,momentumDefaults,momentumIndicator} from "./momentum.js";
+import {dailyMomentum,momentumDefaults,momentumIndicator,projectMomentum,ratingDefaults} from "./momentum.js";
+import {ratingIndicator} from "./rating.js";
 
 registerIndicator(momentumIndicator);
+registerIndicator(ratingIndicator);
 
 registerOverlay({
   name: "box", totalStep: 3, needDefaultPointFigure: true,
@@ -30,13 +32,27 @@ export const defaults = {
   MA: {name:"SMA", enabled:true, lines:[[20,"#e2a210"],[50,"#357bea"],[200,"#0fa871"]]},
   EMA: {name:"EMA", enabled:false, lines:[[10,"#ef4848"],[100,"#9660da"]]},
   VOL: {name:"거래량", enabled:true, lines:[[20,"#8595ad"]], up:"#20a690", down:"#e66468"},
+  RSRating: ratingDefaults,
   RSMomentum: momentumDefaults,
   WilderRSI: {name:"RSI", enabled:false, lines:[[14,"#9561eb"]]}
 };
-const paneId = name => ["MA","EMA"].includes(name) ? "candle_pane" : name;
+const paneId = name => ["MA","EMA","RSRating"].includes(name) ? "candle_pane" : name;
 const line = (color,size=1.6) => ({color,size,style:"solid",smooth:false,dashedValue:[2,2]});
 
-export function makeEngine(node, prefs, onTool, onChange, onRange) {
+function smaReadout({indicator,crosshair,bounding}) {
+  const row=indicator.result[crosshair.dataIndex];
+  const compact=bounding.width<360;
+  const values=indicator.figures.map(({key},i)=>{
+    const color=indicator.styles.lines[i].color;
+    const period=indicator.calcParams[i];
+    const value=row?.[key];
+    const text=Number.isFinite(value)?value.toFixed(indicator.precision):"-";
+    return {title:{text:(compact?"":"SMA")+period+" ",color},value:{text,color}};
+  });
+  return {name:compact?"SMA":"",calcParamsText:"",values};
+}
+
+export function makeEngine(node, prefs, onTool, onChange, onRange, onRating) {
   const chart = init(node, {locale:"en-US",timezone:"America/New_York"});
   let bars = [], closeOnly = false, selected, drawing, locked = false, hidden = false;
   let drawings = new Map();
@@ -49,6 +65,26 @@ export function makeEngine(node, prefs, onTool, onChange, onRange) {
   }
   chart.subscribeAction("onZoom",clearRange);
   chart.subscribeAction("onScroll",clearRange);
+  let overPrice=false;
+  chart.subscribeAction("onCrosshairChange",({paneId,dataIndex,realDataIndex,indicatorData})=>{
+    overPrice=paneId==="candle_pane" && dataIndex===realDataIndex;
+    onRating(indicatorData?.candle_pane?.RSRating?.rating);
+  });
+  function candleReadout({current,prev}) {
+    // KLineCharts otherwise falls back to a fixed corner on other panes.
+    if (!overPrice) return [];
+    if (closeOnly) return [{title:"종가  ",value:"{close}"}];
+    const change={title:"등락  ",value:prev?"{change}":"-"};
+    if (chart.getSize("candle_pane","main")?.height<124) {
+      return [
+        {title:"시 "+current.open.toFixed(precision)+"   ",value:"고 {high}"},
+        {title:"저 "+current.low.toFixed(precision)+"   ",value:"종 {close}"},
+        change
+      ];
+    }
+    return [{title:"시가  ",value:"{open}"},{title:"고가  ",value:"{high}"},
+      {title:"저가  ",value:"{low}"},{title:"종가  ",value:"{close}"},change];
+  }
   const paneHeight = () => Math.min(146,Math.round(node.clientHeight * (node.clientHeight<160 ? .16 : .19)));
   let lastWidth = node.clientWidth;
   let precision, resizeFrame, lastHeight = node.clientHeight;
@@ -96,8 +132,10 @@ export function makeEngine(node, prefs, onTool, onChange, onRange) {
       xAxis:{size:tight ? 24 : 28,tickLine:{show:false,length:0},
         tickText:{size:tight ? 10 : 12,marginStart:tight ? 5 : 6,marginEnd:6}},
       candle:{priceMark:{high:{show:!tight},low:{show:!tight}},
-        tooltip:{showRule,showType:small?"rect":"standard"}},
-      indicator:{tooltip:{showRule,showParams:!compact}}
+        tooltip:{offsetTop:tight?0:6,offsetBottom:tight?0:6,
+          text:{size:tight?10:11,marginTop:tight?1:2,marginBottom:tight?1:2}}},
+      indicator:{tooltip:{showRule,showParams:!compact,
+        text:{size:tight?10:12,marginTop:tight?1:3,marginBottom:tight?1:3}}}
     });
     chart.setPaneOptions({id:"candle_pane",gap:{top:small ? .14 : compact ? 96 : 72,bottom:.1}});
   }
@@ -115,21 +153,23 @@ export function makeEngine(node, prefs, onTool, onChange, onRange) {
         area:{lineColor:"#4386fa",lineSize:2,backgroundColor:"#4386fa13"},
         bar:{upColor:"#0aa28c",upBorderColor:"#0aa28c",upWickColor:"#0aa28c",
           downColor:"#ed5559",downBorderColor:"#ed5559",downWickColor:"#ed5559"},
-        tooltip:{text:{color:text,size:12,marginRight:6}, custom:closeOnly ? [{title:"종가",value:"{close}"}] : [
-          {title:"시",value:"{open}"},{title:"고",value:"{high}"},{title:"저",value:"{low}"},
-          {title:"종",value:"{close}"},{title:"등락",value:"{change}"}]},
+        tooltip:{showRule:"follow_cross",showType:"rect",custom:candleReadout,
+          text:{color:dim?"#e0e7f1":"#253144",marginTop:2,marginBottom:2,marginLeft:2,marginRight:2},
+          rect:{position:"pointer",offsetLeft:14,offsetRight:14,offsetTop:2,offsetBottom:2,
+            paddingTop:3,paddingBottom:3,paddingLeft:5,paddingRight:5,
+            color:dim?"#192332f5":"#fffffffa",borderColor:dim?"#40516a":"#cdd6e3"}},
       },
       separator:{color:grid.color,size:1}, indicator:{tooltip:{showParams:node.clientWidth>=520,text:{color:text}}}
     });
     scale();
     chart.resize();
   }
-  function setIndicator(name,momentum) {
+  function setIndicator(name,series) {
     const config = prefs.indicators[name];
     const id = paneId(name);
     const active = chart.getIndicatorByPaneId(id, name);
     if (!config.enabled || !bars.length || (name === "VOL" && !bars.some(b => b.volume > 0)) ||
-        (name==="RSMomentum" && !momentum)) {
+        ((name==="RSMomentum" || name==="RSRating") && !series)) {
       if (active) chart.removeIndicator(id,name);
       return;
     }
@@ -137,8 +177,16 @@ export function makeEngine(node, prefs, onTool, onChange, onRange) {
     if (name === "WilderRSI") styles.lines.push(line("#98a4b366",1),line("#98a4b366",1));
     if (name === "VOL") styles.bars = [{upColor:config.up,downColor:config.down,noChangeColor:"#98a4b3"}];
     const indicator = {name, shortName:config.name, calcParams:config.lines.map(([p]) => p),styles};
+    if (name==="MA") indicator.createTooltipDataSource=smaReadout;
+    if (name==="RSRating") {
+      indicator.extendData={
+        rows:series.dates.map((date,i)=>({date,rating:series.ratings[i]})),
+        color:()=>prefs.dark?"#e2e8f0cc":"#171717be"
+      };
+      onRating(projectMomentum([bars.at(-1)],indicator.extendData.rows)[0].rating,true);
+    }
     if (name==="RSMomentum") {
-      const rows=dailyMomentum(momentum.dates,momentum.ranks,config);
+      const rows=dailyMomentum(series.dates,series.ranks,config);
       if (!rows.some(row=>indicator.calcParams.some(field=>Number.isFinite(row[field])))) {
         if (active) chart.removeIndicator(id,name);
         return false;
@@ -236,7 +284,7 @@ export function makeEngine(node, prefs, onTool, onChange, onRange) {
       // Existing indicators recalculate on applyNewData. Only volume may be
       // absent on an index, so avoid overriding every pane on ticker changes.
       if (first) {
-        for (const key of Object.keys(defaults)) if (key!=="RSMomentum") setIndicator(key);
+        for (const key of ["MA","EMA","VOL","WilderRSI"]) setIndicator(key);
       } else if (Boolean(chart.getIndicatorByPaneId("VOL","VOL")) !==
           (prefs.indicators.VOL.enabled && bars.some(b=>b.volume>0))) setIndicator("VOL");
       if (key) fit(key);

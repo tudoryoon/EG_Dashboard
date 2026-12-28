@@ -190,7 +190,7 @@ body:has(.eg-chart.ec-expanded) {overflow:hidden}
 @container chart-panel (max-height:220px) {
   .ec-view .ec-quote [data-status] {display:none}
 }
-@container chart-panel (max-height:220px) and (min-width:420px) {
+@container chart-panel (max-height:220px) and (min-width:470px) {
   .ec-split .ec-view .ec-indicators {position:absolute; top:3px; right:27px; padding:0}
 }
 @container chart-panel (max-width:150px) {
@@ -221,6 +221,14 @@ body:has(.eg-chart.ec-expanded) {overflow:hidden}
 .ec-indicators button {font-size:12px; height:26px; color:var(--muted)}
 .ec-indicators small {display:flex; font-size:11px; gap:6px}
 .ec-indicators b {font-weight:550; border-bottom:2px solid}
+.ec-indicators .ec-rating-value {
+  min-width:2ch; text-align:center; border-bottom-style:dashed; font-variant-numeric:tabular-nums;
+}
+.ec-indicators [data-ind=RSRating] small,.ec-indicators [aria-pressed=false] .ec-rating-value {display:none}
+@container chart-panel (max-width:580px) {
+  .ec-indicators [data-ind=RSRating] span {font-size:0}
+  .ec-indicators [data-ind=RSRating] span::before {content:"RS"; font-size:11px}
+}
 .ec-indicators [aria-pressed=false] b {opacity:.62}
 .ec-indicators button[aria-pressed=true] {background:var(--hover); color:var(--fg)}
 .ec-indicators [data-ind=RSMomentum]:disabled small {display:none}

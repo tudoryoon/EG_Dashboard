@@ -13,7 +13,7 @@ function span(data) {
 }
 
 test("mobile daily and weekly views share one range; reject same-length stale quotes",async t=>{
-  const body = JSON.stringify({price:[15,17],open:[14,16],high:[16,18],low:[13,15],volume:[8,5]});
+  const body = JSON.stringify({price:[15,17],open:[14,16],high:[16,18],low:[13,15],volume:[8,5],rsRatingAll:[34,35]});
   const rs = {rows:[{ticker:"ABC",span:span(body)}],historyDates:["2026-12-21","2026-12-22"],version:"v1"};
   const prices = {items:[]};
   const read = dailyReader({rs,prices});
@@ -29,6 +29,8 @@ test("mobile daily and weekly views share one range; reject same-length stale qu
   assert.equal(w.length,1);
   assert.equal(w[0].volume,13);
   assert.equal((await read(item,"M"))[0].close,17);
+  assert.deepEqual(await read.ratings("ABC"),[34,35]);
+  assert.equal(await read.ratings("OTHER"),undefined);
   assert.equal(urls.length,2);
   assert.match(urls[1],/raw\.githubusercontent\.com/);
 });

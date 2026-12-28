@@ -120,14 +120,13 @@ export function dailyReader({rs,prices}) {
   const spans = new Map(rs.rows.map(row=>[row.ticker,row.span]));
   const series = recentSeries(36000);
   const records = new Map();
-  return async (item,frame)=>{
-    const symbol = item.symbol;
-    const span = item.index?.span || spans.get(symbol);
+  async function record(symbol,index) {
+    const span = index?.span || spans.get(symbol);
     const stamp = span[2];
     let value = records.get(stamp);
     if (!value) {
       if (!inflight.has(stamp)) {
-        const source = item.index ? ["data/market-price-data.js",prices.version] :
+        const source = index ? ["data/market-price-data.js",prices.version] :
           ["data/market-rs-data.js",rs.version];
         inflight.set(stamp,download(...source,span).finally(()=>inflight.delete(stamp)));
       }
@@ -135,7 +134,14 @@ export function dailyReader({rs,prices}) {
       records.set(stamp,value);
       if (records.size>16) records.delete(records.keys().next().value);
     }
+    return value;
+  }
+  async function read(item,frame) {
+    const {symbol}=item;
+    const value=await record(symbol,item.index);
     return series(symbol+":"+frame,()=>item.index ? history({index:value},rs,frame) :
       history(item,{historyDates:rs.historyDates,histories:{[symbol]:value}},frame));
-  };
+  }
+  read.ratings=async symbol=>spans.has(symbol) ? (await record(symbol)).rsRatingAll : undefined;
+  return read;
 }

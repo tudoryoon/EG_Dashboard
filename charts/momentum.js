@@ -5,14 +5,20 @@ export const colors = {
   "1w":"#d02679","2w":"#008ba7","1m":"#eb690b","3m":"#5968d8","6m":"#008574","12m":"#ad6c38"
 };
 export const periods = Object.keys(colors);
+export const ratingDefaults={name:"RS Rating",enabled:true,lines:[]};
 export const momentumDefaults = {
   name:"RS 모멘텀", enabled:true, mode:"sma5", crosses:true,
   lines:[["1m",colors["1m"]],["3m",colors["3m"]]]
 };
 export function upgradeIndicators(indicators) {
-  if (indicators.RSMomentum) return indicators;
-  return {...indicators, WilderRSI:{...indicators.WilderRSI,enabled:false},
-    RSMomentum:structuredClone(momentumDefaults)};
+  if (indicators.RSMomentum && indicators.RSRating) return indicators;
+  const result={...indicators};
+  if (!result.RSMomentum) {
+    result.WilderRSI={...result.WilderRSI,enabled:false};
+    result.RSMomentum=structuredClone(momentumDefaults);
+  }
+  result.RSRating ??= structuredClone(ratingDefaults);
+  return result;
 }
 
 export function decodeRanks(encoded,length) {

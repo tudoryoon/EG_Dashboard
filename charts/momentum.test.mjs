@@ -1,5 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
+import {ratingIndicator} from "./rating.js";
 import {dailyMomentum,decodeRanks,momentumDefaults,periods,projectMomentum,upgradeIndicators} from "./momentum.js";
 
 const dates=Array.from({length:8},(_,i)=>"2026-12-0"+(i+1));
@@ -47,4 +48,32 @@ test("rank byte order and legacy settings",()=>{
   upgraded.RSMomentum.enabled=false;
   assert.equal(upgradeIndicators(upgraded).RSMomentum.enabled,false);
   assert.equal(momentumDefaults.enabled,true);
+});
+
+test("composite rating defaults on, independently of momentum and saved RSI settings",()=>{
+  const old={RSMomentum:{...momentumDefaults,enabled:false},WilderRSI:{enabled:true}};
+  const upgraded=upgradeIndicators(old);
+  assert.equal(upgraded.RSRating.enabled,true);
+  assert.equal(upgraded.RSMomentum.enabled,false);
+  assert.equal(upgraded.WilderRSI.enabled,true);
+  upgraded.RSRating.enabled=false;
+  assert.equal(upgradeIndicators(upgraded).RSRating.enabled,false);
+  assert.equal(upgradeIndicators(old).RSRating.enabled,true);
+});
+
+test("composite overlay uses completed daily scores on its own scale, leaving breaks for missing ranks",()=>{
+  const rows=[1,99,null,50].map((rating,i)=>({date:dates[i],rating}));
+  const extendData={rows,color:()=>"#333"};
+  const bars=rows.map(({date})=>({timestamp:Date.parse(date),through:date}));
+  const result=ratingIndicator.calc(bars,{extendData});
+  assert.deepEqual(result.map(r=>r.rating),[1,99,null,50]);
+  const intraday=ratingIndicator.calc([{through:Date.parse(dates[1]+"T15:00Z")}],{extendData});
+  assert.equal(intraday[0].rating,1);
+  const points=[];
+  const ctx={setLineDash:d=>assert.deepEqual(d,[4,4]),beginPath(){},stroke(){},
+    moveTo:(x,y)=>points.push(["M",x,y]),lineTo:(x,y)=>points.push(["L",x,y])};
+  ratingIndicator.draw({indicator:{result,extendData},ctx,visibleRange:{from:0,to:4},
+    bounding:{height:200},xAxis:{convertToPixel:i=>i}});
+  assert.deepEqual(points,[["M",0,188],["L",1,30],["M",3,109]]);
+  assert.deepEqual(ratingIndicator.figures,[]);
 });

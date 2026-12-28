@@ -79,11 +79,18 @@ body .eg-chart.ec-expanded {padding:var(--safe)}
   .ec-split:not(.ec-focused) .ec-grid {grid-auto-rows:minmax(calc((100% - 1px)/2),1fr)}
 }
 @media (max-width:580px) {
+  .ec-view .ec-indicators button {padding-inline:5px; gap:4px}
+  .ec-indicators [data-ind=RSRating] span {font-size:0}
+  .ec-indicators [data-ind=RSRating] span::before {content:"RS"; font-size:12px}
   .ec-view .ec-indicators [aria-pressed=false] small,
   .ec-view .ec-indicators [data-ind=VOL] small,
   .ec-view .ec-indicators small:has(b:nth-child(4)) {display:none}
   .ec-view .ec-quote [data-status] {order:3; width:100%; margin:0}
   .ec-view .ec-quote [data-action=focus] {margin-left:auto}
+}
+@media (max-width:440px) {
+  .ec-view .ec-indicators small {display:none}
+  .ec-view .ec-indicators {justify-content:space-between; gap:2px}
 }
 @media (max-width:399px) {
   .eg-chart {--global:141px; --tap:35px}
@@ -94,7 +101,6 @@ body .eg-chart.ec-expanded {padding:var(--safe)}
 @media (max-width:359px) {
   .ec-toolbar [data-action=extended] {font-size:0; gap:0}
   .ec-toolbar [data-action=extended] svg {display:block}
-  .ec-view .ec-indicators small {display:none}
   .ec-view .ec-quote b,.ec-view .ec-quote strong {font-size:15px}
 }
 @media (orientation:landscape) and (max-height:500px) and (max-width:960px) {
