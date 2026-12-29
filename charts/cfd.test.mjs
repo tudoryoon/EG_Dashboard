@@ -2,7 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {cfdBars,cfdQuote,cfdReader} from "./cfd.js";
 import {catalog,indexCfds,search} from "./series.js";
-import {etfGroup,indexGroup} from "./watchlist.js";
+import {etfGroup,indexGroup,regularQuote} from "./watchlist.js";
 import {watchGroups} from "./watch-editor.js";
 import {timeTargets} from "./layouts.js";
 
@@ -13,18 +13,38 @@ function tick(symbol,stamp=at) {
     bid:110,ask:111,mid:110.5,last:0,dayDiffPercent:0.29};
 }
 
-test("only verified CFDs are pinned, separately from ETFs, edits and cash indices",()=>{
+test("pinned index references keep their original ETF and index sessions, separate from the CFD feed",()=>{
   const groups=watchGroups([indexGroup,etfGroup,{key:"macro",items:[]}],
-    {custom:[{key:"own",label:"Mine"}],symbols:{own:["USTEC","CALF"]}});
+    {custom:[{key:"own",label:"Mine"}],symbols:{own:["USTEC","CALF"],"chart-cfds":["IWM","^IXIC"]}});
   assert.deepEqual(groups.map(g=>g.key),["chart-cfds","chart-etfs","own","macro"]);
-  assert.deepEqual(groups[0].items.map(i=>i.ticker),["US30","US500","USTEC"]);
+  assert.deepEqual(groups[0].items.map(i=>i.ticker),["US30","US500","USTEC","IWM","SOXX","^IXIC"]);
+  assert.deepEqual([...indexCfds.keys()],["US30","US500","USTEC"]);
   assert.deepEqual(groups[1].items.map(i=>i.ticker),["CALF","SCHD"]);
   assert.deepEqual(groups[2].items,[{ticker:"USTEC"},{ticker:"CALF",needsPrice:true}]);
-  const items=catalog({rows:[]},{items:[{symbol:"^NDX",label:"Nasdaq-100",isIndex:true}]});
+  const items=catalog({rows:[{ticker:"IWM"}]},{items:[{symbol:"^NDX",label:"Nasdaq-100",isIndex:true},
+    {symbol:"^IXIC",label:"Nasdaq Composite",isIndex:true}]},{SOXX:"Semiconductor ETF"});
   assert.equal(search(items,"나스닥100")[0].symbol,"^NDX");
   assert.equal(search(items,"US100")[0].symbol,"USTEC");
   const state={active:0,layout:"1",panels:[{ticker:"USTEC",frame:"D"}]};
   assert.equal(timeTargets(state,items,false)[0].extended,false);
+  for (const ticker of ["IWM","SOXX","^IXIC"]) {
+    state.panels[0].ticker=ticker;
+    assert.equal(timeTargets(state,items,false)[0].extended,ticker!=="^IXIC");
+  }
+});
+
+test("index reference returns exclude pre/post trades and label the US close date",()=>{
+  const open=Date.parse("2026-12-28T14:30Z")/1000,close=open+390*60;
+  const data={regular:[[open,close]],previousClose:100,regularPrice:125,regularAt:close*1000,
+    rows:[[open-30,95,95,95,95],[close-1,100,124,100,124],[close+60,133,133,133,133]]};
+  const quote=regularQuote(data,at);
+  assert.equal(quote.date,"2026-12-28");
+  assert.equal(quote.price,125);
+  assert.equal(quote.pct,25);
+  assert.equal(regularQuote({...data,rows:[data.rows[0]]},at),null);
+  const stale=regularQuote(data,Date.parse("2026-12-29T15:40Z"));
+  assert.equal(stale.stale,true);
+  assert.equal(stale.pct,null);
 });
 
 test("a CFD is never live on missing, mismatched, stale, regressing or closed quotes",()=>{

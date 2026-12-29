@@ -1,6 +1,7 @@
 import {createElement,ChevronDown,ChevronsDownUp,ChevronsUpDown,FolderPlus,Pencil,Plus,X} from "lucide";
 import {macro,macroWatch} from "./macro.js";
-import {extendedWindow} from "./stock-hours.js";
+import {extendedWindow,stockHours} from "./stock-hours.js";
+import {pollDelay} from "./live.js";
 import {watchEditor,watchGroups} from "./watch-editor.js";
 import {indexCfds} from "./series.js";
 
@@ -10,8 +11,13 @@ const signed = (n,fmt)=>(n>0?"+":"")+fmt.format(n);
 const storageKey = "eg.watchlist.v1";
 const marketTime = new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Seoul",dateStyle:"short",timeStyle:"medium"});
 const macroGroup = {key:"chart-macro",label:"매크로",items:[...macroWatch.keys()].map(ticker=>({ticker}))};
+const indexReferences=new Map([
+  ["IWM",{label:"러셀2000",instrument:"IWM ETF"}],
+  ["SOXX",{label:"반도체",instrument:"SOXX ETF"}],
+  ["^IXIC",{label:"나스닥종합",instrument:"IXIC 지수"}]
+]);
 export const indexGroup={key:"chart-cfds",label:"주요 지수",pinned:true,
-  items:[...indexCfds.keys()].map(ticker=>({ticker}))};
+  items:[...indexCfds.keys(),...indexReferences.keys()].map(ticker=>({ticker}))};
 export const etfGroup={key:"chart-etfs",label:"주요 ETF",pinned:true,
   items:["CALF","SCHD"].map(ticker=>({ticker,needsPrice:true}))};
 
@@ -204,7 +210,22 @@ export function dailyItem(item,bars) {
   };
 }
 
-export function mountWatchlist(root,{briefing,items,choose,ticker,signal,readMacro,readCfd,readDaily,quotesOrigin}) {
+// Extended trades belong in the ETF's separate column, never in the index return.
+export function regularQuote(data,now) {
+  const [open,close]=data.regular[0];
+  const bar=data.rows.find(([t])=>t>=open && t<close);
+  if (!bar) return null;
+  const price=data.regularPrice ?? bar[4],previousClose=data.previousClose;
+  const at=data.regularAt ?? bar[0]*1000;
+  const active=stockHours(now).session==="정규장";
+  const stale=active && now-at>120000;
+  const date=new Date(active?at:open*1000).toISOString();
+  return {price,previousClose,date:active?date:date.slice(0,10),source:"Yahoo · 정규장",stale,
+    status:stale?"이전 시세":active?null:"종가",
+    pct:!stale && previousClose>0 ? 100*(price/previousClose-1) : null};
+}
+
+export function mountWatchlist(root,{briefing,items,choose,ticker,signal,readMacro,readCfd,readLive,readDaily,quotesOrigin}) {
   const narrow = matchMedia("(max-width:960px)");
   let prefs = {};
   try {prefs=JSON.parse(localStorage.getItem(storageKey))||{};} catch {}
@@ -256,25 +277,38 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal,readMac
   const marketRows = new Map();
   const quotes={}, due=new Map();
   let quoteTimer, fetching=false;
+  async function readReference(symbol) {
+    const data=await readLive(symbol).catch(()=>null);
+    const live=data && regularQuote(data,Date.now());
+    if (live || quotes[symbol]) return live;
+    const item=items.get(symbol);
+    const daily=await readDaily(item).then(bars=>dailyItem(item,bars)).catch(()=>null);
+    if (!Number.isFinite(daily?.price)) return null;
+    return {...daily,date:daily.priceDate,pct:daily.dayChangePct,source:"저장된 일봉",status:"일봉"};
+  }
   function paintQuotes() {
     for (const [row,symbol] of marketRows) {
       const quote=quotes[symbol];
       const when=quote?.date?.includes("T") ? marketTime.format(new Date(quote.date))+" KST" : quote?.date;
       const cfd=indexCfds.get(symbol);
-      if (cfd) {
+      const reference=indexReferences.get(symbol);
+      if (cfd || reference) {
         const pct=quote?.pct;
-        const status=quote?.status || "미수신";
-        row.title=[cfd.title,symbol,quote?.source,status,when,"Biquote 일간 등락률"].filter(Boolean).join(" · ");
+        const status=quote ? quote.status : "미수신";
+        row.title=[items.get(symbol).title,symbol,quote?.source,status,when,
+          cfd?"Biquote 일간 등락률":"전일 정규장 종가 대비"].filter(Boolean).join(" · ");
         row.classList.toggle("ew-up",pct>0);
         row.classList.toggle("ew-down",pct<0);
         row.classList.toggle("ew-stale",!quote || quote.stale);
-        row.children[0].textContent=cfd.label;
-        row.children[0].dataset.asof=quote && !quote.stale ? when.slice(11,19) : status;
-        const precision=items.get(symbol).market.precision;
+        row.children[0].textContent=(cfd || reference).label;
+        row.children[0].dataset.asof=!quote || quote.stale ? status :
+          reference && status ? when.slice(5,10)+" "+status : when.slice(11,19);
+        const precision=cfd ? items.get(symbol).market.precision : 2;
         row.children[1].textContent=quote ? quote.price.toLocaleString("en-US",{
           minimumFractionDigits:precision,maximumFractionDigits:precision
         }) : "—";
-        row.children[1].dataset.asof=symbol;
+        row.children[1].dataset.asof=reference?.instrument ?? symbol;
+        if (reference) row.children[2].textContent=quoteCells({...quote,isStalePrice:quote?.stale})[2];
         row.children[3].textContent=Number.isFinite(pct) ? signed(pct,number)+"%" : "—";
         continue;
       }
@@ -299,12 +333,13 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal,readMac
     try {
       await Promise.all([...visibleMarkets()].map(async key=>{
         if (due.get(key)>now) return;
-        const read=indexCfds.has(key)?readCfd:readMacro;
+        const reference=indexReferences.has(key);
+        const read=reference?readReference:indexCfds.has(key)?readCfd:readMacro;
         const next=await read(key);
-        due.set(key,read.next(key));
+        due.set(key,reference?now+pollDelay(now,false):read.next(key));
         if (next) quotes[key]=next;
-        else if (quotes[key]) quotes[key]={...quotes[key],stale:true};
-        if (indexCfds.has(key)) paintQuotes();
+        else if (quotes[key]) quotes[key]={...quotes[key],stale:true,status:"이전 시세",pct:null};
+        if (reference || indexCfds.has(key)) paintQuotes();
       }));
     } finally {
       fetching=false;
@@ -410,7 +445,7 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal,readMac
       section.className="ew-sector";head.type="button";
       head.className="ew-heading";
       const count=document.createElement("small"),label=document.createElement("span");
-      count.textContent=group.key===indexGroup.key ? "CFD · KST" :
+      count.textContent=group.key===indexGroup.key ? "KST" :
         group.key===macroGroup.key ? "장중 15초 · KST" : group.items.length;
       label.textContent=head.title=group.label;
       head.append(createElement(ChevronDown),label,count);
@@ -431,10 +466,11 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal,readMac
         row.type="button";row.className="ew-row";
         row.dataset.ticker=item.ticker;
         const info=items.get(item.ticker);
-        if (indexCfds.has(item.ticker) || macroWatch.has(item.ticker)) {
+        const reference=info && indexReferences.has(item.ticker);
+        if (reference || indexCfds.has(item.ticker) || macroWatch.has(item.ticker)) {
           marketRows.set(row,item.ticker);
           row.classList.add("ew-macro");
-          if (info?.market?.cfd) row.classList.add("ew-cfd");
+          if (reference || info?.market?.cfd) row.classList.add("ew-index");
         }
         if (info?.market?.yield) row.classList.add("ew-rate");
         row.disabled=!info;
@@ -449,12 +485,12 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal,readMac
         extra.className="ew-extra";
         extra.textContent="—";
         row.append(extra);
-        if (info && !info.index && !info.market && !info.kr && (item.currency==="USD" || item.needsPrice)) {
+        if (info && !info.index && !info.market && !info.kr && (reference || item.currency==="USD" || item.needsPrice)) {
           if (!stocks.has(item.ticker)) stocks.set(item.ticker,[]);
           stocks.get(item.ticker).push(row);
         }
         rows.append(row);buttons.push(row);
-        if (info && item.needsPrice) observer.observe(row);
+        if (info && item.needsPrice && !reference) observer.observe(row);
       }
       head.onclick=()=>{toggle(group.key,!rows.hidden);foldState();save();refreshQuotes();};
       section.append(bar,rows);

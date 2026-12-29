@@ -432,6 +432,7 @@ export function mount(root,rs,prices,options={}) {
   updateWatch = mountWatchlist(root,{
     briefing:options.briefing || window.marketBriefingData,items,signal,readMacro:board.readMacro,quotesOrigin,
     readCfd:board.readCfd,
+    readLive:symbol=>fetchBars(symbol,"live",signal),
     async readDaily(item) {
       if (item.kr) return koreanHistory(item.symbol,"D");
       if (item.remote) return dailyQuotes(await fetchBars(item.symbol,"1d",signal),"D");
