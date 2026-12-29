@@ -1,5 +1,6 @@
 import {baseKey,workspaceKey,presetsKey,drawingKey,clean,capture,merge,equal,limit} from "./sync-data.js";
 import {snapshot} from "./layouts.js";
+import {includeSma10} from "./sma.js";
 
 const endpoint = "https://eg-charts.tmdals2008.workers.dev/sync";
 const sessionKey = "eg.charts.pair.v1";
@@ -120,6 +121,10 @@ export function syncClient({signal,paused,changed,status}) {
     const done = ()=>report(reply.devices>1 ? reply.devices+"대 · 동기화 완료" : "1대 · 연결 대기",reply.inviting);
     if (!pending && !reply.data && base) return done();
     const remote = clean(reply.data||base);
+    // Normalize the common ancestor as well: a default change must not
+    // look like a competing edit to a preset renamed/edited on another device.
+    const upgraded=includeSma10(remote.styles,remote.presets);
+    if (base) includeSma10(base.styles,base.presets);
     const local = localData();
     const input = {...local};
     if (!base) pairedStyles(input,remote);
@@ -133,7 +138,7 @@ export function syncClient({signal,paused,changed,status}) {
     const keys = applyLocal(local,combined,next);
     if (keys.length) changed(keys);
     pending = false;
-    if (!equal(combined,remote)) {
+    if (upgraded || !equal(combined,remote)) {
       try {
         const saved = await call("write",token,{revision:next.revision,data:combined});
         if (session()?.token===token)

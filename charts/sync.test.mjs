@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
 import {capture,clean,merge} from "./sync-data.js";
+import {includeSma10} from "./sma.js";
 import {syncRequest} from "./sync-worker.js";
 
 const key = "eg.chart.v1.NVDA.D.regular";
@@ -15,6 +16,32 @@ function profile(n,values) {
   const workspace = {panels:[panel],active:0,layout:"1"};
   return capture(workspace,[{name:"Daily",state:workspace}],{[key]:values.map(line)});
 }
+test("saved split charts get SMA 10 once, retaining custom colors, six existing lines and drawings",()=>{
+  const data=profile(12,[2,5]);
+  const saved=data.presets[0].state;
+  saved.layout="2";
+  saved.panels.push(structuredClone(saved.panels[0]));
+  const orig=[5,15,20,50,100,200].map(n=>[n,"#112233"]);
+  saved.panels[0].indicators.MA.lines=structuredClone(orig);
+  saved.panels[1].indicators.MA=indicator("SMA",10);
+  data.styles[0].indicators.MA.enabled=false;
+  assert.ok(includeSma10(data.styles,data.presets));
+  const upgraded=clean(data);
+  assert.deepEqual(upgraded.styles[0].indicators.MA.lines.map(([p])=>p),[10,12]);
+  assert.equal(upgraded.styles[0].indicators.MA.enabled,true);
+  const [a,b]=upgraded.presets[0].state.panels;
+  assert.deepEqual(a.indicators.MA.lines,[[10,"#ef4848"],...orig]);
+  assert.deepEqual(b.indicators.MA.lines,[[10,"#123456"]]);
+  assert.deepEqual(upgraded.drawings[key],[line(2),line(5)]);
+  a.indicators.MA.lines.shift();
+  b.indicators.MA.enabled=false;
+  assert.equal(includeSma10(upgraded.styles,upgraded.presets),false);
+  assert.deepEqual(a.indicators.MA.lines,orig);
+  assert.equal(b.indicators.MA.enabled,false);
+  a.indicators.MA.lines.push([25,"#aaaaff"],[30,"#ffaaaa"]);
+  assert.throws(()=>clean(upgraded));
+});
+
 test("first pairing combines legacy drawings and colliding presets, keeping device layout private",()=>{
   const desktop = profile(25,[1,2,2]), phone = profile(15,[1,4]);
   desktop.styles.push(desktop.styles[0]);

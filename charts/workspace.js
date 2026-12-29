@@ -11,6 +11,7 @@ import {macroReader} from "./macro-feed.js";
 import {cfdReader,cfdBars} from "./cfd.js";
 import {macroSeries} from "./macro-bars.js";
 import {defaults, makeEngine} from "./engine.js";
+import {includeSma10,lineLimit} from "./sma.js";
 import {colors,periods,upgradeIndicators} from "./momentum.js";
 import {ranges,displayDay} from "./ranges.js";
 import {openLongHistory} from "./long-history.js";
@@ -70,17 +71,9 @@ export function mount(root,rs,prices,options={}) {
   const linkKey=boardKey+".linkTime";
   let linked=read(linkKey,true)!==false;
   for (const panel of state.panels) panel.indicators=upgradeIndicators(panel.indicators);
-  // Old workspaces saved the previous SMA defaults even without user edits.
-  const smaKey=boardKey+".sma10";
-  if (!read(smaKey,false)) {
-    const oldLines=defaults.MA.lines.filter(([period])=>period!==10);
-    for (const {indicators} of state.panels) {
-      if (indicators.MA?.enabled && equal(indicators.MA.lines,oldLines)) {
-        indicators.MA.lines=structuredClone(defaults.MA.lines);
-      }
-    }
-    save(smaKey,true);
-  }
+  includeSma10(state.panels);
+  const presets=read(presetsKey,[]);
+  if (includeSma10([],presets)) save(presetsKey,presets);
   // Mounting alone used to persist momentum as enabled. Migrate only that
   // unmodified combination once, never a named preset or a later opt-in.
   const defaultsKey=boardKey+".optionalMomentum";
@@ -307,6 +300,7 @@ export function mount(root,rs,prices,options={}) {
     const existing = state.panels.length;
     const count = changeLayout(state,layout);
     for (let i=existing;i<count;i++) Object.assign(state.panels[i],sync.style(i));
+    includeSma10(state.panels);
     // The active panel can read its canvas colors synchronously during mount.
     if (!panels.length) theme(state.panels[0].dark,false);
     const slots = cells(layout);
@@ -725,7 +719,7 @@ function mountPanel(host, view, board, prefs, index, initialRange) {
       });
       const add = field.querySelector('[data-action="add"]'), sub = field.querySelector('[data-action="subtract"]');
       if (add) {
-        add.disabled = cfg.lines.length >= 6; sub.disabled = cfg.lines.length===1;
+        add.disabled = cfg.lines.length >= lineLimit(field.dataset.nameKey); sub.disabled = cfg.lines.length===1;
         add.onclick = ()=>{cfg.lines.push([Math.min(1000,cfg.lines.at(-1)[0]+10),"#db649f"]);openSettings();};
         sub.onclick = ()=>{cfg.lines.pop();openSettings();};
       }

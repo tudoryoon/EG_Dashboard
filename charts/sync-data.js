@@ -1,6 +1,7 @@
 import {layouts} from "./layouts.js";
 import {intervals} from "./series.js";
 import {periods,upgradeIndicators} from "./momentum.js";
+import {lineLimit} from "./sma.js";
 
 export const baseKey = "eg.chart.v1";
 export const workspaceKey = baseKey+".workspace";
@@ -43,12 +44,13 @@ function style(panel) {
       indicators[id]={name,enabled,mode,crosses,lines};
       continue;
     }
-    check(input.lines.length>0 && input.lines.length<=(["MA","EMA"].includes(id)?6:1));
+    check(input.lines.length>0 && input.lines.length<=lineLimit(id));
     const lines = input.lines.map(([period,c])=>{
       check(Number.isInteger(period) && period>=1 && period<=1000);
       return [period,color(c)];
     });
     indicators[id] = {name,enabled:input.enabled,lines};
+    if (id==="MA" && input.sma10Applied===true) indicators[id].sma10Applied=true;
     if (id==="VOL") Object.assign(indicators[id],{up:color(input.up),down:color(input.down)});
   }
   return {indicators,ink:color(panel.ink)};

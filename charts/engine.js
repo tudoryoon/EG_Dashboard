@@ -4,6 +4,7 @@ import {rangeCount,displayDay} from "./ranges.js";
 import {macro} from "./macro.js";
 import {dailyMomentum,momentumDefaults,momentumIndicator,projectMomentum,ratingDefaults} from "./momentum.js";
 import {ratingIndicator} from "./rating.js";
+import {smaDefaults} from "./sma.js";
 
 registerIndicator(momentumIndicator);
 registerIndicator(ratingIndicator);
@@ -29,7 +30,7 @@ registerIndicator({
 });
 
 export const defaults = {
-  MA: {name:"SMA", enabled:true, lines:[[10,"#ef4848"],[20,"#e2a210"],[50,"#357bea"],[200,"#0fa871"]]},
+  MA: smaDefaults,
   EMA: {name:"EMA", enabled:false, lines:[[10,"#ef4848"],[100,"#9660da"]]},
   VOL: {name:"거래량", enabled:true, lines:[[20,"#8595ad"]], up:"#20a690", down:"#e66468"},
   RSRating: ratingDefaults,
