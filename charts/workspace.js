@@ -8,6 +8,7 @@ import {liveSeries,pollDelay} from "./live.js";
 import {stockHours} from "./stock-hours.js";
 import {macroWatch,macroDelay} from "./macro.js";
 import {macroReader} from "./macro-feed.js";
+import {cfdReader,cfdBars} from "./cfd.js";
 import {macroSeries} from "./macro-bars.js";
 import {defaults, makeEngine} from "./engine.js";
 import {colors,periods,upgradeIndicators} from "./momentum.js";
@@ -254,6 +255,7 @@ export function mount(root,rs,prices,options={}) {
       setTime({frame:selected.prefs.frame,extended:selected.extended ? selected.prefs.extended : undefined});
     },
     readMacro:macroReader(quotesOrigin,signal),
+    readCfd:cfdReader(signal),
     dates:rs.historyDates, getRanks:options.getRanks,
     getRatings:options.getHistory?.ratings ?? (ticker=>rs.histories?.[ticker]?.rsRatingAll),
     ranked:new Set(rs.rows.map(row=>row.ticker)),
@@ -429,6 +431,7 @@ export function mount(root,rs,prices,options={}) {
   arrange(state.layout);
   updateWatch = mountWatchlist(root,{
     briefing:options.briefing || window.marketBriefingData,items,signal,readMacro:board.readMacro,quotesOrigin,
+    readCfd:board.readCfd,
     async readDaily(item) {
       if (item.kr) return koreanHistory(item.symbol,"D");
       if (item.remote) return dailyQuotes(await fetchBars(item.symbol,"1d",signal),"D");
@@ -779,7 +782,7 @@ function mountPanel(host, view, board, prefs, index, initialRange) {
     const market = current.market;
     const extra=live && bar.session && bar.session!=="정규장";
     const prior=extra ? bar.regularClose : bar.previousClose ?? prev?.close;
-    const delta=market?.yield ? (bar.close-prior)*100 : (bar.close/prior-1)*100;
+    const delta=market?.cfd ? snapshot?.pct : market?.yield ? (bar.close-prior)*100 : (bar.close/prior-1)*100;
     const session=$("[data-session]"),reference=$("[data-reference]");
     session.hidden=reference.hidden=!extra;
     session.textContent=extra ? bar.session : "";
@@ -796,20 +799,23 @@ function mountPanel(host, view, board, prefs, index, initialRange) {
     const change = $("[data-return]");
     change.className = delta>=0 ? "pos" : "neg";
     change.textContent = Number.isFinite(delta) ? (delta>=0?"+":"")+(market?.yield ? delta.toFixed(1)+"bp" : delta.toFixed(2)+"%") : "";
-    change.title = extra ? "정규장 종가 대비" : bar.previousClose!=null ? "전일 종가 대비" : "직전 봉 종가 대비";
+    change.title = market?.cfd ? "Biquote 일간 등락률" :
+      extra ? "정규장 종가 대비" : bar.previousClose!=null ? "전일 종가 대비" : "직전 봉 종가 대비";
     const delayed=current.symbol.endsWith("=F") || snapshot?.delayed;
     const now=Date.now(),status=$("[data-status]");
     const missingNight=live && prefs.extended && !current.index && stockHours(now).session==="야간" && !data?.nightStart;
     const closeAt=live && data?.regularAt && bar.through===new Date(data.regular[0][0]*1000).toISOString().slice(0,10)
       ? data.regularAt : null;
-    const at=bar.liveAt ?? (isMinute ? bar.through : closeAt);
-    const old=missingNight || (live && at && now-at>120000);
-    const label=missingNight ? "야간 미수신 · 이전 시세" : old ? "마지막 시세" : delayed ? "지연 시세" :
+    const at=market?.cfd ? snapshot?.stamp : bar.liveAt ?? (isMinute ? bar.through : closeAt);
+    const old=market?.cfd ? !snapshot || snapshot.stale : missingNight || (live && at && now-at>120000);
+    const label=market?.cfd ? "CFD · "+(snapshot?.status || "시세 미수신") :
+      missingNight ? "야간 미수신 · 이전 시세" : old ? "마지막 시세" : delayed ? "지연 시세" :
       extra ? "" : bar.session || (closeAt?"정규장 종가":"최근 시세");
     status.classList.toggle("ec-stale",!!old);
-    status.textContent = at ? [label,kst.format(at)+" KST"].filter(Boolean).join(" · ") :
+    status.textContent = market?.cfd && !at ? label : at ? [label,kst.format(at)+" KST"].filter(Boolean).join(" · ") :
       (missingNight ? "야간 미수신 · " : "")+bar.through+" · 종가"+(bars.some(b=>b.closeOnly) ? " · 선 차트" : "");
-    $("[data-source]").textContent = live ? (data?.nightStart?"CNBC 야간 · 과거 Yahoo":"Yahoo")+" · 장중 15초 조회 · 지연 가능" :
+    $("[data-source]").textContent = market?.cfd ? "Biquote · CFD 호가 중간값 · 장중 15초 조회 · UTC 기준 봉" :
+      live ? (data?.nightStart?"CNBC 야간 · 과거 Yahoo":"Yahoo")+" · 장중 15초 조회 · 지연 가능" :
       macroData ? (snapshot?.source || (market.tradeweb?"Tradeweb · CNBC":data?.liveSource || "Yahoo Finance"))+" · 장중 15초 조회" :
       data?.tradeweb ? "Tradeweb · CNBC"+(market.source?" / 과거 Yahoo":"")+" · 1분마다 조회" :
       data?.liveSource ? data.liveSource+" / 과거 Yahoo · 1분마다 조회" :
@@ -838,6 +844,7 @@ function mountPanel(host, view, board, prefs, index, initialRange) {
     const started=Date.now();
     current = items.get(ticker);
     const tracked=macroWatch.has(ticker);
+    const cfd=current.market?.cfd;
     const streaming=current.intraday && !current.market;
     const includeExtended=extended && !current.index && !current.market;
     if (!background) {
@@ -871,7 +878,9 @@ function mountPanel(host, view, board, prefs, index, initialRange) {
     const retry = () => {
       if ((!streaming && !interval && !current.remote) || token!==sequence || signal.aborted) return;
       let delay=interval || current.market ? 60000 : 900000;
-      if (tracked) {
+      if (cfd) {
+        delay=Math.max(1000,(board.readCfd.next() || started+15000)-Date.now());
+      } else if (tracked) {
         const next=background ? board.readMacro.next(ticker) : started+macroDelay(ticker,started);
         delay=!background && ready ? 0 : Math.max(100,next-Date.now());
       } else if (streaming) {
@@ -887,7 +896,11 @@ function mountPanel(host, view, board, prefs, index, initialRange) {
     try {
       let bars,data,snapshot;
       const readQuote=background && tracked ? board.readMacro(ticker,force) : null;
-      if (background && live) {
+      if (cfd) {
+        [snapshot,data]=await Promise.all([board.readCfd(ticker,force),board.readCfd.history(ticker,frame,force)]);
+        if (token!==sequence || signal.aborted) return;
+        bars=cfdBars(data,frame,snapshot);
+      } else if (background && live) {
         request=new AbortController();
         const feed=includeExtended && stockHours(started).session==="야간" ? "night" : "live";
         data=await fetchBars(ticker,feed+(interval?"1m":""),request.signal,force);

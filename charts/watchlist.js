@@ -2,6 +2,7 @@ import {createElement,ChevronDown,ChevronsDownUp,ChevronsUpDown,FolderPlus,Penci
 import {macro,macroWatch} from "./macro.js";
 import {extendedWindow} from "./stock-hours.js";
 import {watchEditor,watchGroups} from "./watch-editor.js";
+import {indexCfds} from "./series.js";
 
 const number = new Intl.NumberFormat("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 const whole = new Intl.NumberFormat("en-US",{maximumFractionDigits:0});
@@ -9,6 +10,10 @@ const signed = (n,fmt)=>(n>0?"+":"")+fmt.format(n);
 const storageKey = "eg.watchlist.v1";
 const marketTime = new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Seoul",dateStyle:"short",timeStyle:"medium"});
 const macroGroup = {key:"chart-macro",label:"매크로",items:[...macroWatch.keys()].map(ticker=>({ticker}))};
+export const indexGroup={key:"chart-cfds",label:"주요 지수",pinned:true,
+  items:[...indexCfds.keys()].map(ticker=>({ticker}))};
+export const etfGroup={key:"chart-etfs",label:"주요 ETF",pinned:true,
+  items:["CALF","SCHD"].map(ticker=>({ticker,needsPrice:true}))};
 
 export function watchBounds(available,narrow) {
   const max = narrow ? Math.min(available,640) : Math.min(Math.floor(available/2),680);
@@ -199,7 +204,7 @@ export function dailyItem(item,bars) {
   };
 }
 
-export function mountWatchlist(root,{briefing,items,choose,ticker,signal,readMacro,readDaily,quotesOrigin}) {
+export function mountWatchlist(root,{briefing,items,choose,ticker,signal,readMacro,readCfd,readDaily,quotesOrigin}) {
   const narrow = matchMedia("(max-width:960px)");
   let prefs = {};
   try {prefs=JSON.parse(localStorage.getItem(storageKey))||{};} catch {}
@@ -248,13 +253,31 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal,readMac
   });
   panel.querySelector("[data-add]").onclick=()=>editor.open("symbols");
   panel.querySelector("[data-create]").onclick=()=>editor.open("create");
-  const macroRows = new Map();
+  const marketRows = new Map();
   const quotes={}, due=new Map();
   let quoteTimer, fetching=false;
   function paintQuotes() {
-    for (const [row,symbol] of macroRows) {
+    for (const [row,symbol] of marketRows) {
       const quote=quotes[symbol];
       const when=quote?.date?.includes("T") ? marketTime.format(new Date(quote.date))+" KST" : quote?.date;
+      const cfd=indexCfds.get(symbol);
+      if (cfd) {
+        const pct=quote?.pct;
+        const status=quote?.status || "미수신";
+        row.title=[cfd.title,symbol,quote?.source,status,when,"Biquote 일간 등락률"].filter(Boolean).join(" · ");
+        row.classList.toggle("ew-up",pct>0);
+        row.classList.toggle("ew-down",pct<0);
+        row.classList.toggle("ew-stale",!quote || quote.stale);
+        row.children[0].textContent=cfd.label;
+        row.children[0].dataset.asof=quote && !quote.stale ? when.slice(11,19) : status;
+        const precision=items.get(symbol).market.precision;
+        row.children[1].textContent=quote ? quote.price.toLocaleString("en-US",{
+          minimumFractionDigits:precision,maximumFractionDigits:precision
+        }) : "—";
+        row.children[1].dataset.asof=symbol;
+        row.children[3].textContent=Number.isFinite(pct) ? signed(pct,number)+"%" : "—";
+        continue;
+      }
       const diff=Number.isFinite(quote?.previousClose)?quote.price-quote.previousClose:NaN;
       row.title=[macro.get(symbol).title,quote?.source,when,quote?.delayed?"지연 시세":"",
         quote?.stale?"이전 시세":"",!quote?"시세 미수신":""].filter(Boolean).join(" · ");
@@ -267,26 +290,28 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal,readMac
         (today && quote.date.includes("T") ? when.slice(11,16) : when.slice(5,10))+(quote.delayed?" 지연":"") : "";
     }
   }
-  const showMacros=()=>open && !document.hidden && !signal.aborted &&
-    [...macroRows.keys()].some(row=>!row.parentNode.hidden);
+  const visibleMarkets=()=>new Set([...marketRows].filter(([row])=>!row.parentNode.hidden).map(([,key])=>key));
   async function refreshQuotes() {
     clearTimeout(quoteTimer);
-    if (!showMacros() || fetching) return;
+    if (!open || document.hidden || signal.aborted || fetching) return;
     const now=Date.now();
     fetching=true;
     try {
-      await Promise.all([...macroWatch.keys()].map(async key=>{
+      await Promise.all([...visibleMarkets()].map(async key=>{
         if (due.get(key)>now) return;
-        const next=await readMacro(key);
-        due.set(key,readMacro.next(key));
+        const read=indexCfds.has(key)?readCfd:readMacro;
+        const next=await read(key);
+        due.set(key,read.next(key));
         if (next) quotes[key]=next;
         else if (quotes[key]) quotes[key]={...quotes[key],stale:true};
+        if (indexCfds.has(key)) paintQuotes();
       }));
     } finally {
       fetching=false;
-      if (showMacros()) {
+      const active=visibleMarkets();
+      if (open && !signal.aborted && !document.hidden && active.size) {
         paintQuotes();
-        const wait=Math.min(...due.values())-Date.now();
+        const wait=Math.min(...[...active].map(key=>due.get(key) || 0))-Date.now();
         quoteTimer=setTimeout(refreshQuotes,Math.max(100,wait));
       }
     }
@@ -373,11 +398,11 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal,readMac
     const scroll=list.scrollTop;
     const fragment=document.createDocumentFragment();
     const stocks=new Map();
-    sections.clear();macroRows.clear();buttons=[];
+    sections.clear();marketRows.clear();buttons=[];
     observer.disconnect();visibleDaily.clear();
     jump.replaceChildren(new Option("섹터 바로가기",""));
     panel.querySelector("time").textContent=next.updatedAt;
-    groups=watchGroups([macroGroup,...next.sectorPanels],prefs.edits);
+    groups=watchGroups([indexGroup,etfGroup,macroGroup,...next.sectorPanels],prefs.edits);
     for (const group of groups) {
       const section=document.createElement("section"), head=document.createElement("button");
       const bar=document.createElement("div");
@@ -385,7 +410,8 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal,readMac
       section.className="ew-sector";head.type="button";
       head.className="ew-heading";
       const count=document.createElement("small"),label=document.createElement("span");
-      count.textContent=group.key===macroGroup.key ? "장중 15초 · KST" : group.items.length;
+      count.textContent=group.key===indexGroup.key ? "CFD · KST" :
+        group.key===macroGroup.key ? "장중 15초 · KST" : group.items.length;
       label.textContent=head.title=group.label;
       head.append(createElement(ChevronDown),label,count);
       bar.append(head);
@@ -405,9 +431,10 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal,readMac
         row.type="button";row.className="ew-row";
         row.dataset.ticker=item.ticker;
         const info=items.get(item.ticker);
-        if (macroWatch.has(item.ticker)) {
-          macroRows.set(row,item.ticker);
+        if (indexCfds.has(item.ticker) || macroWatch.has(item.ticker)) {
+          marketRows.set(row,item.ticker);
           row.classList.add("ew-macro");
+          if (info?.market?.cfd) row.classList.add("ew-cfd");
         }
         if (info?.market?.yield) row.classList.add("ew-rate");
         row.disabled=!info;

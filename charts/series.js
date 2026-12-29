@@ -1,5 +1,13 @@
 import {macro} from "./macro.js";
 
+// Separate identifiers keep CFD drawings, histories and search results distinct
+// from the underlying cash indices (^DJI, ^GSPC and ^NDX).
+export const indexCfds=new Map([
+  ["US30",{label:"다우존스",title:"다우존스 30 CFD",aliases:"DJIA Dow Jones Wall Street 30",instrument:"US Wall Street 30 Index"}],
+  ["US500",{label:"S&P500",title:"S&P 500 CFD",aliases:"SP500 SPX500 에스앤피",instrument:"US SPX 500 Index"}],
+  ["USTEC",{label:"나스닥100",title:"나스닥 100 CFD",aliases:"US100 NAS100 NASDAQ100 US Tech 100",instrument:"US Tech 100 Index"}]
+]);
+
 const aliases = {
   "^GSPC": "SPX S&P500 에스앤피", "^IXIC": "NASDAQ 나스닥 종합", "^NDX": "NASDAQ100 나스닥100",
   "^DJI": "DJIA 다우존스", "^SOX": "필라델피아 반도체", "^RUT": "러셀2000",
@@ -35,6 +43,13 @@ export function catalog(rs, prices, funds={}) {
     item.market = market;
     item.search += " 매크로 MACRO "+normalize((market.source || "")+" "+market.aliases);
   }
+  for (const [symbol,info] of indexCfds) {
+    add(symbol,info.title);
+    const item=items.get(symbol);
+    item.market={...info,precision:symbol==="US30"?2:3,cfd:true};
+    item.remote=true;
+    item.search+=" "+normalize(info.aliases+" "+info.instrument);
+  }
   for (const [symbol,name] of [["005930.KS","삼성전자 Samsung Electronics"],["000660.KS","SK하이닉스 SK hynix"]]) {
     add(symbol,name);
     Object.assign(items.get(symbol),{kr:true,intraday:false});
@@ -44,7 +59,8 @@ export function catalog(rs, prices, funds={}) {
 
 export function search(items, text) {
   const q = normalize(text);
-  const rank = item => item.symbol === q ? 0 : item.symbol.startsWith(q) ? 1 : item.market ? 2 : 3;
+  const rank = item => item.symbol === q ? 0 : item.symbol.startsWith(q) ? 1 :
+    item.market?.cfd ? (item.market.aliases.split(" ").includes(q)?2:4) : item.market ? 2 : 3;
   return [...items.values()].filter(item => item.search.includes(q)).sort((a,b) =>
     rank(a) - rank(b) || a.symbol.localeCompare(b.symbol));
 }

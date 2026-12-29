@@ -416,9 +416,10 @@ body:has(.eg-chart.ec-expanded) {overflow:hidden}
 .ew-extra {font-weight:600}
 .ec-watch .ew-macro {height:39px}
 .ew-macro span:first-child {font-size:12px}
-.ew-macro span:first-child::after {
+.ew-macro span:first-child::after,.ew-cfd span:nth-child(2)::after {
   display:block; content:attr(data-asof); font-size:10px; line-height:13px; color:var(--muted); font-weight:400;
 }
+.ec-watch .ew-cfd span:nth-child(2) {overflow:visible; font-size:11px}
 .ew-editor {
   width:min(392px,calc(100vw - 32px)); max-height:85dvh; box-sizing:border-box;
   padding:16px; margin:auto; color:var(--fg); background:var(--bg); border:1px solid var(--edge);
@@ -467,6 +468,7 @@ body:has(.eg-chart.ec-expanded) {overflow:hidden}
   .chart-app .ec-expanded .ec-watch {padding:var(--safe)}
 }
 @container watchlist (max-width:325px) {
+  .ec-watch .ew-cfd {grid-template-columns:1.2fr minmax(65px,1.35fr) 1fr .65fr}
   .ec-watch .ew-row,.ec-watch .ew-cols {font-size:12px; padding-inline:8px}
   .ec-watch .ew-head {padding-inline:7px; gap:1px}
   .ec-watch .ew-head time {font-size:10px}

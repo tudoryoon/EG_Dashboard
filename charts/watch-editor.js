@@ -5,7 +5,8 @@ import {search} from "./series.js";
 export function watchGroups(base,edits={}) {
   const prices=new Map();
   for (const group of base) for (const item of group.items) prices.set(item.ticker,item);
-  return [...(edits.custom || []),...base].map(group=>{
+  const ordered=[...base.filter(g=>g.pinned),...(edits.custom || []),...base.filter(g=>!g.pinned)];
+  return ordered.map(group=>{
     const original=group.items || [];
     const defaults=new Set(original.map(item=>item.ticker));
     const extra=new Set(edits.symbols?.[group.key] || []);
