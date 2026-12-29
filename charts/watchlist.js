@@ -3,6 +3,7 @@ import {macro,macroWatch} from "./macro.js";
 import {extendedWindow,stockHours} from "./stock-hours.js";
 import {pollDelay} from "./live.js";
 import {watchEditor,watchGroups} from "./watch-editor.js";
+import {watchDetail} from "./watch-detail.js";
 import {indexCfds} from "./series.js";
 
 const number = new Intl.NumberFormat("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -225,7 +226,7 @@ export function regularQuote(data,now) {
     pct:!stale && previousClose>0 ? 100*(price/previousClose-1) : null};
 }
 
-export function mountWatchlist(root,{briefing,items,choose,ticker,signal,readMacro,readCfd,readLive,readDaily,quotesOrigin}) {
+export function mountWatchlist(root,{briefing,items,choose,ticker,activeQuote,signal,readMacro,readCfd,readLive,readDaily,quotesOrigin}) {
   const narrow = matchMedia("(max-width:960px)");
   let prefs = {};
   try {prefs=JSON.parse(localStorage.getItem(storageKey))||{};} catch {}
@@ -356,9 +357,12 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal,readMac
     catch {return false;}
   }
   const fitWidth=resizeWatchlist(root,panel,narrow,prefs,save,signal);
+  const detail=watchDetail(panel,{prefs,save,close});
   function mark() {
-    for (const row of selected) row.setAttribute("aria-pressed","false");
     const symbol=ticker();
+    detail(items.get(symbol),data,activeQuote());
+    if (selected.length && selected[0].dataset.ticker===symbol && list.contains(selected[0])) return;
+    for (const row of selected) row.setAttribute("aria-pressed","false");
     selected=buttons.filter(b=>b.dataset.ticker===symbol);
     for (const row of selected) row.setAttribute("aria-pressed","true");
   }
@@ -507,9 +511,11 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,signal,readMac
   }
   function activate(row) {
     if (!row || row.disabled) return;
+    if (narrow.matches && row.dataset.ticker===ticker()) return close();
     anchor=row;
     choose(items.get(row.dataset.ticker));
-    if (narrow.matches) display(false);
+    if (narrow.matches && prefs.detailClosed) display(false);
+    else reveal(row);
   }
   list.onclick=e=>activate(e.target.closest(".ew-row"));
   list.onkeydown=e=>{

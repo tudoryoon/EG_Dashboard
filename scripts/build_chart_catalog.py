@@ -25,7 +25,7 @@ def build(raw: bytes, field: str, ranks_path: Path | None = None) -> dict:
     # value at a time to avoid keeping the full universe in memory.
     prefix = text[text.index("{"):match.start()].rstrip().removesuffix(",") + "}"
     meta = json.loads(prefix)
-    names = {row["ticker"]: row.get("name") for row in meta.get("rows", [])}
+    profiles = {row["ticker"]: row for row in meta.get("rows", [])}
     decoder = json.JSONDecoder()
     rows = []
     closes = {}
@@ -42,8 +42,13 @@ def build(raw: bytes, field: str, ranks_path: Path | None = None) -> dict:
         stamp = hashlib.sha256(raw[start:stop]).hexdigest()[:24]
         span = [start, stop - 1, stamp]
         if field == "histories":
-            if key in names:
-                rows.append({"ticker":key, "name":names[key], "span":span})
+            if key in profiles:
+                profile = profiles[key]
+                row = {"ticker": key, "name": profile.get("name"), "span": span}
+                for field_name in ("marketCap", "rsRatingAll", "atr21Pct", "asOfDate", "rsProvisional"):
+                    if profile.get(field_name) is not None and profile[field_name] is not False:
+                        row[field_name] = profile[field_name]
+                rows.append(row)
                 if ranks_path:
                     closes[key] = value["price"]
         else:
@@ -54,7 +59,7 @@ def build(raw: bytes, field: str, ranks_path: Path | None = None) -> dict:
             break
         pos = sep.end()
         offset = stop + len(text[end:pos].encode())
-    if not rows or (names and len(rows) != len(names)):
+    if not rows or (profiles and len(rows) != len(profiles)):
         raise ValueError("Some chart symbols are missing histories")
     result = {"updatedAt":meta["updatedAt"],"version":hashlib.sha256(raw).hexdigest()[:16]}
     if field == "histories":
@@ -128,7 +133,7 @@ def period_ranks(meta, closes, prior):
 def briefing(raw: bytes) -> dict:
     payload = json.loads(raw.decode("utf-8").split("=", 1)[1].strip().removesuffix(";"))
     fields = ("ticker", "label", "name", "price", "previousClose", "dayChangePct",
-              "currency", "priceDate", "isStalePrice")
+              "currency", "priceDate", "isStalePrice", "marketCap")
     # Preserve memberships as well as ordering: a symbol can be in several sectors.
     return {"updatedAt": payload["updatedAt"], "sectorPanels": [
         {"key": sector["key"], "label": sector["label"],

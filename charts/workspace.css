@@ -386,6 +386,49 @@ body:has(.eg-chart.ec-expanded) {overflow:hidden}
 .ec-watch .ew-row:focus-visible {outline:2px solid var(--hot); outline-offset:-2px}
 .ew-head [data-close] {display:none}
 .ew-list {flex:1; min-height:0; position:relative; overflow:auto; scrollbar-width:thin; overscroll-behavior:contain}
+.ew-detail {
+  flex:none; max-height:48%; overflow-y:auto; scrollbar-width:thin; overscroll-behavior:contain;
+  background:var(--bg); border-top:1px solid var(--edge);
+}
+.ew-detail-head,.ew-context,.ew-last,.ew-range {display:flex; align-items:center; gap:7px}
+.ew-detail .ew-disclose {
+  flex:1; min-width:0; height:36px; padding:0 12px; gap:8px; justify-content:flex-start;
+  background:none; border-radius:0;
+}
+.ew-disclose b {font-size:15px}
+.ew-disclose span {font-size:12px; color:var(--muted)}
+.ew-disclose svg {margin-left:auto}
+.ew-disclose[aria-expanded=true] svg {transform:rotate(180deg)}
+.ew-detail .ew-view {display:none}
+.ew-detail-body {padding:0 12px 12px}
+.ew-context,.ew-range,.ew-last small,.ew-last span,.ew-detail dt {font-size:11px; color:var(--muted)}
+.ew-context small {flex:none; margin-left:auto; font-size:10px}
+.ew-last {margin-top:6px; flex-wrap:wrap; gap:2px 6px; align-items:baseline}
+.ew-last strong {font-size:21px; line-height:1.25; font-weight:650}
+.ew-last span {margin-left:auto}
+.ew-last .pos {color:var(--rise)}
+.ew-last .neg {color:var(--fall)}
+.ew-range {margin-top:6px; min-height:16px}
+.ew-range i {flex:1; height:3px; position:relative; background:var(--edge)}
+.ew-range i::after {
+  content:""; position:absolute; top:50%; left:var(--position); transform:translate(-50%,-50%);
+  height:10px; width:4px; border-radius:2px; background:var(--hot);
+}
+.ew-detail dl:not(:empty) {
+  display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;
+  margin:9px 0 0; border-top:1px solid var(--edge); padding-top:8px;
+}
+.ew-detail dl:empty {display:none}
+.ew-detail dd {margin:1px 0 0; font-size:13px; font-weight:650}
+@container watchlist (max-width:280px) {
+  .ew-detail-body,.ew-detail .ew-disclose {padding-inline:8px}
+  .ew-last strong {font-size:18px}
+  .ew-detail dd {font-size:12px}
+}
+@media (max-width:960px) {
+  .ew-detail .ew-view {display:inline-flex; color:var(--hot); margin-right:6px}
+  .ew-detail .ew-disclose {height:42px}
+}
 .ec-watch .ew-cols,.ec-watch .ew-row {
   display:grid; grid-template-columns:var(--columns); align-items:center; gap:3px;
   padding:0 12px; text-align:right; width:100%; border-radius:0; font-size:12px;

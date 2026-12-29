@@ -25,7 +25,12 @@ export function catalog(rs, prices, funds={}) {
     const intraday = !index || symbol.startsWith("^");
     items.set(symbol, {symbol, title, index, intraday, search: normalize(symbol+" "+title+" "+(aliases[symbol] || ""))});
   }
-  for (const row of rs.rows) add(row.ticker, row.name || row.ticker);
+  for (const row of rs.rows) {
+    add(row.ticker, row.name || row.ticker);
+    const item = items.get(row.ticker);
+    item.rs = row;
+    item.asOf = row.asOfDate || rs.updatedAt;
+  }
   for (const item of Object.values(prices.items)) {
     if (!items.has(item.symbol) || item.isIndex) add(item.symbol, item.label, item);
   }
@@ -34,6 +39,7 @@ export function catalog(rs, prices, funds={}) {
       add(symbol,name);
       items.get(symbol).remote = true;
     }
+    items.get(symbol).etf = true;
     items.get(symbol).search += " ETF "+normalize(name);
   }
   for (const [symbol,market] of macro) {

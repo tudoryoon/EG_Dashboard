@@ -265,7 +265,12 @@ export function mount(root,rs,prices,options={}) {
     },
     visible:index=>panels[index]?.visible,
     label(index,ticker) {
+      panels[index].quote=null;
       switcher.children[index].textContent=ticker;
+      if (index===state.active) updateWatch?.();
+    },
+    quote(index,value) {
+      panels[index].quote=value;
       if (index===state.active) updateWatch?.();
     },
     history:options.getHistory || ((item,frame)=>histories.get(rs)(item.symbol+":"+frame,()=>history(item,rs,frame))),
@@ -439,6 +444,7 @@ export function mount(root,rs,prices,options={}) {
       return board.history(item,"D");
     },
     ticker:()=>state.panels[state.active].ticker,
+    activeQuote:()=>panels[state.active]?.quote,
     choose:item=>{close();panels[state.active].instance.choose(item);reveal(state.active);}
   });
   return ()=>{lifetime.abort();observer.disconnect();clear();};
@@ -795,8 +801,9 @@ function mountPanel(host, view, board, prefs, index, initialRange) {
       " "+(regularChange>0?"+":"")+regularChange.toFixed(2)+"%" : "";
     closeChange.className=regularChange>0?"pos":regularChange<0?"neg":"";
     reference.title=extra && data?.closeDate ? data.closeDate+" 미국 거래일" : "";
-    $("[data-price]").textContent = current.kr ? "₩"+bar.close.toLocaleString("en-US") :
-      market ? bar.close.toLocaleString("en-US",{minimumFractionDigits:market.precision,maximumFractionDigits:market.precision})+(market.yield?"%":"") : price(bar.close);
+    const format=value=>current.kr ? "₩"+value.toLocaleString("en-US") :
+      market ? value.toLocaleString("en-US",{minimumFractionDigits:market.precision,maximumFractionDigits:market.precision})+(market.yield?"%":"") : price(value);
+    $("[data-price]").textContent = format(bar.close);
     const change = $("[data-return]");
     change.className = delta>=0 ? "pos" : "neg";
     change.textContent = Number.isFinite(delta) ? (delta>=0?"+":"")+(market?.yield ? delta.toFixed(1)+"bp" : delta.toFixed(2)+"%") : "";
@@ -826,6 +833,12 @@ function mountPanel(host, view, board, prefs, index, initialRange) {
     if (bar.noExtendedVolume) status.textContent+=isMinute?" · 현재 봉 거래량 미제공":" · 시간외 거래량 미제공";
     status.title=status.textContent;
     $("[data-price]").title = [reference.textContent,status.textContent,$("[data-source]").textContent].filter(Boolean).join(" · ");
+    board.quote(index,{
+      bar,price:$("[data-price]").textContent,low:format(bar.low),high:format(bar.high),
+      change:change.textContent,direction:change.className,
+      period:(extra ? bar.session+" · " : "")+intervals[prefs.frame]+"봉",
+      title:[change.title,status.textContent].filter(Boolean).join(" · ")
+    });
     dateInput.min=displayDay(bars[0]);
     dateInput.max=displayDay(bar);
     dateInput.disabled=false;
