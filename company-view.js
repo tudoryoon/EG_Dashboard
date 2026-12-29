@@ -183,7 +183,7 @@ function enterCompanyChartContext(ticker) {
     companySavedChartState = Object.fromEntries(COMPANY_CHART_KEYS.map((key) => [key, structuredClone(state[key])]));
     Object.assign(state, companyChartPreferences ?? {
       rsHistoryRange: "1y", rsPriceChartType: "candle", rsVolumeVisible: true,
-      rsChartSeries: { rs: true, sma10: false, sma20: true, sma50: true, sma100: false, sma200: true },
+      rsChartSeries: { ...DEFAULT_RS_CHART_SERIES },
     });
   }
   state.rsSelectedTicker = ticker;

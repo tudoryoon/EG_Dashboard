@@ -310,7 +310,8 @@ const TOTAL_DASHBOARD_COLOR_BY_KEY = {
   "indicator:final_demand_ppi_yoy": "#f97316",
   "indicator:core_ppi_yoy": "#dc2626",
 };
-const MARKET_PRICE_SMA_OPTIONS = [20, 50, 100, 200];
+const MARKET_PRICE_SMA_OPTIONS = [10, 20, 50, 100, 200];
+const DEFAULT_RS_CHART_SERIES = { rs: true, sma10: true, sma20: true, sma50: true, sma100: false, sma200: true };
 const PRICE_SMA_COLORS = { 10: "#dc2626", 20: "#c79b00", 50: "#2563eb", 100: "#7c3aed", 200: "#16803d" };
 const YIELD_PAIRS = {
   long: {key: "macro:rates:us30y_minus_us10y", front: "us10y", back: "us30y", short: "10Y", long: "30Y", name: "30Y - 10Y", sign: 1, color: "#475569"},
@@ -467,7 +468,7 @@ const state = {
   marketTrendRange: "6m",
   marketTrendIndex: "sp500",
   marketTrendChartType: "candle",
-  marketTrendSmas: [20, 50, 200],
+  marketTrendSmas: [10, 20, 50, 200],
   marketTrendCustomStart: "",
   marketTrendCustomEnd: "",
   marketVixMetricsRange: "3y",
@@ -548,14 +549,7 @@ const state = {
   rsMomentumMode: "sma5",
   rsMomentumPeriods: ["1m", "3m"],
   rsMomentumCrosses: true,
-  rsChartSeries: {
-    rs: true,
-    sma10: false,
-    sma20: true,
-    sma50: true,
-    sma100: false,
-    sma200: true,
-  },
+  rsChartSeries: { ...DEFAULT_RS_CHART_SERIES },
   trendScoreUniverse: "all",
   trendScoreRange: "max",
   trendScoreSelectedTicker: "",
@@ -9169,7 +9163,7 @@ function enterBriefingRsChartContext(ticker) {
     briefingRsSavedState = Object.fromEntries(BRIEFING_RS_CHART_KEYS.map((key) => [key, structuredClone(state[key])]));
     Object.assign(state, structuredClone(briefingRsChartPreferences ?? {
       rsHistoryRange: "1y", rsPriceChartType: "candle", rsVolumeVisible: true,
-      rsChartSeries: { rs: true, sma10: false, sma20: true, sma50: true, sma100: false, sma200: true },
+      rsChartSeries: { ...DEFAULT_RS_CHART_SERIES },
     }));
   }
   state.rsUniverse = "all";

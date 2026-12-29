@@ -70,6 +70,17 @@ export function mount(root,rs,prices,options={}) {
   const linkKey=boardKey+".linkTime";
   let linked=read(linkKey,true)!==false;
   for (const panel of state.panels) panel.indicators=upgradeIndicators(panel.indicators);
+  // Old workspaces saved the previous SMA defaults even without user edits.
+  const smaKey=boardKey+".sma10";
+  if (!read(smaKey,false)) {
+    const oldLines=defaults.MA.lines.filter(([period])=>period!==10);
+    for (const {indicators} of state.panels) {
+      if (indicators.MA?.enabled && equal(indicators.MA.lines,oldLines)) {
+        indicators.MA.lines=structuredClone(defaults.MA.lines);
+      }
+    }
+    save(smaKey,true);
+  }
   // Mounting alone used to persist momentum as enabled. Migrate only that
   // unmodified combination once, never a named preset or a later opt-in.
   const defaultsKey=boardKey+".optionalMomentum";
