@@ -13,6 +13,7 @@ import {macroSeries} from "./macro-bars.js";
 import {defaults, makeEngine} from "./engine.js";
 import {colors,periods,upgradeIndicators} from "./momentum.js";
 import {ranges,displayDay} from "./ranges.js";
+import {openLongHistory} from "./long-history.js";
 import {connectionMenu} from "./sync-controls.js";
 import {mountWatchlist} from "./watchlist.js";
 import {koreanHistory} from "./kr-daily.js";
@@ -463,6 +464,7 @@ function mountPanel(host, view, board, prefs, index, initialRange) {
   const lifetime = new AbortController();
   const {signal} = lifetime;
 
+  const maxButton='<button type="button" data-action="history">최대</button>';
   host.innerHTML = `
     <div class="ec-toolbar">
       <div class="ec-symbol">${icon(Search)}<input type="search" role="combobox" aria-label="티커, 회사명, ETF 또는 매크로 지표 검색"
@@ -472,6 +474,7 @@ function mountPanel(host, view, board, prefs, index, initialRange) {
       <div class="ec-group ec-step">${button("prev","이전 종목",ChevronLeft)}${button("next","다음 종목",ChevronRight)}</div>
       <div class="ec-group ec-frames" role="group" aria-label="봉 주기">
         ${Object.entries(intervals).map(([key,s]) => `<button type="button" data-frame="${key}">${s}</button>`).join("")}
+        ${maxButton}
       </div>
       ${button("watchlist","Daily Briefing 관심종목",List)}
       <button type="button" data-action="extended" title="야간·프리마켓·애프터마켓 포함" aria-label="미국 시간외 거래 포함">${icon(Sun)}시간외</button>
@@ -485,6 +488,7 @@ function mountPanel(host, view, board, prefs, index, initialRange) {
       <div class="ec-ranges" role="group" aria-label="표시 기간">
         ${Object.entries(ranges).map(([key,frame])=>`<button type="button" data-range="${key}" aria-pressed="false"
           title="${key} · ${intervals[frame]}${feeds[frame]?"":"봉"}">${key}</button>`).join("")}
+        ${maxButton}
       </div>
       <label class="ec-calendar" title="날짜로 이동">${icon(CalendarArrowUp)}
         <input type="date" aria-label="날짜로 이동" disabled>
@@ -879,6 +883,11 @@ function mountPanel(host, view, board, prefs, index, initialRange) {
       $("[data-symbol]").textContent = ticker;
       $("[data-period]").textContent = intervals[frame]+(interval ? "" : "봉");
       $("[data-name]").textContent = current.title;
+      for (const button of $$('[data-action="history"]')) {
+        button.hidden=!(current.rs || current.etf || current.kr);
+        button.setAttribute("aria-haspopup",current.kr ? "false" : "dialog");
+        button.title=current.kr ? "TradingView에서 한국 주식 차트 열기" : "선택 종목 최대 기간 · TradingView";
+      }
       for(const el of $$("[data-price],[data-return],[data-status],[data-source]")) el.textContent="";
       $("[data-session]").hidden=$("[data-reference]").hidden=true;
       $("[data-price]").removeAttribute("title");
@@ -999,6 +1008,11 @@ function mountPanel(host, view, board, prefs, index, initialRange) {
     extended:()=>board.setTime({extended:!pressed("extended")}),
     "link-time":board.toggleLink,
     search:()=>input.focus(),
+    history:()=>{
+      // The widget doesn't show these KRX shares. Open the Korean listing directly.
+      if (current.kr) window.open("https://kr.tradingview.com/chart/?symbol=KRX%3A"+current.symbol.split(".")[0]+"&interval=M&range=ALL","_blank","noopener");
+      else openLongHistory(host,current,prefs.dark);
+    },
     focus:()=>board.focus(index),
     settings:()=>{edit=structuredClone(prefs.indicators);openSettings();},
     cancel:()=>settings.hidden = true,
@@ -1028,7 +1042,7 @@ function mountPanel(host, view, board, prefs, index, initialRange) {
     if (!settings.contains(e.target) && !action("settings").contains(e.target)) settings.hidden=true;
   },{signal});
   document.addEventListener("keydown",e=>{
-    if (host.hidden || e.defaultPrevented) return;
+    if (host.hidden || e.defaultPrevented || host.querySelector("dialog[open]")) return;
     if (e.key==="Escape") {
       if (!menu.hidden) {closeMenu();input.blur();}
       else if (!settings.hidden) settings.hidden=true;

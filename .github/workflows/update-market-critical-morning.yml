@@ -183,7 +183,7 @@ jobs:
           python scripts/test_asset_returns.py
           python scripts/update_asset_returns.py
 
-      - name: Refresh chart ETF directory
+      - name: Refresh chart ETFs and listing exchanges
         if: steps.backup-guard.outputs.should_run == 'true'
         continue-on-error: true
         run: python scripts/update_chart_etfs.py
@@ -194,7 +194,7 @@ jobs:
           REFRESH_BRIEFING: ${{ steps.backup-guard.outputs.should_run }}
           REFRESH_ASSETS: ${{ steps.backup-guard.outputs.refresh_assets }}
         run: |
-          files=(data/market-briefing-data.js data/market-price-data.js data/study-asset-returns-data.js charts/catalog-etfs.json)
+          files=(data/market-briefing-data.js data/market-price-data.js data/study-asset-returns-data.js charts/catalog-etfs.json charts/catalog-exchanges.json)
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 

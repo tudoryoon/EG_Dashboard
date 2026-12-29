@@ -102,7 +102,35 @@ body:has(.eg-chart.ec-expanded) {overflow:hidden}
 .ec-split:not(.ec-focused) .ec-grid {gap:1px; background:var(--edge)}
 .ec-split:not(.ec-focused) .ec-view {position:relative; background:var(--bg); container-type:inline-size}
 .ec-rangebar {display:none}
+.eg-chart [data-action=history] {color:var(--hot); background:var(--tint); font-weight:650}
+.ec-history {
+  box-sizing:border-box; padding:0; margin:auto; width:96vw; height:94dvh;
+  max-width:none; max-height:none; color:var(--fg); background:var(--bg);
+  border:1px solid var(--edge); border-radius:6px; font:inherit;
+}
+.ec-history[open] {display:flex; flex-direction:column}
+.ec-history::backdrop {background:rgba(0,0,0,.55)}
+body:has(.ec-history[open]) {overflow:hidden}
+.ec-history-head {display:flex; align-items:center; gap:10px; padding:5px 8px 5px 14px; border-bottom:1px solid var(--edge)}
+.ec-history-head strong {white-space:nowrap; font-size:14px}
+.ec-history-head span {flex:1; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--muted)}
+.ec-history-body {flex:1; position:relative; min-height:0; display:grid; place-items:center; color:var(--muted)}
+.ec-history-body iframe {position:absolute; inset:0; width:100%; height:100%; border:0}
+.ec-history a {text-align:center; color:var(--hot); line-height:32px; font-size:12px; text-decoration:none}
+.ec-history a:hover {text-decoration:underline}
+@media(max-width:960px) {
+  .ec-history {width:100vw; height:100dvh; border:0; border-radius:0; padding:var(--safe,0)}
+  .ec-history-head {gap:4px; padding:3px 6px 3px 10px}
+  .ec-history-head span {font-size:11px}
+}
+@media(max-width:420px) {
+  .eg-chart .ec-frames:has([data-action=history]:not([hidden])) button {padding-inline:2px; min-width:23px; font-size:12px}
+}
+@media(max-width:345px) {
+  .eg-chart .ec-frames:has([data-action=history]:not([hidden])) button {padding-inline:0; min-width:21px}
+}
 @media(min-width:961px) {
+  .eg-chart .ec-frames [data-action=history] {display:none}
   .eg-chart {grid-template-rows:auto minmax(0,1fr) auto}
   .eg-chart .ec-view footer {display:none}
   .eg-chart .ec-tools,.eg-chart .ec-watch {grid-row:2/4}
@@ -112,7 +140,7 @@ body:has(.eg-chart.ec-expanded) {overflow:hidden}
     border-top:1px solid var(--edge); font-size:12px; background:var(--bg);
   }
   .ec-watching .ec-rangebar {margin-right:var(--watch-width)}
-  .ec-ranges {display:flex; align-items:center; gap:2px}
+  .ec-ranges {display:flex; align-items:center; gap:2px; overflow-x:auto; scrollbar-width:none}
   .ec-ranges button {padding:0 7px; height:28px; font-weight:600}
   .ec-ranges button[aria-pressed=true] {box-shadow:inset 0 -2px var(--hot)}
   .ec-calendar {

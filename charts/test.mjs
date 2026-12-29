@@ -6,6 +6,23 @@ import {extract, quoteRequest} from "../automation/chart-quotes/index.mjs";
 import {layouts, cells, defaultWorkspace, changeLayout, snapshot, changeTime} from "./layouts.js";
 import {recentSeries, quoteCache} from "./cache.js";
 import {rangeCount, tradingDate} from "./ranges.js";
+import {listedSymbol,widgetUrl} from "./long-history.js";
+
+test("long history uses the listing venue, share class and maximum monthly range",()=>{
+  const groups=JSON.parse(readFileSync(new URL("./catalog-exchanges.json",import.meta.url)));
+  assert.equal(listedSymbol("AAPL",groups),"NASDAQ:AAPL");
+  assert.equal(listedSymbol("BRK-B",groups),"NYSE:BRK.B");
+  assert.equal(listedSymbol("SPY",groups),"AMEX:SPY");
+  assert.equal(listedSymbol("CALF",groups),"CBOE:CALF");
+  assert.equal(listedSymbol("UNKNOWN-TICKER",groups),null);
+  const url=new URL(widgetUrl("NYSE:BRK.B",true,"example.com"));
+  const options=JSON.parse(decodeURIComponent(url.hash.slice(1)));
+  assert.equal(options.symbol,"NYSE:BRK.B");
+  assert.equal(options.range,"ALL");
+  assert.equal(options.interval,"M");
+  assert.equal(options.theme,"dark");
+  assert.equal(options.allow_symbol_change,false);
+});
 
 test("shortcuts count actual sessions and keep evening futures in the next trading day",()=>{
   const bars=["18T15","21T15","22T15","23T15","24T15","27T23","28T03","28T16"]
