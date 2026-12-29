@@ -448,7 +448,7 @@ const state = {
   studyCreditBondTicker: "CRWV",
   studyCreditBondMode: "ytm",
   studyCdsIndexSelection: ["nasdaq100"],
-  studyCdsCompanySelection: Object.values(studyCdsData.items ?? {}).filter((item) => item.currency !== "JPY").map((item) => item.ticker),
+  studyCdsCompanySelection: Object.values(studyCdsData.items ?? {}).map((item) => item.ticker),
   studyEtfFlowRange: studyEtfFlowData.defaultRange ?? "ytd",
   studyDataCenterCompany: "All",
   studyDataCenterSort: "dateDesc",

@@ -43,13 +43,16 @@ const sbg = items.sbg = {
   trades: [[{kind: 'estimated', notionalJpy: 250000000, spreadBps: 525}], []],
   latest: {bps: 525, observedDate: '2026-10-22', directTrades1y: 0, allTrades1y: 1}
 };
+const initialCompanies = source.match(/^  studyCdsCompanySelection: (.+),$/m)[1];
+context.state.studyCdsCompanySelection = vm.runInContext(initialCompanies, context);
+const comparisonIndex = charts.length;
 context.renderStudyCdsOverview();
 assert.ok(rootElement.innerHTML.includes('data-study-cds-chart="SBG"'));
-assert.ok(rootElement.innerHTML.includes('data-study-cds-company="SBG"'));
+assert.match(rootElement.innerHTML, /data-study-cds-company="SBG"\s+aria-pressed="true"/);
+assert.ok(charts[comparisonIndex].includes('SBG'));
 assert.ok(rootElement.innerHTML.includes('최근 추정치'));
 assert.ok(rootElement.innerHTML.includes('USD 7개사 중앙값'));
 assert.ok(rootElement.innerHTML.includes('SPCX 265bp'));
-assert.match(source, /studyCdsCompanySelection: Object\.values\(studyCdsData\.items \?\? \{\}\)/);
 for (const name of ['formatStudyCdsBps', 'getStudyCdsFreshness', 'getStudyCdsPayload', 'getStudyCdsTickSet', 'createStudyCdsChart', 'createStudyCdsComparisonChart']) {
   const offset = source.indexOf(`function ${name}(`);
   vm.runInContext(source.slice(offset, source.indexOf('\nfunction ', offset + 1)), context);
