@@ -12,7 +12,7 @@ window.studyNvdaBondData = {
     "name": "NVIDIA 2.000% Senior Unsecured Notes 2031"
   },
   "updatedAt": "2026-12-24",
-  "checkedAt": "2026-12-29T01:24:50+00:00",
+  "checkedAt": "2026-12-29T04:15:39+00:00",
   "defaultRange": "3m",
   "source": {
     "name": "iShares LQD official holdings",
@@ -3654,7 +3654,7 @@ window.studyNvdaBondData = {
       "yieldToWorstPct": 5.63,
       "sourceUrl": "https://www.ishares.com/us/products/239566/ishares-iboxx-investment-grade-corporate-bond-etf/latest-holdings.csv",
       "firstCollectedAt": "2026-12-25T21:23:37+00:00",
-      "lastCollectedAt": "2026-12-29T01:24:50+00:00"
+      "lastCollectedAt": "2026-12-29T04:15:39+00:00"
     }
   ]
 };
