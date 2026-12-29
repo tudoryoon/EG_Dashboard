@@ -2,13 +2,44 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {catalog,history,search,dailyQuotes,intraday} from "./series.js";
-import {extendedCell,macroCells,quoteCells,watchBounds} from "./watchlist.js";
+import {dailyItem,extendedCell,macroCells,quoteCells,watchBounds} from "./watchlist.js";
+import {watchGroups} from "./watch-editor.js";
 import {extendedWindow} from "./stock-hours.js";
 import {extendedQuotes} from "../automation/chart-quotes/night.mjs";
 import {macroWatch} from "./macro.js";
 import {parseQuotes,treasurySeries,joinHistory} from "../automation/chart-quotes/markets.mjs";
 import {extract,quoteRequest} from "../automation/chart-quotes/index.mjs";
 import {krDaily} from "./kr-worker.js";
+
+test("personal labels and additions survive a new briefing without modifying its data",()=>{
+  const stock={ticker:"MSFT",price:100};
+  const base=[{key:"m7",label:"M7",items:[stock]}];
+  const edits={custom:[{key:"mine",label:"My picks"}],names:{m7:"Leaders"},
+    symbols:{m7:["BUG","MSFT","BUG"],mine:["MSFT","BUG"]}};
+  const snapshot=structuredClone({base,edits});
+  const [mine,leaders]=watchGroups(base,edits);
+  assert.equal(leaders.label,"Leaders");
+  assert.equal(mine.label,"My picks");
+  assert.deepEqual(mine.items,[stock,{ticker:"BUG",needsPrice:true}]);
+  assert.deepEqual(leaders.items,[{ticker:"BUG",needsPrice:true},stock]);
+  assert.deepEqual({base,edits},snapshot);
+  const latest=[{ticker:"MSFT",price:101},{ticker:"BUG",price:61}];
+  const updated=watchGroups([{...base[0],items:latest}],edits);
+  assert.deepEqual(updated[0].items,latest);
+  assert.deepEqual(updated[1].items,latest);
+  assert.equal(updated[1].extra.size,0);
+  assert.equal(updated[1].label,"Leaders");
+});
+
+test("watchlist prices for extra symbols use daily closes, never a fabricated zero change",()=>{
+  const fund={symbol:"BUG",title:"Cybersecurity ETF"};
+  const bars=[{close:50},{close:55,through:"2026-12-28"}];
+  assert.deepEqual(quoteCells(dailyItem(fund,bars)),["BUG","55.00","+5.00","+10.00%"]);
+  assert.deepEqual(quoteCells(dailyItem(fund,bars.slice(-1))),["BUG","55.00","—","—"]);
+  assert.deepEqual(quoteCells(dailyItem(fund,[])),["BUG","—","—","—"]);
+  assert.equal(dailyItem(fund,[{...bars[1],previousClose:54}]).previousClose,54);
+  assert.equal(macroCells("US05Y",{price:4,previousClose:3.99})[2],"+1.0bp");
+});
 
 test("watchlist only shows current extended trades against the matching regular close",async()=>{
   const now=Date.parse("2026-12-28T09:35:00Z");

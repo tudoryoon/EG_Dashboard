@@ -288,6 +288,8 @@ export function mount(root,rs,prices,options={}) {
     const existing = state.panels.length;
     const count = changeLayout(state,layout);
     for (let i=existing;i<count;i++) Object.assign(state.panels[i],sync.style(i));
+    // The active panel can read its canvas colors synchronously during mount.
+    if (!panels.length) theme(state.panels[0].dark,false);
     const slots = cells(layout);
     while (panels.length > count) panels.pop().destroy();
     root.classList.toggle("ec-split",count>1);
@@ -383,7 +385,6 @@ export function mount(root,rs,prices,options={}) {
         }
         nameInput.value = entry.name;
         arrange(state.layout);
-        theme(state.panels[0].dark,false);
         sync.notify();
       };
       row.children[1].onclick = ()=>storePreset(entry.name);
@@ -426,9 +427,13 @@ export function mount(root,rs,prices,options={}) {
     if (e.key==="Escape") {close();e.preventDefault();}
   },{signal});
   arrange(state.layout);
-  theme(state.panels[0].dark,false);
   updateWatch = mountWatchlist(root,{
     briefing:options.briefing || window.marketBriefingData,items,signal,readMacro:board.readMacro,quotesOrigin,
+    async readDaily(item) {
+      if (item.kr) return koreanHistory(item.symbol,"D");
+      if (item.remote) return dailyQuotes(await fetchBars(item.symbol,"1d",signal),"D");
+      return board.history(item,"D");
+    },
     ticker:()=>state.panels[state.active].ticker,
     choose:item=>{close();panels[state.active].instance.choose(item);reveal(state.active);}
   });
@@ -812,6 +817,7 @@ function mountPanel(host, view, board, prefs, index, initialRange) {
       current.remote ? "Yahoo Finance · "+(market ? market.source || current.symbol : "ETF") :
       "EG Dashboard · "+(current.index ? "Index Trend":"RS");
     if (bar.noExtendedVolume) status.textContent+=isMinute?" · 현재 봉 거래량 미제공":" · 시간외 거래량 미제공";
+    status.title=status.textContent;
     $("[data-price]").title = [reference.textContent,status.textContent,$("[data-source]").textContent].filter(Boolean).join(" · ");
     dateInput.min=displayDay(bars[0]);
     dateInput.max=displayDay(bar);
