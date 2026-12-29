@@ -447,7 +447,7 @@ const state = {
   studyCrwvBondCpi: true,
   studyCreditBondTicker: "CRWV",
   studyCreditBondMode: "ytm",
-  studyCdsIndexSelection: ["sox"],
+  studyCdsIndexSelection: ["nasdaq100"],
   studyCdsCompanySelection: Object.values(studyCdsData.items ?? {}).filter((item) => item.currency !== "JPY").map((item) => item.ticker),
   studyEtfFlowRange: studyEtfFlowData.defaultRange ?? "ytd",
   studyDataCenterCompany: "All",
@@ -19285,7 +19285,7 @@ function getStudyCdsIndexPayload(indexKey, labels) {
   };
 }
 
-function createStudyCdsComparisonChart(canvas, items, rangeKey, selectedIndexKeys = ["sox"]) {
+function createStudyCdsComparisonChart(canvas, items, rangeKey, selectedIndexKeys = ["nasdaq100"]) {
   if (!canvas || typeof Chart === "undefined" || !items.length) {
     return;
   }
@@ -19761,8 +19761,8 @@ function renderStudyCdsOverview() {
     : studyCdsData.defaultRange ?? "1y";
   state.studyCdsRange = activeRange;
   const indexOptions = [
-    { key: "sox", label: "SOX" },
     { key: "nasdaq100", label: "NASDAQ 100" },
+    { key: "sox", label: "SOX" },
   ];
   const validIndexKeys = new Set(indexOptions.map((option) => option.key));
   const activeIndexKeys = (state.studyCdsIndexSelection ?? []).filter((key) => validIndexKeys.has(key));

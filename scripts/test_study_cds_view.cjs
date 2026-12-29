@@ -14,7 +14,7 @@ const rootElement = {classList: {remove() {}}, innerHTML: '', querySelectorAll: 
 const charts = [];
 const context = vm.createContext({
   studyCdsData: {items, dates: ['2026-10-23'], ranges: [{key: '1y', label: '1Y'}]},
-  state: {studyCdsRange: '1y', studyCdsCompanySelection: tickers, studyCdsIndexSelection: ['sox']},
+  state: {studyCdsRange: '1y', studyCdsCompanySelection: tickers, studyCdsIndexSelection: ['nasdaq100']},
   usOverviewRoot: rootElement, companyGrid: {classList: {add() {}}, innerHTML: ''},
   escapeHtml: value => String(value), formatStudyCdsBps: value => value == null ? '-' : `${value}bp`,
   getStudyCdsFreshness: () => ({className: '', label: ''}), formatStudyCdsObservationDate: value => value || '-',
@@ -24,6 +24,9 @@ const context = vm.createContext({
 });
 vm.runInContext(source.slice(start, end), context);
 context.renderStudyCdsOverview();
+assert.match(source, /studyCdsIndexSelection: \["nasdaq100"\]/);
+assert.deepEqual(Array.from(rootElement.innerHTML.matchAll(/data-study-cds-index="([^"]+)"\s+aria-pressed="([^"]+)"/g),
+  match => match.slice(1)), [['nasdaq100', 'true'], ['sox', 'false']]);
 assert.ok(rootElement.innerHTML.includes('Index & 7-Company CDS Comparison'));
 assert.ok(rootElement.innerHTML.includes('data-study-cds-company="SPCX"'));
 assert.ok(rootElement.innerHTML.includes('data-study-cds-chart="SPCX"'));
@@ -79,4 +82,8 @@ context.createStudyCdsComparisonChart({}, [sample, sbg], '1y', []);
 const aligned = context.charts[3].config.data.datasets[1];
 assert.equal(JSON.stringify(aligned.data), '[null,525,525]');
 assert.match(aligned.label, /JPY 추정/);
+const defaults = [];
+context.getStudyCdsIndexPayload = key => { defaults.push(key); return null; };
+context.createStudyCdsComparisonChart({}, [sample], '1y');
+assert.deepEqual(defaults, ['nasdaq100']);
 console.log('CDS company selection and summary tests passed');
