@@ -1,24 +1,24 @@
 window.studyCalendarData = {
-  "updatedAt": "2026-12-28",
+  "updatedAt": "2026-12-29",
   "timezone": "America/New_York",
   "displayTimezone": "Asia/Seoul",
-  "calendarToday": "2026-12-27",
+  "calendarToday": "2026-12-28",
   "coverage": {
     "dailyBriefingUniverse": 235,
-    "matchedEarnings": 13,
+    "matchedEarnings": 24,
     "matchedMacro": 3,
-    "windowStart": "2026-12-21",
-    "windowEnd": "2027-01-17",
+    "windowStart": "2026-12-28",
+    "windowEnd": "2027-01-24",
     "earningsEligible": 234
   },
   "earningsAudit": {
-    "collectionEnd": "2027-02-14",
+    "collectionEnd": "2027-02-21",
     "symbols": [
       {
         "ticker": "AA",
         "name": "Alcoa",
         "date": "2027-01-21",
-        "status": "outside-window",
+        "status": "conflict",
         "verificationStatus": "conflict",
         "candidateDates": [
           "2027-01-21",
@@ -75,8 +75,10 @@ window.studyCalendarData = {
       {
         "ticker": "ADI",
         "name": "Analog Devices",
+        "date": "2027-02-17",
         "status": "outside-window",
-        "dateRange": [
+        "verificationStatus": "single-source",
+        "candidateDates": [
           "2027-02-17"
         ]
       },
@@ -89,8 +91,10 @@ window.studyCalendarData = {
       {
         "ticker": "AKAM",
         "name": "Akamai Technologies",
+        "date": "2027-02-18",
         "status": "outside-window",
-        "dateRange": [
+        "verificationStatus": "single-source",
+        "candidateDates": [
           "2027-02-18"
         ]
       },
@@ -276,8 +280,10 @@ window.studyCalendarData = {
       {
         "ticker": "AXTI",
         "name": "AXT",
+        "date": "2027-02-18",
         "status": "outside-window",
-        "dateRange": [
+        "verificationStatus": "single-source",
+        "candidateDates": [
           "2027-02-18"
         ]
       },
@@ -304,8 +310,10 @@ window.studyCalendarData = {
       {
         "ticker": "BABA",
         "name": "Alibaba",
+        "date": "2027-02-17",
         "status": "outside-window",
-        "dateRange": [
+        "verificationStatus": "single-source",
+        "candidateDates": [
           "2027-02-17"
         ]
       },
@@ -332,11 +340,11 @@ window.studyCalendarData = {
       {
         "ticker": "BHP",
         "name": "BHP",
-        "date": "2026-12-22",
-        "status": "cached",
-        "verificationStatus": "cached",
+        "date": "2027-02-15",
+        "status": "outside-window",
+        "verificationStatus": "single-source",
         "candidateDates": [
-          "2026-12-22"
+          "2027-02-15"
         ]
       },
       {
@@ -424,8 +432,10 @@ window.studyCalendarData = {
       {
         "ticker": "CDNS",
         "name": "Cadence",
+        "date": "2027-02-18",
         "status": "outside-window",
-        "dateRange": [
+        "verificationStatus": "single-source",
+        "candidateDates": [
           "2027-02-18"
         ]
       },
@@ -605,8 +615,10 @@ window.studyCalendarData = {
       {
         "ticker": "DASH",
         "name": "DoorDash",
+        "date": "2027-02-17",
         "status": "outside-window",
-        "dateRange": [
+        "verificationStatus": "single-source",
+        "candidateDates": [
           "2027-02-17"
         ]
       },
@@ -642,8 +654,10 @@ window.studyCalendarData = {
       {
         "ticker": "DINO",
         "name": "HF Sinclair",
+        "date": "2027-02-17",
         "status": "outside-window",
-        "dateRange": [
+        "verificationStatus": "single-source",
+        "candidateDates": [
           "2027-02-17"
         ]
       },
@@ -702,8 +716,10 @@ window.studyCalendarData = {
       {
         "ticker": "EPAM",
         "name": "EPAM Systems",
+        "date": "2027-02-18",
         "status": "outside-window",
-        "dateRange": [
+        "verificationStatus": "single-source",
+        "candidateDates": [
           "2027-02-18"
         ]
       },
@@ -749,7 +765,7 @@ window.studyCalendarData = {
         "ticker": "FCX",
         "name": "Freeport-McMoRan",
         "date": "2027-01-21",
-        "status": "outside-window",
+        "status": "conflict",
         "verificationStatus": "conflict",
         "candidateDates": [
           "2027-01-21",
@@ -779,8 +795,10 @@ window.studyCalendarData = {
       {
         "ticker": "FIX",
         "name": "Comfort Systems",
+        "date": "2027-02-18",
         "status": "outside-window",
-        "dateRange": [
+        "verificationStatus": "single-source",
+        "candidateDates": [
           "2027-02-18"
         ]
       },
@@ -844,7 +862,7 @@ window.studyCalendarData = {
         "ticker": "GE",
         "name": "GE Aerospace",
         "date": "2027-01-21",
-        "status": "outside-window",
+        "status": "conflict",
         "verificationStatus": "conflict",
         "candidateDates": [
           "2027-01-21",
@@ -864,8 +882,10 @@ window.studyCalendarData = {
       {
         "ticker": "GH",
         "name": "Guardant Health",
+        "date": "2027-02-18",
         "status": "outside-window",
-        "dateRange": [
+        "verificationStatus": "single-source",
+        "candidateDates": [
           "2027-02-18"
         ]
       },
@@ -923,7 +943,7 @@ window.studyCalendarData = {
         "ticker": "GS",
         "name": "Goldman Sachs",
         "date": "2027-01-19",
-        "status": "outside-window",
+        "status": "conflict",
         "verificationStatus": "conflict",
         "candidateDates": [
           "2027-01-19",
@@ -969,8 +989,10 @@ window.studyCalendarData = {
       {
         "ticker": "HWM",
         "name": "Howmet Aerospace",
+        "date": "2027-02-18",
         "status": "outside-window",
-        "dateRange": [
+        "verificationStatus": "single-source",
+        "candidateDates": [
           "2027-02-18"
         ]
       },
@@ -1026,7 +1048,7 @@ window.studyCalendarData = {
         "ticker": "ISRG",
         "name": "Intuitive Surgical",
         "date": "2027-01-21",
-        "status": "outside-window",
+        "status": "conflict",
         "verificationStatus": "conflict",
         "candidateDates": [
           "2027-01-21",
@@ -1079,7 +1101,7 @@ window.studyCalendarData = {
         "ticker": "KMI",
         "name": "Kinder Morgan",
         "date": "2027-01-20",
-        "status": "outside-window",
+        "status": "conflict",
         "verificationStatus": "conflict",
         "candidateDates": [
           "2027-01-20",
@@ -1376,8 +1398,10 @@ window.studyCalendarData = {
       {
         "ticker": "NEM",
         "name": "Newmont",
+        "date": "2027-02-18",
         "status": "outside-window",
-        "dateRange": [
+        "verificationStatus": "single-source",
+        "candidateDates": [
           "2027-02-18"
         ]
       },
@@ -1395,7 +1419,7 @@ window.studyCalendarData = {
         "ticker": "NFLX",
         "name": "Netflix",
         "date": "2027-01-21",
-        "status": "outside-window",
+        "status": "cached",
         "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-21"
@@ -1575,8 +1599,10 @@ window.studyCalendarData = {
       {
         "ticker": "PANW",
         "name": "Palo Alto Networks",
+        "date": "2027-02-16",
         "status": "outside-window",
-        "dateRange": [
+        "verificationStatus": "single-source",
+        "candidateDates": [
           "2027-02-16"
         ]
       },
@@ -1594,7 +1620,7 @@ window.studyCalendarData = {
         "ticker": "PG",
         "name": "Procter & Gamble",
         "date": "2027-01-22",
-        "status": "outside-window",
+        "status": "conflict",
         "verificationStatus": "conflict",
         "candidateDates": [
           "2027-01-22",
@@ -1643,8 +1669,10 @@ window.studyCalendarData = {
       {
         "ticker": "PWR",
         "name": "Quanta Services",
+        "date": "2027-02-18",
         "status": "outside-window",
-        "dateRange": [
+        "verificationStatus": "single-source",
+        "candidateDates": [
           "2027-02-18"
         ]
       },
@@ -1724,8 +1752,10 @@ window.studyCalendarData = {
       {
         "ticker": "RIO",
         "name": "Rio Tinto",
+        "date": "2027-02-18",
         "status": "outside-window",
-        "dateRange": [
+        "verificationStatus": "single-source",
+        "candidateDates": [
           "2027-02-18"
         ]
       },
@@ -1740,11 +1770,11 @@ window.studyCalendarData = {
       {
         "ticker": "RR",
         "name": "Richtech Robotics",
-        "date": "2026-12-28",
+        "date": "2027-01-19",
         "status": "conflict",
         "verificationStatus": "conflict",
         "candidateDates": [
-          "2026-12-28",
+          "2027-01-06",
           "2027-01-19"
         ]
       },
@@ -1775,15 +1805,15 @@ window.studyCalendarData = {
         "status": "outside-window",
         "verificationStatus": "conflict",
         "candidateDates": [
-          "2027-01-26",
-          "2027-01-27"
+          "2027-01-27",
+          "2027-02-02"
         ]
       },
       {
         "ticker": "SCHW",
         "name": "Charles Schwab",
         "date": "2027-01-21",
-        "status": "outside-window",
+        "status": "conflict",
         "verificationStatus": "conflict",
         "candidateDates": [
           "2027-01-20",
@@ -1822,7 +1852,7 @@ window.studyCalendarData = {
         "ticker": "SLB",
         "name": "SLB",
         "date": "2027-01-22",
-        "status": "outside-window",
+        "status": "cached",
         "verificationStatus": "cached",
         "candidateDates": [
           "2027-01-22"
@@ -1877,7 +1907,7 @@ window.studyCalendarData = {
         "ticker": "SPCX",
         "name": "SpaceX",
         "date": "2027-01-19",
-        "status": "outside-window",
+        "status": "conflict",
         "verificationStatus": "conflict",
         "candidateDates": [
           "2027-01-19",
@@ -2046,11 +2076,10 @@ window.studyCalendarData = {
         "ticker": "UAL",
         "name": "United Airlines",
         "date": "2027-01-19",
-        "status": "outside-window",
-        "verificationStatus": "conflict",
+        "status": "cached",
+        "verificationStatus": "cached",
         "candidateDates": [
-          "2027-01-19",
-          "2027-01-26"
+          "2027-01-19"
         ]
       },
       {
@@ -2122,8 +2151,10 @@ window.studyCalendarData = {
       {
         "ticker": "VICR",
         "name": "Vicor",
+        "date": "2027-02-16",
         "status": "outside-window",
-        "dateRange": [
+        "verificationStatus": "single-source",
+        "candidateDates": [
           "2027-02-16"
         ]
       },
@@ -2187,8 +2218,10 @@ window.studyCalendarData = {
       {
         "ticker": "WMT",
         "name": "Walmart",
+        "date": "2027-02-18",
         "status": "outside-window",
-        "dateRange": [
+        "verificationStatus": "single-source",
+        "candidateDates": [
           "2027-02-18"
         ]
       },
@@ -2225,31 +2258,31 @@ window.studyCalendarData = {
         "failedChecks": 40,
         "lastSuccessAt": "2026-12-17T11:10:11+09:00",
         "warnings": [
-          "2026-12-21: RuntimeError: Nasdaq earnings request failed for 2026-12-21: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)",
-          "2026-12-22: RuntimeError: Nasdaq earnings request failed for 2026-12-22: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)",
-          "2026-12-23: RuntimeError: Nasdaq earnings request failed for 2026-12-23: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)",
-          "2026-12-24: RuntimeError: Nasdaq earnings request failed for 2026-12-24: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)",
-          "2026-12-25: RuntimeError: Nasdaq earnings request failed for 2026-12-25: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)",
           "2026-12-28: RuntimeError: Nasdaq earnings request failed for 2026-12-28: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)",
           "2026-12-29: RuntimeError: Nasdaq earnings request failed for 2026-12-29: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)",
-          "2026-12-30: RuntimeError: Nasdaq earnings request failed for 2026-12-30: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)"
+          "2026-12-30: RuntimeError: Nasdaq earnings request failed for 2026-12-30: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)",
+          "2026-12-31: RuntimeError: Nasdaq earnings request failed for 2026-12-31: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)",
+          "2027-01-01: RuntimeError: Nasdaq earnings request failed for 2027-01-01: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)",
+          "2027-01-04: RuntimeError: Nasdaq earnings request failed for 2027-01-04: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)",
+          "2027-01-05: RuntimeError: Nasdaq earnings request failed for 2027-01-05: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)",
+          "2027-01-06: RuntimeError: Nasdaq earnings request failed for 2027-01-06: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Read timed out. (read timeout=10)"
         ]
       },
       "Yahoo": {
         "successfulChecks": 233,
         "failedChecks": 1,
-        "lastSuccessAt": "2026-12-28T11:10:22+09:00",
+        "lastSuccessAt": "2026-12-29T11:09:53+09:00",
         "warnings": [
-          "CRWV: ValueError: Yahoo symbol/earnings data not found; response may be a challenge"
+          "PLTR: ValueError: Yahoo symbol/earnings data not found; response may be a challenge"
         ]
       }
     },
-    "checkedAt": "2026-12-28T11:10:22+09:00",
+    "checkedAt": "2026-12-29T11:09:53+09:00",
     "counts": {
-      "outside-window": 218,
+      "conflict": 15,
+      "outside-window": 207,
       "unconfirmed": 3,
-      "conflict": 6,
-      "cached": 7,
+      "cached": 9,
       "excluded-etf": 1
     }
   },
@@ -2264,111 +2297,13 @@ window.studyCalendarData = {
     {
       "key": "this-week",
       "label": "이번 주",
-      "range": "2026.12.21 - 12.27",
+      "range": "2026.12.28 - 01.03",
       "status": "진행 중",
-      "events": [
-        {
-          "ticker": "BHP",
-          "date": "2026-12-22",
-          "usDate": "2026-12-22",
-          "kstDate": "2026-12-22",
-          "time": "시간 미정",
-          "session": "",
-          "kind": "earnings",
-          "confirmed": false,
-          "title": "BHP (BHP) 실적 발표",
-          "sector": "원자재",
-          "sourceLabel": "Nasdaq",
-          "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-22",
-          "verificationStatus": "cached",
-          "verificationLabel": "이전 일정 유지·재확인",
-          "stale": true,
-          "note": "이전 일정 유지·재확인 · Nasdaq · 회계분기 종료 Sep/2026",
-          "evidence": [
-            {
-              "source": "Nasdaq",
-              "date": "2026-12-22",
-              "session": "",
-              "url": "https://www.nasdaq.com/market-activity/earnings?date=2026-12-22",
-              "fetchedAt": "2026-12-17T11:10:11+09:00",
-              "providerEstimate": null,
-              "dateRange": null
-            }
-          ]
-        },
-        {
-          "date": "2026-12-23",
-          "time": "22:30",
-          "kind": "macro",
-          "title": "PCE 물가 · 개인소득/지출",
-          "note": "Headline·Core PCE · Personal Income and Outlays, November 2026 · 미국 08:30 ET",
-          "sourceLabel": "BEA",
-          "sourceUrl": "https://www.bea.gov/news/schedule",
-          "usDate": "2026-12-23",
-          "kstDate": "2026-12-23"
-        },
-        {
-          "date": "2026-12-23",
-          "time": "22:30",
-          "kind": "macro",
-          "title": "미국 GDP",
-          "note": "GDP (Third Estimate), Industries, Corporate Profits, State GDP, and State Personal Income, 3rd Quarter 2026 · 미국 08:30 ET",
-          "sourceLabel": "BEA",
-          "sourceUrl": "https://www.bea.gov/news/schedule",
-          "usDate": "2026-12-23",
-          "kstDate": "2026-12-23"
-        }
-      ]
+      "events": []
     },
     {
       "key": "next-week",
       "label": "다음 주",
-      "range": "2026.12.28 - 01.03",
-      "status": "예정",
-      "events": [
-        {
-          "ticker": "RR",
-          "date": "2026-12-28",
-          "usDate": "2026-12-28",
-          "kstDate": "2026-12-28",
-          "time": "시간 미정",
-          "session": "",
-          "kind": "earnings",
-          "confirmed": false,
-          "title": "Richtech Robotics (RR) 실적 발표",
-          "sector": "로봇",
-          "sourceLabel": "Yahoo",
-          "sourceUrl": "https://finance.yahoo.com/quote/RR/",
-          "verificationStatus": "conflict",
-          "verificationLabel": "날짜 불일치·재확인",
-          "stale": false,
-          "note": "날짜 불일치·재확인 · Yahoo · Yahoo 2026-12-28, Nasdaq 2027-01-19",
-          "evidence": [
-            {
-              "source": "Yahoo",
-              "date": "2026-12-28",
-              "session": "",
-              "url": "https://finance.yahoo.com/quote/RR/",
-              "fetchedAt": "2026-12-28T11:10:22+09:00",
-              "providerEstimate": true,
-              "dateRange": null
-            },
-            {
-              "source": "Nasdaq",
-              "date": "2027-01-19",
-              "session": "",
-              "url": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-19",
-              "fetchedAt": "2026-12-17T11:10:11+09:00",
-              "providerEstimate": null,
-              "dateRange": null
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "key": "week-3",
-      "label": "3주차",
       "range": "2027.01.04 - 01.10",
       "status": "예정",
       "events": [
@@ -2404,7 +2339,7 @@ window.studyCalendarData = {
               "date": "2027-01-07",
               "session": "",
               "url": "https://finance.yahoo.com/quote/APLD/",
-              "fetchedAt": "2026-12-28T11:10:22+09:00",
+              "fetchedAt": "2026-12-29T11:09:53+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2413,8 +2348,8 @@ window.studyCalendarData = {
       ]
     },
     {
-      "key": "week-4",
-      "label": "4주차",
+      "key": "week-3",
+      "label": "3주차",
       "range": "2027.01.11 - 01.17",
       "status": "예정",
       "events": [
@@ -2450,7 +2385,7 @@ window.studyCalendarData = {
               "date": "2027-01-12",
               "session": "",
               "url": "https://finance.yahoo.com/quote/BMNR/",
-              "fetchedAt": "2026-12-28T11:10:22+09:00",
+              "fetchedAt": "2026-12-29T11:09:53+09:00",
               "providerEstimate": true,
               "dateRange": null
             }
@@ -2488,7 +2423,7 @@ window.studyCalendarData = {
               "date": "2027-01-12",
               "session": "",
               "url": "https://finance.yahoo.com/quote/DAL/",
-              "fetchedAt": "2026-12-28T11:10:22+09:00",
+              "fetchedAt": "2026-12-29T11:09:53+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2526,7 +2461,7 @@ window.studyCalendarData = {
               "date": "2027-01-14",
               "session": "",
               "url": "https://finance.yahoo.com/quote/C/",
-              "fetchedAt": "2026-12-28T11:10:22+09:00",
+              "fetchedAt": "2026-12-29T11:09:53+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2564,7 +2499,7 @@ window.studyCalendarData = {
               "date": "2027-01-14",
               "session": "",
               "url": "https://finance.yahoo.com/quote/JPM/",
-              "fetchedAt": "2026-12-28T11:10:22+09:00",
+              "fetchedAt": "2026-12-29T11:09:53+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2602,7 +2537,7 @@ window.studyCalendarData = {
               "date": "2027-01-14",
               "session": "",
               "url": "https://finance.yahoo.com/quote/WFC/",
-              "fetchedAt": "2026-12-28T11:10:22+09:00",
+              "fetchedAt": "2026-12-29T11:09:53+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2631,7 +2566,7 @@ window.studyCalendarData = {
               "date": "2027-01-14",
               "session": "",
               "url": "https://finance.yahoo.com/quote/BLK/",
-              "fetchedAt": "2026-12-28T11:10:22+09:00",
+              "fetchedAt": "2026-12-29T11:09:53+09:00",
               "providerEstimate": true,
               "dateRange": null
             },
@@ -2669,7 +2604,7 @@ window.studyCalendarData = {
               "date": "2027-01-14",
               "session": "",
               "url": "https://finance.yahoo.com/quote/MS/",
-              "fetchedAt": "2026-12-28T11:10:22+09:00",
+              "fetchedAt": "2026-12-29T11:09:53+09:00",
               "providerEstimate": false,
               "dateRange": null
             },
@@ -2707,7 +2642,7 @@ window.studyCalendarData = {
               "date": "2027-01-14",
               "session": "",
               "url": "https://finance.yahoo.com/quote/TSM/",
-              "fetchedAt": "2026-12-28T11:10:22+09:00",
+              "fetchedAt": "2026-12-29T11:09:53+09:00",
               "providerEstimate": false,
               "dateRange": null
             },
@@ -2765,7 +2700,7 @@ window.studyCalendarData = {
               "date": "2027-01-15",
               "session": "",
               "url": "https://finance.yahoo.com/quote/BAC/",
-              "fetchedAt": "2026-12-28T11:10:22+09:00",
+              "fetchedAt": "2026-12-29T11:09:53+09:00",
               "providerEstimate": false,
               "dateRange": null
             }
@@ -2794,7 +2729,7 @@ window.studyCalendarData = {
               "date": "2027-01-15",
               "session": "",
               "url": "https://finance.yahoo.com/quote/UNH/",
-              "fetchedAt": "2026-12-28T11:10:22+09:00",
+              "fetchedAt": "2026-12-29T11:09:53+09:00",
               "providerEstimate": false,
               "dateRange": null
             },
@@ -2805,6 +2740,531 @@ window.studyCalendarData = {
               "url": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-26",
               "fetchedAt": "2026-12-17T11:10:11+09:00",
               "providerEstimate": null,
+              "dateRange": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "week-4",
+      "label": "4주차",
+      "range": "2027.01.18 - 01.24",
+      "status": "예정",
+      "events": [
+        {
+          "ticker": "GS",
+          "date": "2027-01-19",
+          "usDate": "2027-01-19",
+          "kstDate": "2027-01-19",
+          "time": "시간 미정",
+          "session": "",
+          "kind": "earnings",
+          "confirmed": false,
+          "title": "Goldman Sachs (GS) 실적 발표",
+          "sector": "금융",
+          "sourceLabel": "Yahoo",
+          "sourceUrl": "https://finance.yahoo.com/quote/GS/",
+          "verificationStatus": "conflict",
+          "verificationLabel": "날짜 불일치·재확인",
+          "stale": false,
+          "note": "날짜 불일치·재확인 · Yahoo · Yahoo 2027-01-19, Nasdaq 2027-01-21 · Yahoo 비추정 단일 날짜 우선 (기업 공식 확정은 아님)",
+          "evidence": [
+            {
+              "source": "Yahoo",
+              "date": "2027-01-19",
+              "session": "",
+              "url": "https://finance.yahoo.com/quote/GS/",
+              "fetchedAt": "2026-12-29T11:09:53+09:00",
+              "providerEstimate": false,
+              "dateRange": null
+            },
+            {
+              "source": "Nasdaq",
+              "date": "2027-01-21",
+              "session": "",
+              "url": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-21",
+              "fetchedAt": "2026-12-17T11:10:11+09:00",
+              "providerEstimate": null,
+              "dateRange": null
+            }
+          ]
+        },
+        {
+          "ticker": "RR",
+          "date": "2027-01-19",
+          "usDate": "2027-01-19",
+          "kstDate": "2027-01-19",
+          "time": "시간 미정",
+          "session": "",
+          "kind": "earnings",
+          "confirmed": false,
+          "title": "Richtech Robotics (RR) 실적 발표",
+          "sector": "로봇",
+          "sourceLabel": "Nasdaq",
+          "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-19",
+          "verificationStatus": "conflict",
+          "verificationLabel": "날짜 불일치·재확인",
+          "stale": true,
+          "note": "날짜 불일치·재확인 · Nasdaq · Yahoo 2027-01-06, Nasdaq 2027-01-19 · 회계분기 종료 Sep/2026",
+          "evidence": [
+            {
+              "source": "Yahoo",
+              "date": "2027-01-06",
+              "session": "",
+              "url": "https://finance.yahoo.com/quote/RR/",
+              "fetchedAt": "2026-12-29T11:09:53+09:00",
+              "providerEstimate": true,
+              "dateRange": null
+            },
+            {
+              "source": "Nasdaq",
+              "date": "2027-01-19",
+              "session": "",
+              "url": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-19",
+              "fetchedAt": "2026-12-17T11:10:11+09:00",
+              "providerEstimate": null,
+              "dateRange": null
+            }
+          ]
+        },
+        {
+          "ticker": "SPCX",
+          "date": "2027-01-19",
+          "usDate": "2027-01-19",
+          "kstDate": "2027-01-19",
+          "time": "시간 미정",
+          "session": "",
+          "kind": "earnings",
+          "confirmed": false,
+          "title": "SpaceX (SPCX) 실적 발표",
+          "sector": "M7 빅테크",
+          "sourceLabel": "Nasdaq",
+          "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-19",
+          "verificationStatus": "conflict",
+          "verificationLabel": "날짜 불일치·재확인",
+          "stale": true,
+          "note": "날짜 불일치·재확인 · Nasdaq · Nasdaq 2027-01-19, Yahoo 2027-02-09 · 회계분기 종료 Dec/2026 · EPS 컨센서스 $0.30",
+          "evidence": [
+            {
+              "source": "Nasdaq",
+              "date": "2027-01-19",
+              "session": "",
+              "url": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-19",
+              "fetchedAt": "2026-12-17T11:10:11+09:00",
+              "providerEstimate": null,
+              "dateRange": null
+            },
+            {
+              "source": "Yahoo",
+              "date": "2027-02-09",
+              "session": "",
+              "url": "https://finance.yahoo.com/quote/SPCX/",
+              "fetchedAt": "2026-12-29T11:09:53+09:00",
+              "providerEstimate": true,
+              "dateRange": null
+            }
+          ]
+        },
+        {
+          "ticker": "UAL",
+          "date": "2027-01-19",
+          "usDate": "2027-01-19",
+          "kstDate": "2027-01-19",
+          "time": "시간 미정",
+          "session": "",
+          "kind": "earnings",
+          "confirmed": false,
+          "title": "United Airlines (UAL) 실적 발표",
+          "sector": "항공/운송",
+          "sourceLabel": "Nasdaq + Yahoo",
+          "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-19",
+          "verificationStatus": "cached",
+          "verificationLabel": "이전 일정 유지·재확인",
+          "stale": true,
+          "note": "이전 일정 유지·재확인 · Nasdaq + Yahoo · 회계분기 종료 Dec/2026 · EPS 컨센서스 $1.26",
+          "evidence": [
+            {
+              "source": "Nasdaq",
+              "date": "2027-01-19",
+              "session": "",
+              "url": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-19",
+              "fetchedAt": "2026-12-17T11:10:11+09:00",
+              "providerEstimate": null,
+              "dateRange": null
+            },
+            {
+              "source": "Yahoo",
+              "date": "2027-01-19",
+              "session": "",
+              "url": "https://finance.yahoo.com/quote/UAL/",
+              "fetchedAt": "2026-12-29T11:09:53+09:00",
+              "providerEstimate": false,
+              "dateRange": null
+            }
+          ]
+        },
+        {
+          "date": "2027-01-20",
+          "time": "22:30",
+          "kind": "macro",
+          "title": "주택착공·건축허가",
+          "note": "Housing Starts · Building Permits · December 2026 · 미국 08:30 ET",
+          "sourceLabel": "U.S. Census Bureau",
+          "sourceUrl": "https://www.census.gov/economic-indicators/calendar-listview.html",
+          "usDate": "2027-01-20",
+          "kstDate": "2027-01-20"
+        },
+        {
+          "ticker": "KMI",
+          "date": "2027-01-20",
+          "usDate": "2027-01-20",
+          "kstDate": "2027-01-20",
+          "time": "시간 미정",
+          "session": "",
+          "kind": "earnings",
+          "confirmed": false,
+          "title": "Kinder Morgan (KMI) 실적 발표",
+          "sector": "전통에너지(원유, 천연가스)",
+          "sourceLabel": "Nasdaq",
+          "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-20",
+          "verificationStatus": "conflict",
+          "verificationLabel": "날짜 불일치·재확인",
+          "stale": true,
+          "note": "날짜 불일치·재확인 · Nasdaq · Nasdaq 2027-01-20, Yahoo 2027-01-27 · 회계분기 종료 Dec/2026 · EPS 컨센서스 $0.37",
+          "evidence": [
+            {
+              "source": "Nasdaq",
+              "date": "2027-01-20",
+              "session": "",
+              "url": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-20",
+              "fetchedAt": "2026-12-17T11:10:11+09:00",
+              "providerEstimate": null,
+              "dateRange": null
+            },
+            {
+              "source": "Yahoo",
+              "date": "2027-01-27",
+              "session": "",
+              "url": "https://finance.yahoo.com/quote/KMI/",
+              "fetchedAt": "2026-12-29T11:09:53+09:00",
+              "providerEstimate": true,
+              "dateRange": null
+            }
+          ]
+        },
+        {
+          "ticker": "NFLX",
+          "date": "2027-01-21",
+          "usDate": "2027-01-21",
+          "kstDate": "2027-01-22",
+          "time": "06:00 이후",
+          "session": "A",
+          "kind": "earnings",
+          "confirmed": false,
+          "title": "Netflix (NFLX) 실적 발표",
+          "sector": "엔터테인먼트",
+          "sourceLabel": "Nasdaq + Yahoo",
+          "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-21",
+          "verificationStatus": "cached",
+          "verificationLabel": "이전 일정 유지·재확인",
+          "stale": true,
+          "note": "이전 일정 유지·재확인 · Nasdaq + Yahoo · 회계분기 종료 Dec/2026 · EPS 컨센서스 $0.67",
+          "evidence": [
+            {
+              "source": "Nasdaq",
+              "date": "2027-01-21",
+              "session": "A",
+              "url": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-21",
+              "fetchedAt": "2026-12-17T11:10:11+09:00",
+              "providerEstimate": null,
+              "dateRange": null
+            },
+            {
+              "source": "Yahoo",
+              "date": "2027-01-21",
+              "session": "",
+              "url": "https://finance.yahoo.com/quote/NFLX/",
+              "fetchedAt": "2026-12-29T11:09:53+09:00",
+              "providerEstimate": false,
+              "dateRange": null
+            }
+          ]
+        },
+        {
+          "ticker": "AA",
+          "date": "2027-01-21",
+          "usDate": "2027-01-21",
+          "kstDate": "2027-01-21",
+          "time": "시간 미정",
+          "session": "",
+          "kind": "earnings",
+          "confirmed": false,
+          "title": "Alcoa (AA) 실적 발표",
+          "sector": "원자재",
+          "sourceLabel": "Yahoo",
+          "sourceUrl": "https://finance.yahoo.com/quote/AA/",
+          "verificationStatus": "conflict",
+          "verificationLabel": "날짜 불일치·재확인",
+          "stale": false,
+          "note": "날짜 불일치·재확인 · Yahoo · Yahoo 2027-01-21, Nasdaq 2027-01-28 · Yahoo 비추정 단일 날짜 우선 (기업 공식 확정은 아님)",
+          "evidence": [
+            {
+              "source": "Yahoo",
+              "date": "2027-01-21",
+              "session": "",
+              "url": "https://finance.yahoo.com/quote/AA/",
+              "fetchedAt": "2026-12-29T11:09:53+09:00",
+              "providerEstimate": false,
+              "dateRange": null
+            },
+            {
+              "source": "Nasdaq",
+              "date": "2027-01-28",
+              "session": "",
+              "url": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-28",
+              "fetchedAt": "2026-12-16T11:09:43+09:00",
+              "providerEstimate": null,
+              "dateRange": null
+            }
+          ]
+        },
+        {
+          "ticker": "FCX",
+          "date": "2027-01-21",
+          "usDate": "2027-01-21",
+          "kstDate": "2027-01-21",
+          "time": "시간 미정",
+          "session": "",
+          "kind": "earnings",
+          "confirmed": false,
+          "title": "Freeport-McMoRan (FCX) 실적 발표",
+          "sector": "원자재",
+          "sourceLabel": "Yahoo",
+          "sourceUrl": "https://finance.yahoo.com/quote/FCX/",
+          "verificationStatus": "conflict",
+          "verificationLabel": "날짜 불일치·재확인",
+          "stale": false,
+          "note": "날짜 불일치·재확인 · Yahoo · Yahoo 2027-01-21, Nasdaq 2027-01-28",
+          "evidence": [
+            {
+              "source": "Yahoo",
+              "date": "2027-01-21",
+              "session": "",
+              "url": "https://finance.yahoo.com/quote/FCX/",
+              "fetchedAt": "2026-12-29T11:09:53+09:00",
+              "providerEstimate": true,
+              "dateRange": null
+            },
+            {
+              "source": "Nasdaq",
+              "date": "2027-01-28",
+              "session": "",
+              "url": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-28",
+              "fetchedAt": "2026-12-16T11:09:43+09:00",
+              "providerEstimate": null,
+              "dateRange": null
+            }
+          ]
+        },
+        {
+          "ticker": "GE",
+          "date": "2027-01-21",
+          "usDate": "2027-01-21",
+          "kstDate": "2027-01-21",
+          "time": "시간 미정",
+          "session": "",
+          "kind": "earnings",
+          "confirmed": false,
+          "title": "GE Aerospace (GE) 실적 발표",
+          "sector": "산업재",
+          "sourceLabel": "Yahoo",
+          "sourceUrl": "https://finance.yahoo.com/quote/GE/",
+          "verificationStatus": "conflict",
+          "verificationLabel": "날짜 불일치·재확인",
+          "stale": false,
+          "note": "날짜 불일치·재확인 · Yahoo · Yahoo 2027-01-21, Nasdaq 2027-01-28 · Yahoo 비추정 단일 날짜 우선 (기업 공식 확정은 아님)",
+          "evidence": [
+            {
+              "source": "Yahoo",
+              "date": "2027-01-21",
+              "session": "",
+              "url": "https://finance.yahoo.com/quote/GE/",
+              "fetchedAt": "2026-12-29T11:09:53+09:00",
+              "providerEstimate": false,
+              "dateRange": null
+            },
+            {
+              "source": "Nasdaq",
+              "date": "2027-01-28",
+              "session": "",
+              "url": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-28",
+              "fetchedAt": "2026-12-16T11:09:43+09:00",
+              "providerEstimate": null,
+              "dateRange": null
+            }
+          ]
+        },
+        {
+          "ticker": "ISRG",
+          "date": "2027-01-21",
+          "usDate": "2027-01-21",
+          "kstDate": "2027-01-21",
+          "time": "시간 미정",
+          "session": "",
+          "kind": "earnings",
+          "confirmed": false,
+          "title": "Intuitive Surgical (ISRG) 실적 발표",
+          "sector": "바이오",
+          "sourceLabel": "Yahoo",
+          "sourceUrl": "https://finance.yahoo.com/quote/ISRG/",
+          "verificationStatus": "conflict",
+          "verificationLabel": "날짜 불일치·재확인",
+          "stale": false,
+          "note": "날짜 불일치·재확인 · Yahoo · Yahoo 2027-01-21, Nasdaq 2027-01-28 · Yahoo 비추정 단일 날짜 우선 (기업 공식 확정은 아님)",
+          "evidence": [
+            {
+              "source": "Yahoo",
+              "date": "2027-01-21",
+              "session": "",
+              "url": "https://finance.yahoo.com/quote/ISRG/",
+              "fetchedAt": "2026-12-29T11:09:53+09:00",
+              "providerEstimate": false,
+              "dateRange": null
+            },
+            {
+              "source": "Nasdaq",
+              "date": "2027-01-28",
+              "session": "",
+              "url": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-28",
+              "fetchedAt": "2026-12-16T11:09:43+09:00",
+              "providerEstimate": null,
+              "dateRange": null
+            }
+          ]
+        },
+        {
+          "ticker": "SCHW",
+          "date": "2027-01-21",
+          "usDate": "2027-01-21",
+          "kstDate": "2027-01-21",
+          "time": "시간 미정",
+          "session": "",
+          "kind": "earnings",
+          "confirmed": false,
+          "title": "Charles Schwab (SCHW) 실적 발표",
+          "sector": "금융",
+          "sourceLabel": "Yahoo",
+          "sourceUrl": "https://finance.yahoo.com/quote/SCHW/",
+          "verificationStatus": "conflict",
+          "verificationLabel": "날짜 불일치·재확인",
+          "stale": false,
+          "note": "날짜 불일치·재확인 · Yahoo · Nasdaq 2027-01-20, Yahoo 2027-01-21 · Yahoo 비추정 단일 날짜 우선 (기업 공식 확정은 아님)",
+          "evidence": [
+            {
+              "source": "Nasdaq",
+              "date": "2027-01-20",
+              "session": "",
+              "url": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-20",
+              "fetchedAt": "2026-12-17T11:10:11+09:00",
+              "providerEstimate": null,
+              "dateRange": null
+            },
+            {
+              "source": "Yahoo",
+              "date": "2027-01-21",
+              "session": "",
+              "url": "https://finance.yahoo.com/quote/SCHW/",
+              "fetchedAt": "2026-12-29T11:09:53+09:00",
+              "providerEstimate": false,
+              "dateRange": null
+            }
+          ]
+        },
+        {
+          "date": "2027-01-22",
+          "kstDate": "2027-01-22",
+          "time": "",
+          "kind": "macro",
+          "centralBank": "BOJ",
+          "calendarTimezone": "Asia/Tokyo",
+          "title": "BOJ 금리 결정",
+          "note": "일본 금융정책결정회의 마지막 날 · 회의 종료 후 발표 · 시각 미정 · JST=KST",
+          "sourceLabel": "Bank of Japan",
+          "sourceUrl": "https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm"
+        },
+        {
+          "ticker": "PG",
+          "date": "2027-01-22",
+          "usDate": "2027-01-22",
+          "kstDate": "2027-01-22",
+          "time": "시간 미정",
+          "session": "",
+          "kind": "earnings",
+          "confirmed": false,
+          "title": "Procter & Gamble (PG) 실적 발표",
+          "sector": "필수 소비재",
+          "sourceLabel": "Yahoo",
+          "sourceUrl": "https://finance.yahoo.com/quote/PG/",
+          "verificationStatus": "conflict",
+          "verificationLabel": "날짜 불일치·재확인",
+          "stale": false,
+          "note": "날짜 불일치·재확인 · Yahoo · Yahoo 2027-01-22, Nasdaq 2027-01-28 · Yahoo 비추정 단일 날짜 우선 (기업 공식 확정은 아님)",
+          "evidence": [
+            {
+              "source": "Yahoo",
+              "date": "2027-01-22",
+              "session": "",
+              "url": "https://finance.yahoo.com/quote/PG/",
+              "fetchedAt": "2026-12-29T11:09:53+09:00",
+              "providerEstimate": false,
+              "dateRange": null
+            },
+            {
+              "source": "Nasdaq",
+              "date": "2027-01-28",
+              "session": "",
+              "url": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-28",
+              "fetchedAt": "2026-12-16T11:09:43+09:00",
+              "providerEstimate": null,
+              "dateRange": null
+            }
+          ]
+        },
+        {
+          "ticker": "SLB",
+          "date": "2027-01-22",
+          "usDate": "2027-01-22",
+          "kstDate": "2027-01-22",
+          "time": "시간 미정",
+          "session": "",
+          "kind": "earnings",
+          "confirmed": false,
+          "title": "SLB (SLB) 실적 발표",
+          "sector": "전통에너지(원유, 천연가스)",
+          "sourceLabel": "Nasdaq + Yahoo",
+          "sourceUrl": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-22",
+          "verificationStatus": "cached",
+          "verificationLabel": "이전 일정 유지·재확인",
+          "stale": true,
+          "note": "이전 일정 유지·재확인 · Nasdaq + Yahoo · 회계분기 종료 Dec/2026 · EPS 컨센서스 $0.73",
+          "evidence": [
+            {
+              "source": "Nasdaq",
+              "date": "2027-01-22",
+              "session": "",
+              "url": "https://www.nasdaq.com/market-activity/earnings?date=2027-01-22",
+              "fetchedAt": "2026-12-17T11:10:11+09:00",
+              "providerEstimate": null,
+              "dateRange": null
+            },
+            {
+              "source": "Yahoo",
+              "date": "2027-01-22",
+              "session": "",
+              "url": "https://finance.yahoo.com/quote/SLB/",
+              "fetchedAt": "2026-12-29T11:09:53+09:00",
+              "providerEstimate": false,
               "dateRange": null
             }
           ]
