@@ -243,6 +243,17 @@
       "sharesOutstanding": 2399133995
     },
     {
+      "ticker": "BB",
+      "name": "BlackBerry Limited",
+      "memberships": {
+        "sp500": false,
+        "nasdaq100": false,
+        "dowjones": false,
+        "russell2000": false
+      },
+      "sharesOutstanding": 584022080
+    },
+    {
       "ticker": "BE",
       "name": "Bloom Energy Corporation",
       "memberships": {
