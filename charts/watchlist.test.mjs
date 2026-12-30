@@ -2,7 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {catalog,history,search,dailyQuotes,intraday} from "./series.js";
-import {dailyItem,extendedCell,macroCells,quoteCells,watchBounds} from "./watchlist.js";
+import {dailyItem,extendedCell,macroCells,quoteCells,stockQuote,watchBounds} from "./watchlist.js";
 import {watchGroups} from "./watch-editor.js";
 import {extendedWindow} from "./stock-hours.js";
 import {extendedQuotes} from "../automation/chart-quotes/night.mjs";
@@ -39,6 +39,32 @@ test("watchlist prices for extra symbols use daily closes, never a fabricated ze
   assert.deepEqual(quoteCells(dailyItem(fund,[])),["BUG","—","—","—"]);
   assert.equal(dailyItem(fund,[{...bars[1],previousClose:54}]).previousClose,54);
   assert.equal(macroCells("US05Y",{price:4,previousClose:3.99})[2],"+1.0bp");
+});
+
+test("a stale briefing rolls to the regular close, never the after-hours print",()=>{
+  const item={ticker:"ANT",currency:"USD",priceDate:"2026-12-29",price:150.34,previousClose:154.16,dayChangePct:-2.48};
+  const now=Date.parse("2026-12-30T23:34:30Z");
+  const feed={regular:[[1798641000,1798664400]],previousClose:150.34,regularPrice:153.37,
+    regularAt:1798664401000,rows:[[1798664399,151,154.88,147.71,153.36],[1798673661,153,154,152,153.58]]};
+  const updated=stockQuote(item,feed,now);
+  assert.equal(updated.priceDate,"2026-12-30");
+  assert.deepEqual(quoteCells(updated),["ANT","153.37","+3.03","+2.02%"]);
+  assert.equal(item.price,150.34);
+  assert.equal(stockQuote(updated,null,now),updated);
+  assert.equal(stockQuote(updated,{...feed,rows:feed.rows.slice(1)},now),updated);
+  const newer={...updated,priceDate:"2026-12-31"};
+  assert.equal(stockQuote(newer,feed,now),newer);
+  assert.deepEqual(quoteCells(stockQuote(item,{...feed,previousClose:null},now)),["ANT","153.37","—","—"]);
+});
+
+test("regular trading updates price and both change columns, including duplicate ETF rows",()=>{
+  const item={ticker:"BUG",needsPrice:true};
+  const now=Date.parse("2026-12-30T18:00:00Z");
+  const feed={regular:[[1798641000,1798664400]],previousClose:50,rows:[[now/1000,50,52,49,51]]};
+  const first=stockQuote(item,feed,now);
+  assert.deepEqual(quoteCells(first),["BUG","51.00","+1.00","+2.00%"]);
+  const second=stockQuote(first,{...feed,regularPrice:49,regularAt:now+15000},now+15000);
+  assert.deepEqual(quoteCells(second),["BUG","49.00","-1.00","-2.00%"]);
 });
 
 test("watchlist only shows current extended trades against the matching regular close",async()=>{

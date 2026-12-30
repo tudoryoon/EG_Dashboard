@@ -222,7 +222,7 @@ export function dailyItem(item,bars) {
   };
 }
 
-// Extended trades belong in the ETF's separate column, never in the index return.
+// Extended trades belong in their separate column, never in the daily return.
 export function regularQuote(data,now) {
   const [open,close]=data.regular[0];
   const bar=data.rows.find(([t])=>t>=open && t<close);
@@ -235,6 +235,18 @@ export function regularQuote(data,now) {
   return {price,previousClose,date:active?date:date.slice(0,10),source:"Yahoo · 정규장",stale,
     status:stale?"이전 시세":active?null:"종가",
     pct:!stale && previousClose>0 ? 100*(price/previousClose-1) : null};
+}
+
+export function stockQuote(item,data,now) {
+  const quote=data && regularQuote(data,now);
+  if (!quote || !Number.isFinite(quote.price) || quote.price<=0) return item;
+  const priceDate=quote.date.slice(0,10);
+  if (priceDate<item.priceDate || (quote.stale && priceDate<stockHours(now).date)) return item;
+  const previousClose=quote.previousClose>0 ? quote.previousClose :
+    priceDate===item.priceDate ? item.previousClose : null;
+  return {...item,priceDate,price:quote.price,previousClose,isStalePrice:quote.stale,
+    dayChangePct:previousClose>0 ? 100*(quote.price/previousClose-1) : null,
+    source:quote.source,asOf:quote.date};
 }
 
 export function mountWatchlist(root,{briefing,items,choose,ticker,activeQuote,signal,readMacro,readCfd,readLive,readDaily,quotesOrigin}) {
@@ -409,49 +421,86 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,activeQuote,si
     if (y<header) list.scrollTop+=y-header;
     else if (y+row.offsetHeight>list.clientHeight) list.scrollTop+=y+row.offsetHeight-list.clientHeight;
   }
-  // Only load additional daily histories when scrolled into view. Share a
-  // single lookup across multiple memberships and redraws of the sidebar.
-  const daily=new Map(),visibleDaily=new Set();
-  async function paintDaily(row) {
+  // The briefing is a starting snapshot. Share the chart feed across visible
+  // memberships and bound in-flight requests during fast scrolls.
+  const daily=new Map(),visibleDaily=new Set(),pending=new Set();
+  let stockTimer;
+  function paintDaily(row,quote) {
     const symbol=row.dataset.ticker,item=items.get(symbol);
-    let entry=daily.get(symbol);
-    if (!entry || Date.now()>=entry.until) {
-      const result=readDaily(item).then(bars=>dailyItem(item,bars)).catch(()=>null);
-      entry={result,until:Date.now()+300000};
-      daily.set(symbol,entry);
-    }
-    const quote=await entry.result;
-    if (signal.aborted || !list.contains(row) || daily.get(symbol)!==entry) return;
     if (!Number.isFinite(quote?.price)) {
       row.title=item.title+" · 시세 미수신";
       row.classList.add("ew-stale");
       return;
     }
-    row.title=[item.title,quote.priceDate,quote.currency].filter(Boolean).join(" · ");
-    row.classList.remove("ew-stale");
-    row.classList.toggle("ew-up",quote.dayChangePct>0);
-    row.classList.toggle("ew-down",quote.dayChangePct<0);
+    const when=quote.asOf?.includes("T") ? marketTime.format(new Date(quote.asOf))+" KST" : quote.priceDate;
+    row.title=[item.title,when,quote.currency,quote.source,quote.isStalePrice?"이전 시세":""].filter(Boolean).join(" · ");
+    row.classList.toggle("ew-stale",!!quote.isStalePrice);
+    row.classList.toggle("ew-up",!quote.isStalePrice && quote.dayChangePct>0);
+    row.classList.toggle("ew-down",!quote.isStalePrice && quote.dayChangePct<0);
     const cells=item.market?macroCells(symbol,quote):quoteCells(quote);
     cells.forEach((text,i)=>row.children[i].textContent=text);
+  }
+  async function refreshStock(symbol,entry,now) {
+    pending.add(symbol);
+    const item=items.get(symbol);
+    try {
+      const session=extendedWindow(now);
+      let quote=entry.quote;
+      if (entry.us) {
+        const feed=await readLive(symbol).catch(()=>null);
+        quote=stockQuote(quote,feed,Date.now());
+      }
+      if (!entry.us || !Number.isFinite(quote?.price) || (session && quote.priceDate<session.closeDate)) {
+        const saved=await readDaily(item).then(bars=>dailyItem(item,bars)).catch(()=>null);
+        if (Number.isFinite(saved?.price) && (!quote?.priceDate || saved.priceDate>quote.priceDate)) quote=saved;
+      }
+      if (signal.aborted || daily.get(symbol)!==entry) return;
+      entry.quote=quote;
+      entry.next=now+(entry.us ? pollDelay(now,false) : 300000);
+      for (const row of entry.rows) paintDaily(row,quote);
+    } finally {
+      pending.delete(symbol);
+      refreshVisible();
+    }
+  }
+  function refreshVisible() {
+    clearTimeout(stockTimer);
+    if (!open || document.hidden || signal.aborted || !visibleDaily.size) return;
+    const now=Date.now(),session=extendedWindow(now);
+    let wait=Infinity;
+    for (const row of visibleDaily) {
+      const symbol=row.dataset.ticker,entry=daily.get(symbol);
+      if (!entry || pending.has(symbol)) continue;
+      // A published close for this session needs no additional Yahoo call.
+      if (entry.us && session && entry.quote.priceDate===session.closeDate &&
+          !entry.quote.isStalePrice && !entry.quote.source && entry.quote.price>0) {
+        wait=Math.min(wait,pollDelay(now,false));
+        continue;
+      }
+      if (entry.next>now) wait=Math.min(wait,entry.next-now);
+      else if (pending.size<4) refreshStock(symbol,entry,now);
+    }
+    if (Number.isFinite(wait)) stockTimer=setTimeout(refreshVisible,wait);
   }
   const observer=new IntersectionObserver(entries=>{
     for (const {target,isIntersecting} of entries) {
       if (isIntersecting && list.contains(target)) {
         visibleDaily.add(target);
-        paintDaily(target);
       } else visibleDaily.delete(target);
     }
+    clearTimeout(stockTimer);
+    stockTimer=setTimeout(refreshVisible,100);
   },{root:list,rootMargin:"64px 0px"});
-  signal.addEventListener("abort",()=>observer.disconnect(),{once:true});
+  signal.addEventListener("abort",()=>{observer.disconnect();clearTimeout(stockTimer);},{once:true});
   function draw(next) {
     if (!next?.sectorPanels?.length) throw new Error("Missing briefing");
     const scroll=list.scrollTop;
     const fragment=document.createDocumentFragment();
     const stocks=new Map();
     sections.clear();marketRows.clear();buttons=[];
-    observer.disconnect();visibleDaily.clear();
+    observer.disconnect();visibleDaily.clear();daily.clear();
     jump.replaceChildren(new Option("섹터 바로가기",""));
-    panel.querySelector("time").textContent=next.updatedAt;
+    panel.querySelector("time").textContent="구성 "+next.updatedAt;
     groups=watchGroups([indexGroup,etfGroup,macroGroup,...next.sectorPanels],prefs.edits);
     for (const group of groups) {
       const section=document.createElement("section"), head=document.createElement("button");
@@ -505,7 +554,12 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,activeQuote,si
           stocks.get(item.ticker).push(row);
         }
         rows.append(row);buttons.push(row);
-        if (info && item.needsPrice && !reference) observer.observe(row);
+        if (info && !marketRows.has(row) && (item.needsPrice || stocks.has(item.ticker))) {
+          const symbol=item.ticker;
+          if (!daily.has(symbol)) daily.set(symbol,{us:stocks.has(symbol),quote:item,rows:[],next:0});
+          daily.get(symbol).rows.push(row);
+          observer.observe(row);
+        }
       }
       head.onclick=()=>{toggle(group.key,!rows.hidden);foldState();save();refreshQuotes();};
       section.append(bar,rows);
@@ -539,7 +593,7 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,activeQuote,si
   };
   async function load() {
     if (loading || !open || document.hidden) return;
-    for (const row of visibleDaily) paintDaily(row);
+    refreshVisible();
     if (Date.now()-checked<300000 || data && typeof briefing!=="function") return;
     loading=true;
     if (!data) list.textContent="불러오는 중…";
@@ -574,7 +628,7 @@ export function mountWatchlist(root,{briefing,items,choose,ticker,activeQuote,si
       load();
       refreshQuotes();
       if (anchor && !anchor.parentNode.hidden && anchor.dataset.ticker===ticker()) reveal(anchor);
-    } else clearTimeout(quoteTimer);
+    } else {clearTimeout(quoteTimer);clearTimeout(stockTimer);}
   }
   function close() {
     if (!narrow.matches) {prefs.open=false;save();}
