@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {stockHours} from "./stock-hours.js";
 import {liveSeries,pollDelay} from "./live.js";
 import {displayDay,tradingDate} from "./ranges.js";
-import {nightSeries} from "../automation/chart-quotes/night.mjs";
+import {nightSeries,nightFeed,extendedQuotes} from "../automation/chart-quotes/night.mjs";
 import {sessionFeed} from "../automation/chart-quotes/live.mjs";
 
 const ms=s=>Date.parse(s+"Z");
@@ -18,6 +18,75 @@ const chart={barData:{symbol:"ANT.O",exchange:{country:"US"},priceBars:[
   minute(ms("2026-12-26T08:20"),670),minute(ms("2026-12-28T02:00"),156.77),
   minute(ms("2026-12-28T04:38"),156.73),minute(now+60000,187)]}};
 const base={timestamp:ms("2026-12-24T16:00"),through:"2026-12-24",close:157.05,open:155,high:159,low:153};
+
+test("charts and watchlist agree on the newest overnight sale, not the provider response time",async()=>{
+  const clock=ms("2026-12-30T08:02");
+  const row={...quotes.FormattedQuoteResult.FormattedQuote[0],symbol:"ANET",last:"232.72",
+    last_time:"2026-12-29",ExtendedMktQuote:{last:"235.78",last_time:"2026-12-30T01:32:22.208-0500",volume:"6,465"}};
+  const sale={symbol:"ANET",lastSalePrice:"$234.44",netChange:"+1.72",previousClosePrice:234.69,
+    lastTradeTimestamp:"Dec 30, 2026 2:59 AM ET",lastTradeTimestampDateTime:"2026-12-30T03:02:00-05:00"};
+  const read=async url=>{
+    if (url.hostname==="quote.cnbc.com") return {FormattedQuoteResult:{FormattedQuote:[row]}};
+    if (url.hostname==="ts-api.cnbc.com") return null;
+    return {data:[sale]};
+  };
+  const snapshot=async()=> (await extendedQuotes(["ANET"],clock,read)).ANET;
+  const watch=await snapshot();
+  assert.deepEqual(watch,{price:234.44,close:232.72,at:ms("2026-12-30T07:59"),source:"Nasdaq"});
+  for (const interval of ["live","live1m"]) {
+    const feed=await nightFeed("ANET",interval,stockHours(clock),read,()=>clock);
+    assert.equal(feed.nightSource,watch.source);
+    assert.equal(feed.previousClose,watch.close);
+    assert.equal(feed.rows.at(-1)[0]*1000,watch.at);
+    assert.equal(feed.rows.at(-1)[4],watch.price);
+    assert.equal(feed.rows.at(-1)[5],interval==="live"?6465:null);
+  }
+  const cnbc={barData:{symbol:"ANET.K",exchange:{country:"US"},priceBars:[minute(watch.at,234.25)]}};
+  const payload={FormattedQuoteResult:{FormattedQuote:[{...row,feedSymbol:"ANET.K"}]}};
+  const first=nightSeries("ANET","live1m",stockHours(clock),clock,payload,cnbc,watch);
+  assert.deepEqual(first.rows,[[watch.at/1000,234.25,234.44,234.25,234.44,120]]);
+  const later={...watch,at:watch.at+60000,price:234.51};
+  const move=liveSeries([base],"1m",true);
+  move(first);
+  const second=nightSeries("ANET","live1m",stockHours(clock),clock,payload,null,later);
+  assert.deepEqual(move(second).slice(-2).map(b=>b.close),[234.44,234.51]);
+  assert.equal(move(first),null);
+  const third={...second,tickOnly:false,rows:[[later.at/1000+60,235,235,235,235,null]]};
+  assert.deepEqual(move(third).slice(-3).map(b=>b.close),[234.44,234.51,235]);
+  for (const label of ["Dec 30, 2026 1:32 AM ET","Dec 30, 2026 3:03 AM ET","Dec 29, 2026 2:59 AM ET",null]) {
+    sale.lastTradeTimestamp=label;
+    assert.equal((await snapshot()).price,235.78);
+  }
+  sale.lastTradeTimestamp="Dec 30, 2026 2:59 AM ET";
+  sale.netChange="+22";
+  assert.equal((await snapshot()).price,235.78);
+  sale.netChange="+1.72";
+  sale.symbol="WRONG";
+  assert.equal((await snapshot()).price,235.78);
+});
+
+test("Nasdaq batches include ETFs, respect summer midnight and isolate unavailable batches",async()=>{
+  const clock=ms("2027-06-08T04:35");
+  const symbols=Array.from({length:42},(_,i)=>"T"+i);
+  const records=symbols.map(symbol=>({...quotes.FormattedQuoteResult.FormattedQuote[0],symbol,
+    last_time:"2027-06-07",subType:"Exchange Traded Fund",ExtendedMktQuote:{
+      last_time:"2027-06-07T21:51:05-04:00",last:"156.98"}}));
+  const requests=[];
+  const read=async url=>{
+    if (url.hostname==="quote.cnbc.com") return {FormattedQuoteResult:{FormattedQuote:records}};
+    const keys=url.searchParams.getAll("symbol");
+    requests.push(keys);
+    if (keys[0]==="T20|etf") throw new Error("unavailable");
+    return {data:keys.map(key=>({symbol:key.split("|")[0],lastSalePrice:"$158.05",netChange:"+1.00",
+      lastTradeTimestamp:key==="T0|etf"?"Jun 7, 2027 11:55 PM ET":"Jun 8, 2027 12:02 AM ET"}))};
+  };
+  const watch=await extendedQuotes(symbols,clock,read);
+  assert.deepEqual(requests.map(keys=>keys.length),[20,20,2]);
+  assert.equal(watch.T0.at,ms("2027-06-08T03:55"));
+  assert.equal(watch.T19.at,ms("2027-06-08T04:02"));
+  assert.equal(watch.T20.price,156.98);
+  assert.equal(watch.T41.price,158.05);
+});
 
 test("night hours follow ET across midnight, DST, weekends and the holiday reopening",()=>{
   assert.equal(hours.date,"2026-12-28");

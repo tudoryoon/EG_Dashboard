@@ -12,14 +12,76 @@ function stockQuoteUrl(symbols) {
 
 const usStock=row=>row.code===0 && row.countryCode==="US" && row.currencyCode==="USD" && row.type==="STOCK";
 
+const easternDay=new Intl.DateTimeFormat("en-US",{
+  timeZone:"America/New_York",month:"short",day:"numeric",year:"numeric"
+});
+
+// Nasdaq's lastTradeTimestampDateTime is the response clock. Only the ET
+// minute in lastTradeTimestamp identifies a sale. Anchor it to 21:00 ET
+// so both sides of midnight use the session's actual UTC offset.
+function saleTime(label,window,now) {
+  const match=/^([A-Z][a-z]{2}) 0?(\d{1,2}), (\d{4}) (\d{1,2}):(\d{2}) (AM|PM) ET$/.exec(label);
+  if (!match) return;
+  const [,month,day,year,h,m,period]=match;
+  if (h<1 || h>12 || m>59) return;
+  const hour=Number(h)%12+(period==="PM"?12:0);
+  const at=window.start+((hour+3)%24*60+Number(m))*60000;
+  if (at<=now && easternDay.format(at)===month+" "+Number(day)+", "+year) return at;
+}
+
+async function newerSales(records,window,now,read) {
+  const sales=new Map();
+  if (window?.session!=="야간") return sales;
+  const minute=Math.floor(now/60000)*60000;
+  const pending=records.filter(row=>{
+    const ext=row.ExtendedMktQuote,at=Date.parse(ext?.last_time);
+    return usStock(row) && row.last_time?.slice(0,10)===window.closeDate && number(row.last)>0 &&
+      !(at>=minute && at<=now && number(ext?.last)>0);
+  });
+  const requests=[];
+  // The watchlist API only processes the first 20 entries per request.
+  for (let i=0;i<pending.length;i+=20) {
+    const url=new URL("https://api.nasdaq.com/api/quote/watchlist");
+    const batch=new Map();
+    for (const row of pending.slice(i,i+20)) {
+      const asset=row.subType==="Exchange Traded Fund"?"etf":"stocks";
+      url.searchParams.append("symbol",row.symbol+"|"+asset);
+      batch.set(row.symbol,row);
+    }
+    requests.push(read(url,3500).then(({data})=>{
+      if (!Array.isArray(data)) return;
+      for (const sale of data) {
+        const row=batch.get(sale.symbol);
+        if (!row) continue;
+        const at=saleTime(sale.lastTradeTimestamp,window,now);
+        const price=number(sale.lastSalePrice?.replace(/^\$/,""));
+        const change=sale.netChange==="UNCH"?0:number(sale.netChange);
+        const close=number(row.last);
+        // previousClosePrice can refer to the session before the regular
+        // close. Cross-check the reported change against the dated close.
+        if (!at || !(price>0 && Number.isFinite(price)) || !Number.isFinite(change) ||
+            Math.abs(price-change-close)>.010001) continue;
+        sales.set(row.symbol,{price,close,at,source:"Nasdaq"});
+      }
+    }));
+  }
+  // One failed batch must not discard successful batches or the CNBC feed.
+  await Promise.allSettled(requests);
+  return sales;
+}
+
 export async function extendedQuotes(symbols,now=Date.now(),read=jsonFeed) {
   const window=extendedWindow(now);
   const quotes={};
   if (!window) return quotes;
   const keys=new Map(symbols.map(symbol=>[symbol.replace("-","."),symbol]));
   const payload=await read(stockQuoteUrl([...keys.keys()]));
-  for (const row of payload.FormattedQuoteResult.FormattedQuote) {
+  const records=payload.FormattedQuoteResult.FormattedQuote.filter(row=>keys.has(row.symbol));
+  const sales=await newerSales(records,window,now,read);
+  for (const row of records) {
     const symbol=keys.get(row.symbol), ext=row.ExtendedMktQuote;
+    const sale=sales.get(row.symbol);
+    if (sale) quotes[symbol]=sale;
     if (!symbol || !usStock(row) || !ext || row.last_time?.slice(0,10)!==window.closeDate) continue;
     const at=Date.parse(ext.last_time), price=number(ext.last), close=number(row.last);
     if (!(price>0 && close>0 && Number.isFinite(price) && Number.isFinite(close))) continue;
@@ -28,14 +90,14 @@ export async function extendedQuotes(symbols,now=Date.now(),read=jsonFeed) {
     else if (window.nightDate && ext.last_time===window.nightDate && ext.type==="PRE_MKT" && number(ext.volume)>0)
       quote.nightDate=window.nightDate;
     else continue;
-    quotes[symbol]=quote;
+    if (!sale || quote.at>=sale.at) quotes[symbol]=quote;
   }
   return quotes;
 }
 
 // CNBC labels the overnight quote PRE_MKT. Use the timestamp, not that
 // label: sparse ETFs sometimes have bars left over from an earlier session.
-export function nightSeries(symbol,interval,hours,now,quotes,chart) {
+export function nightSeries(symbol,interval,hours,now,quotes,chart,sale) {
   const {nightStart,open,close,date}=hours;
   const key=symbol.replace("-", ".");
   const inSession=t=>t>=nightStart && t<nightStart+7*3600 && t*1000<=now;
@@ -70,8 +132,22 @@ export function nightSeries(symbol,interval,hours,now,quotes,chart) {
       rows.push([stamp,price,price,price,price,null]);
     }
   }
+  // Only append observed prints. Nasdaq's volume is not overnight volume.
+  const saleAt=sale?.at/1000;
+  const useSale=inSession(saleAt) && (!rows.length || saleAt>rows.at(-1)[0] ||
+    (!useTick && saleAt===last?.[0]));
+  if (useSale) {
+    const p=sale.price;
+    if (saleAt===last?.[0]) {
+      // A CNBC minute bucket is less precise than a last sale, unlike a timestamped tick.
+      last[2]=Math.max(last[2],p);
+      last[3]=Math.min(last[3],p);
+      last[4]=p;
+    } else rows.push([saleAt,p,p,p,p,null]);
+  }
   if (!rows.length) return null;
   const result={symbol,interval,regular:[[open,open+(close-570)*60]],nightStart,rows};
+  if (useSale) result.nightSource=sale.source;
   if (!last) result.tickOnly=true;
   const regularDate=record?.last_time?.slice(0,10);
   if (regularDate<date && number(record.last)>0 && Number.isFinite(number(record.last))) {
@@ -90,11 +166,14 @@ export function nightSeries(symbol,interval,hours,now,quotes,chart) {
   return result;
 }
 
-export async function nightFeed(symbol,interval,hours) {
+export async function nightFeed(symbol,interval,hours,read=jsonFeed,clock=Date.now) {
   const key=symbol.replace("-", ".");
   const quote=stockQuoteUrl([key]);
   const chart=new URL("https://ts-api.cnbc.com/harmony/app/charts/1D.json");
   chart.searchParams.set("symbol",key);
-  const [quotes,bars]=await Promise.all([quote,chart].map(url=>jsonFeed(url).catch(()=>null)));
-  return nightSeries(symbol,interval,hours,Date.now(),quotes,bars);
+  const [quotes,bars]=await Promise.all([quote,chart].map(url=>read(url).catch(()=>null)));
+  const now=clock();
+  const records=quotes?.FormattedQuoteResult?.FormattedQuote?.filter(row=>row.symbol===key) ?? [];
+  const sales=await newerSales(records,extendedWindow(now),now,read);
+  return nightSeries(symbol,interval,hours,now,quotes,bars,sales.get(key));
 }

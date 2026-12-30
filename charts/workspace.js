@@ -859,13 +859,15 @@ function mountPanel(host, view, board, prefs, index, initialRange) {
     const at=market?.cfd ? snapshot?.stamp : bar.liveAt ?? (isMinute ? bar.through : closeAt);
     const old=market?.cfd ? !snapshot || snapshot.stale : missingNight || (live && at && now-at>120000);
     const label=market?.cfd ? "CFD · "+(snapshot?.status || "시세 미수신") :
-      missingNight ? "야간 미수신 · 이전 시세" : old ? "마지막 시세" : delayed ? "지연 시세" :
+      missingNight ? "야간 미수신 · 이전 시세" : old ? (extra?"마지막 체결":"마지막 시세") : delayed ? "지연 시세" :
       extra ? "" : bar.session || (closeAt?"정규장 종가":"최근 시세");
+    const stamp=at ? kst.format(at).slice(0,data?.nightSource==="Nasdaq"?16:19)+" KST" : "";
+    if (extended) badge.title+=" · "+(data?.nightSource || (data?.nightStart?"CNBC":"Yahoo"))+" · 마지막 체결 "+stamp;
     status.classList.toggle("ec-stale",!!old);
-    status.textContent = market?.cfd && !at ? label : at ? [label,kst.format(at)+" KST"].filter(Boolean).join(" · ") :
+    status.textContent = market?.cfd && !at ? label : at ? [label,stamp].filter(Boolean).join(" · ") :
       (missingNight ? "야간 미수신 · " : "")+bar.through+" · 종가"+(bars.some(b=>b.closeOnly) ? " · 선 차트" : "");
     $("[data-source]").textContent = market?.cfd ? "Biquote · CFD 호가 중간값 · 장중 15초 조회 · UTC 기준 봉" :
-      live ? (data?.nightStart?"CNBC 야간 · 과거 Yahoo":"Yahoo")+" · 장중 15초 조회 · 지연 가능" :
+      live ? (data?.nightSource ? "Nasdaq 야간 · 거래량 CNBC" : data?.nightStart?"CNBC 야간 · 과거 Yahoo":"Yahoo")+" · 장중 15초 조회 · 지연 가능" :
       macroData ? (snapshot?.source || (market.tradeweb?"Tradeweb · CNBC":data?.liveSource || "Yahoo Finance"))+" · 장중 15초 조회" :
       data?.tradeweb ? "Tradeweb · CNBC"+(market.source?" / 과거 Yahoo":"")+" · 1분마다 조회" :
       data?.liveSource ? data.liveSource+" / 과거 Yahoo · 1분마다 조회" :

@@ -6,9 +6,9 @@ const quoteUrl = new URL("https://quote.cnbc.com/quote-html-webservice/restQuote
 quoteUrl.search = new URLSearchParams({symbols:[...symbols.keys()].join("|"),requestMethod:"itv",
   noform:"1",partnerId:"2",fund:"1",exthrs:"1",output:"json"});
 
-export async function jsonFeed(url) {
+export async function jsonFeed(url,timeout=8500) {
   const response = await fetch(url,{headers:{"User-Agent":"Mozilla/5.0 (compatible; EG-Dashboard/1.0)",Accept:"application/json"},
-    signal:AbortSignal.timeout(8500)});
+    signal:AbortSignal.timeout(timeout)});
   if (!response.ok) throw new Error("Provider "+response.status);
   return response.json();
 }

@@ -116,9 +116,11 @@ export function macroCells(symbol,quote) {
 export function extendedCell(quote,session,now) {
   const value=extendedReturn(quote,session,now);
   if (!value) return null;
-  const title=[session.session,quote.nightDate?"체결 시각 미제공":marketTime.format(quote.at)+" KST",
+  const time=quote.source==="Nasdaq" ? marketTime.format(quote.at).slice(0,16) :
+    quote.nightDate ? null : marketTime.format(quote.at);
+  const title=[session.session,time?"마지막 체결 "+time+" KST":"체결 시각 미제공",
     session.closeDate+" 종가 $"+number.format(quote.close)+" → $"+number.format(quote.price),
-    quote.delayed?"CNBC 지연 시세":"CNBC"].join(" · ");
+    quote.source || (quote.delayed?"CNBC 지연 시세":"CNBC")].join(" · ");
   return {...value,title};
 }
 
@@ -136,7 +138,11 @@ function watchExtended(list,origin,signal) {
   },{root:list,rootMargin:"64px 0px"});
   function paint(batch,quotes,session,now) {
     for (const [symbol,rows] of batch.entries) {
-      const value=extendedCell(quotes[symbol],session,now);
+      const quote=quotes[symbol],prior=batch.latest.get(symbol);
+      // If a supplementary source times out, don't roll back to an older trade.
+      const current=prior?.at>quote?.at && prior.at>=session?.start ? prior : quote;
+      const value=extendedCell(current,session,now);
+      if (value && current.at) batch.latest.set(symbol,current);
       for (const row of rows) {
         const cell=row.lastElementChild;
         cell.textContent=value?.text ?? "—";
@@ -189,7 +195,7 @@ function watchExtended(list,origin,signal) {
       visible.clear();
       batches=[];
       const entries=[...rows];
-      for (let i=0;i<entries.length;i+=48) batches.push({entries:entries.slice(i,i+48),next:0});
+      for (let i=0;i<entries.length;i+=48) batches.push({entries:entries.slice(i,i+48),next:0,latest:new Map()});
       for (const group of rows.values()) for (const row of group) observer.observe(row);
       schedule(0);
     },

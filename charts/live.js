@@ -64,11 +64,25 @@ export function liveSeries(history,frame,extended) {
     // previous bars and replace cumulative volume instead of adding it.
     if (data.nightStart && data.tickOnly && data.nightStart===nightHistory?.nightStart) {
       const rows=nightHistory.rows.slice();
-      const last=rows.at(-1),tick=data.rows[0];
+      const last=rows.at(-1),tick=data.rows.at(-1);
       if (feeds[frame] && Math.floor(last[0]/60)!==Math.floor(tick[0]/60)) rows.push(tick);
       else rows[rows.length-1]=[stamp,last[1],Math.max(last[2],tick[2]),Math.min(last[3],tick[3]),
         tick[4],tick[5] ?? last[5]];
       data={...data,rows};
+    }
+    // CNBC refreshes its full history, but it may never include minutes
+    // observed only on Nasdaq. Retain those prints without inventing volume.
+    if (data.nightStart && !data.tickOnly && nightHistory?.nightStart===data.nightStart) {
+      if (feeds[frame]) {
+        const minutes=new Set(data.rows.map(row=>Math.floor(row[0]/60)));
+        const missing=nightHistory.rows.filter(row=>!minutes.has(Math.floor(row[0]/60)));
+        if (missing.length) data={...data,rows:data.rows.concat(missing).sort((a,b)=>a[0]-b[0])};
+      } else {
+        const previous=nightHistory.rows[0],row=data.rows[0].slice();
+        row[2]=Math.max(previous[2],row[2]);
+        row[3]=Math.min(previous[3],row[3]);
+        data={...data,rows:[row]};
+      }
     }
     nightHistory=data.nightStart ? data : undefined;
     // Keep observed overnight bars when the regular feed takes over at 04:00 ET.
