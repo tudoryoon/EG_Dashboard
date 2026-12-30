@@ -1,6 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {liveSeries,pollDelay} from "./live.js";
+import {extendedReturn,extendedWindow} from "./stock-hours.js";
 import {projectMomentum} from "./momentum.js";
 import {quoteCache} from "./cache.js";
 import {quoteRequest} from "../automation/chart-quotes/index.mjs";
@@ -13,6 +14,38 @@ const pre=[open-60,9,11,9,10,null];
 const normal=[open+30,10,14,9,12,100];
 const post=[close+300,13,15,12,14,null];
 const session=(...rows)=>({interval:"live",symbol:"ABC",regular:[[open,close]],rows});
+
+test("extended returns compare pre-market, after-hours and overnight prints to the regular close",()=>{
+  for (const frame of ["D","15m"]) {
+    for (const [rows,expected] of [[[pre],"+25.00%"],[[normal,post],"+16.67%"]]) {
+      const now=rows.at(-1)[0]*1000;
+      const feed={...session(...rows),interval:frame==="D"?"live":"live1m",previousClose:8,regularPrice:12};
+      const bar=liveSeries([yesterday],frame,true)(feed).at(-1);
+      const quote={price:bar.close,close:bar.regularClose,at:bar.liveAt ?? bar.through};
+      assert.equal(extendedReturn(quote,extendedWindow(now),now).text,expected);
+    }
+  }
+  const now=Date.parse("2026-12-30T05:23Z"),window=extendedWindow(now);
+  const quote={price:152.33,close:150.34,at:now,closeDate:"2026-12-29"};
+  assert.equal(extendedReturn(quote,window,now).text,"+1.32%");
+  assert.equal(extendedReturn({...quote,price:45.18,close:45.27},window,now).text,"-0.20%");
+  assert.equal(extendedReturn({...quote,price:150.34},window,now).text,"0.00%");
+  for (const invalid of [{close:0},{close:undefined},{closeDate:"2026-12-28"},{at:window.start-1},{at:now+1}])
+    assert.equal(extendedReturn({...quote,...invalid},window,now),null);
+});
+
+test("missing reference prices only fall back to the matching regular close",()=>{
+  for (const frame of ["D","15m"]) {
+    const feed={...session(pre),interval:frame==="D"?"live":"live1m"};
+    const from=date=>{
+      const timestamp=Date.parse(date+"T20:59:00Z");
+      const bar={...yesterday,session:"정규장",timestamp,through:frame==="D"?date:timestamp};
+      return liveSeries([bar],frame,true)(feed).at(-1).regularClose;
+    };
+    assert.equal(from("2026-12-23"),8);
+    assert.equal(from("2026-12-22"),undefined);
+  }
+});
 
 test("short stock feed uses one day of minute data; macro routes stay separate",()=>{
   for (const interval of ["live","live1m"]) {

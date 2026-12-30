@@ -44,3 +44,14 @@ export function extendedWindow(now) {
   const nightDate=session==="야간" && eve>closeDate ? eve : null;
   return {session,start:(session==="야간"?nightStart:open-330*60)*1000,closeDate,nightDate};
 }
+
+// Panels and watchlist rows must compare a print from this session to the same US close.
+export function extendedReturn(quote,session,now) {
+  if (!session || !quote || !(quote.price>0 && quote.close>0) ||
+      !Number.isFinite(quote.price) || !Number.isFinite(quote.close)) return null;
+  if (quote.closeDate && quote.closeDate!==session.closeDate) return null;
+  const dated=quote.nightDate && quote.nightDate===session.nightDate;
+  if (!dated && !(quote.at>=session.start && quote.at<=now)) return null;
+  const pct=Number(((quote.price/quote.close-1)*100).toFixed(2)) || 0;
+  return {pct,text:(pct>0?"+":"")+pct.toFixed(2)+"%"};
+}

@@ -251,6 +251,10 @@ body:has(.ec-history[open]) {overflow:hidden}
 .ec-quote b,.ec-quote strong {font-size:16px; font-weight:700}
 .ec-quote [data-name] {color:var(--muted); max-width:min(32vw,420px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .ec-quote [data-return] {font-weight:650}
+.ec-quote [data-extended-return] {
+  white-space:nowrap; font-weight:700; color:var(--muted);
+  padding:1px 5px; border-radius:4px; background:color-mix(in srgb,currentColor 12%,transparent);
+}
 .ec-quote .pos {color:var(--rise)}
 .ec-quote .neg {color:var(--fall)}
 .ec-quote small,.ec-view footer {font-size:12px; color:var(--muted)}
@@ -271,6 +275,13 @@ body:has(.ec-history[open]) {overflow:hidden}
 }
 @container chart-panel (max-height:220px) and (min-width:470px) {
   .ec-split .ec-view .ec-quote:has([data-session]:not([hidden])) [data-reference] {order:3; width:100%; border:0; padding-left:0}
+}
+@container chart-panel (max-height:220px) and (min-width:470px) and (max-width:550px) {
+  .ec-split .ec-view .ec-quote:has([data-extended-return]:not([hidden])) + .ec-indicators {position:static}
+}
+@container chart-panel (max-width:320px) {
+  .ec-quote>div:has([data-extended-return]:not([hidden])) {flex-wrap:wrap; row-gap:0}
+  .ec-quote [data-extended-return] {padding-inline:3px}
 }
 .ec-indicators {flex-wrap:wrap; padding:1px 9px 5px}
 .ec-indicators button {font-size:12px; height:26px; color:var(--muted)}

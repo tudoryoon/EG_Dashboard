@@ -5,7 +5,7 @@ import {createElement, Search, Moon, Sun, Expand, Shrink, Settings2, MousePointe
 import {layouts, cells, defaultWorkspace, changeLayout, snapshot, timeTargets, changeTime} from "./layouts.js";
 import {recentSeries, quoteCache} from "./cache.js";
 import {liveSeries,pollDelay} from "./live.js";
-import {stockHours} from "./stock-hours.js";
+import {extendedReturn,extendedWindow,stockHours} from "./stock-hours.js";
 import {macroWatch,macroDelay} from "./macro.js";
 import {macroReader} from "./macro-feed.js";
 import {cfdReader,cfdBars} from "./cfd.js";
@@ -124,6 +124,17 @@ export function mount(root,rs,prices,options={}) {
       grid.scrollTop = view.offsetTop+view.offsetHeight-grid.clientHeight;
   }
   const items = catalog(rs,prices,options.funds);
+  const originalTitle = document.title;
+  function updateSelected() {
+    const {ticker}=state.panels[state.active];
+    const {quote}=panels[state.active];
+    const item=items.get(ticker);
+    const usd=item.rs || item.etf || ticker.endsWith("=F");
+    const value=quote ? " "+(usd?"$":"")+quote.price : "";
+    const title=ticker+value+(quote?.stale?" 지연":"")+" · "+originalTitle;
+    if (document.title!==title) document.title=title;
+    updateWatch?.();
+  }
   if (!histories.has(rs)) histories.set(rs,recentSeries(36000));
   const observer = new IntersectionObserver(entries=>{
     for (const {target,isIntersecting} of entries) {
@@ -194,7 +205,7 @@ export function mount(root,rs,prices,options={}) {
     panels[index].start();
     panels[index].instance.timeControls();
     tick();
-    updateWatch?.();
+    updateSelected();
     const selected = switcher.children[index];
     if (selected.offsetWidth) {
       switcher.scrollLeft = selected.offsetLeft-(switcher.clientWidth-selected.offsetWidth)/2;
@@ -268,15 +279,26 @@ export function mount(root,rs,prices,options={}) {
     recent(list) {
       if (sync.connected()) for (const prefs of state.panels) prefs.recent=list;
     },
-    visible:index=>panels[index]?.visible,
+    // Keep the browser tab quote live without polling every hidden split.
+    shouldPoll:index=>document.hidden ? index===state.active : panels[index]?.visible,
     label(index,ticker) {
       panels[index].quote=null;
       switcher.children[index].textContent=ticker;
-      if (index===state.active) updateWatch?.();
+      if (index===state.active) updateSelected();
     },
     quote(index,value) {
       panels[index].quote=value;
-      if (index===state.active) updateWatch?.();
+      if (index===state.active) updateSelected();
+    },
+    delayed(index) {
+      const quote=panels[index].quote;
+      if (!quote || quote.stale) return;
+      quote.stale=true;
+      if (quote.bar.session && quote.bar.session!=="정규장") {
+        quote.change="—";
+        quote.direction="";
+      }
+      if (index===state.active) updateSelected();
     },
     history:options.getHistory || ((item,frame)=>histories.get(rs)(item.symbol+":"+frame,()=>history(item,rs,frame))),
     escape() {
@@ -453,7 +475,7 @@ export function mount(root,rs,prices,options={}) {
     activeQuote:()=>panels[state.active]?.quote,
     choose:item=>{close();panels[state.active].instance.choose(item);reveal(state.active);}
   });
-  return ()=>{lifetime.abort();observer.disconnect();clear();};
+  return ()=>{lifetime.abort();observer.disconnect();clear();document.title=originalTitle;};
 }
 
 function mountPanel(host, view, board, prefs, index, initialRange) {
@@ -518,7 +540,7 @@ function mountPanel(host, view, board, prefs, index, initialRange) {
   view.innerHTML = `
     <div class="ec-quote"><div><button type="button" data-action="search" title="종목 검색">${icon(ChartCandlestick)}<b data-symbol></b></button>
       <span data-period></span><span data-name></span><span data-session hidden></span>
-      <strong data-price></strong><span data-return></span></div>
+      <strong data-price></strong><span data-return></span><span data-extended-return hidden></span></div>
       <small data-reference hidden><span data-regular-close></span><span data-close-change></span></small>
       <small data-status role="status"></small>${button("focus","이 차트 확대",Maximize2)}</div>
     <div class="ec-indicators">${Object.entries(defaults).map(([key,item]) =>
@@ -796,14 +818,20 @@ function mountPanel(host, view, board, prefs, index, initialRange) {
   function quote(bars, isMinute, data, snapshot) {
     const bar = bars.at(-1), prev = bars.at(-2);
     const market = current.market;
-    const extra=live && bar.session && bar.session!=="정규장";
+    const now=Date.now(),status=$("[data-status]");
+    const showExtended=live && prefs.extended && !current.index;
+    const extra=showExtended && bar.session && bar.session!=="정규장";
     const prior=extra ? bar.regularClose : bar.previousClose ?? prev?.close;
+    const windowInfo=showExtended ? extendedWindow(now) : null;
+    const extended=extra && bar.session===windowInfo?.session ? extendedReturn({
+      price:bar.close,close:prior,at:bar.liveAt ?? bar.through,closeDate:data?.closeDate
+    },windowInfo,now) : null;
     const delta=market?.cfd ? snapshot?.pct : market?.yield ? (bar.close-prior)*100 : (bar.close/prior-1)*100;
     const session=$("[data-session]"),reference=$("[data-reference]");
     session.hidden=reference.hidden=!extra;
     session.textContent=extra ? bar.session : "";
     $("[data-regular-close]").textContent=extra ? "정규장 종가 "+(prior>0 ? price(prior) : "미수신") : "";
-    const regularChange=data?.closeChange ?? (bar.session==="애프터마켓" && data?.previousClose>0
+    const regularChange=data?.closeChange ?? (bar.session==="애프터마켓" && prior>0 && data?.previousClose>0
       ? (prior/data.previousClose-1)*100 : null);
     const closeChange=$("[data-close-change]");
     closeChange.textContent=extra && Number.isFinite(regularChange) ?
@@ -813,14 +841,19 @@ function mountPanel(host, view, board, prefs, index, initialRange) {
     const format=value=>current.kr ? "₩"+value.toLocaleString("en-US") :
       market ? value.toLocaleString("en-US",{minimumFractionDigits:market.precision,maximumFractionDigits:market.precision})+(market.yield?"%":"") : price(value);
     $("[data-price]").textContent = format(bar.close);
-    const change = $("[data-return]");
-    change.className = delta>=0 ? "pos" : "neg";
-    change.textContent = Number.isFinite(delta) ? (delta>=0?"+":"")+(market?.yield ? delta.toFixed(1)+"bp" : delta.toFixed(2)+"%") : "";
-    change.title = market?.cfd ? "Biquote 일간 등락률" :
-      extra ? "정규장 종가 대비" : bar.previousClose!=null ? "전일 종가 대비" : "직전 봉 종가 대비";
+    const regular=$("[data-return]"),badge=$("[data-extended-return]");
+    regular.hidden=!!extra;
+    badge.hidden=!showExtended;
+    badge.textContent="시간외 "+(extended?.text ?? "—");
+    badge.className=extended?.pct>0 ? "pos" : extended?.pct<0 ? "neg" : "";
+    badge.title=extended ? windowInfo.closeDate+" 정규장 종가 $"+price(prior)+" 대비" :
+      windowInfo ? "현재 세션 체결가 또는 기준 종가 미수신" : "시간외 거래시간 아님";
+    regular.className=delta>=0 ? "pos" : "neg";
+    regular.textContent=!extra && Number.isFinite(delta) ? (delta>=0?"+":"")+(market?.yield ? delta.toFixed(1)+"bp" : delta.toFixed(2)+"%") : "";
+    regular.title=market?.cfd ? "Biquote 일간 등락률" : bar.previousClose!=null ? "전일 종가 대비" : "직전 봉 종가 대비";
+    const change=extra ? badge : regular;
     const delayed=current.symbol.endsWith("=F") || snapshot?.delayed;
-    const now=Date.now(),status=$("[data-status]");
-    const missingNight=live && prefs.extended && !current.index && stockHours(now).session==="야간" && !data?.nightStart;
+    const missingNight=windowInfo?.session==="야간" && !data?.nightStart;
     const closeAt=live && data?.regularAt && bar.through===new Date(data.regular[0][0]*1000).toISOString().slice(0,10)
       ? data.regularAt : null;
     const at=market?.cfd ? snapshot?.stamp : bar.liveAt ?? (isMinute ? bar.through : closeAt);
@@ -844,7 +877,7 @@ function mountPanel(host, view, board, prefs, index, initialRange) {
     $("[data-price]").title = [reference.textContent,status.textContent,$("[data-source]").textContent].filter(Boolean).join(" · ");
     board.quote(index,{
       bar,price:$("[data-price]").textContent,low:format(bar.low),high:format(bar.high),
-      change:change.textContent,direction:change.className,
+      change:extra ? extended?.text ?? "—" : regular.textContent,direction:change.className,
       period:(extra ? bar.session+" · " : "")+intervals[prefs.frame]+"봉",
       title:[change.title,status.textContent].filter(Boolean).join(" · ")
     });
@@ -894,7 +927,7 @@ function mountPanel(host, view, board, prefs, index, initialRange) {
         button.title=current.kr ? "TradingView에서 한국 주식 차트 열기" : "선택 종목 최대 기간 · TradingView";
       }
       for(const el of $$("[data-price],[data-return],[data-status],[data-source]")) el.textContent="";
-      $("[data-session]").hidden=$("[data-reference]").hidden=true;
+      $("[data-session]").hidden=$("[data-reference]").hidden=$("[data-extended-return]").hidden=true;
       $("[data-price]").removeAttribute("title");
       if (!host.hidden) timeControls();
       action("reload").disabled = !streaming && !interval && !current.remote;
@@ -917,7 +950,7 @@ function mountPanel(host, view, board, prefs, index, initialRange) {
         delay=!background && ready ? 0 : Math.max(1000,pollDelay(now,includeExtended)-(now-started));
       }
       timer = setTimeout(()=>{
-        if (document.hidden || view.hidden || !board.visible(index)) paused = true;
+        if (view.hidden || !board.shouldPoll(index)) paused = true;
         else load(ready);
       },delay);
     };
@@ -982,6 +1015,13 @@ function mountPanel(host, view, board, prefs, index, initialRange) {
       if (token!==sequence || signal.aborted) return;
       if (background) {
         $("[data-source]").textContent = "갱신 지연 · 마지막 조회 유지";
+        const badge=$("[data-extended-return]");
+        if (!badge.hidden) {
+          badge.textContent="시간외 —";
+          badge.className="";
+          badge.title="시간외 시세 갱신 지연";
+        }
+        board.delayed(index);
         const status=$("[data-status]");
         if (!status.classList.contains("ec-stale")) status.textContent="갱신 지연 · "+status.textContent;
         status.classList.add("ec-stale");
@@ -1057,7 +1097,7 @@ function mountPanel(host, view, board, prefs, index, initialRange) {
     if (ready && e.key==="Delete" && !e.target.matches("input")) engine.remove();
   },{signal});
   function resume() {
-    if (paused && !document.hidden && !view.hidden && board.visible(index)) load(ready);
+    if (paused && !view.hidden && board.shouldPoll(index)) load(ready);
   }
   document.addEventListener("visibilitychange",resume,{signal});
   load(false,false,initialRange);

@@ -1,10 +1,17 @@
 import {feeds,intraday,periodKey} from "./series.js";
-import {stockHours} from "./stock-hours.js";
+import {extendedWindow,stockHours} from "./stock-hours.js";
 
 export function pollDelay(now,extended) {
   const {minute,closed,close}=stockHours(now);
   if (!closed && minute>=(extended?-180:565) && minute<close+(extended?245:5)) return 15000;
   return 300000-now%300000;
+}
+
+// A lagging history may end several US sessions before the extended print.
+function historyClose(bar,at) {
+  if (!bar?.through) return;
+  const date=typeof bar.through==="string" ? bar.through : new Date(bar.through).toISOString().slice(0,10);
+  if (date===extendedWindow(at)?.closeDate) return bar.close;
 }
 
 function dailyUpdate(base,data,frame,extended,date) {
@@ -39,7 +46,7 @@ function dailyUpdate(base,data,frame,extended,date) {
   bar.noExtendedVolume=!!extra && extra[5]==null;
   if (extra) {
     bar.regularClose=extra[0]>=close ? data.regularPrice ?? regular?.[4] ?? (sameDay ? last.close : undefined)
-      : data.previousClose ?? (!sameDay ? last.close : undefined);
+      : data.previousClose ?? historyClose(last,bar.liveAt);
   } else delete bar.regularClose;
   return [...(samePeriod?base.slice(0,-1):base),bar];
 }
@@ -75,7 +82,7 @@ export function liveSeries(history,frame,extended) {
       if (last.session!=="정규장") {
         const regular=last.session==="애프터마켓" ? data.regularPrice : data.previousClose;
         last.regularClose=regular ?? tail.findLast(b=>b.session==="정규장")?.close ??
-          base.findLast(b=>b.session==="정규장")?.close;
+          historyClose(base.findLast(b=>b.session==="정규장"),last.through);
       }
       const first=base.findIndex(b=>b.timestamp>=tail[0].timestamp);
       settled=(first<0?base:base.slice(0,first)).concat(tail);

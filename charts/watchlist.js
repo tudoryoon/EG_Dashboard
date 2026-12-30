@@ -1,6 +1,6 @@
 import {createElement,ChevronDown,ChevronsDownUp,ChevronsUpDown,FolderPlus,Pencil,Plus,X} from "lucide";
 import {macro,macroWatch} from "./macro.js";
-import {extendedWindow,stockHours} from "./stock-hours.js";
+import {extendedReturn,extendedWindow,stockHours} from "./stock-hours.js";
 import {pollDelay} from "./live.js";
 import {watchEditor,watchGroups} from "./watch-editor.js";
 import {watchDetail} from "./watch-detail.js";
@@ -114,14 +114,12 @@ export function macroCells(symbol,quote) {
 }
 
 export function extendedCell(quote,session,now) {
-  if (!session || !quote || !(quote.price>0 && quote.close>0 && Number.isFinite(quote.price/quote.close))) return null;
-  const dated=quote.nightDate && quote.nightDate===session.nightDate;
-  if (!dated && !(quote.at>=session.start && quote.at<=now)) return null;
-  const pct=Number(((quote.price/quote.close-1)*100).toFixed(2)) || 0;
-  const title=[session.session,dated?"체결 시각 미제공":marketTime.format(quote.at)+" KST",
+  const value=extendedReturn(quote,session,now);
+  if (!value) return null;
+  const title=[session.session,quote.nightDate?"체결 시각 미제공":marketTime.format(quote.at)+" KST",
     session.closeDate+" 종가 $"+number.format(quote.close)+" → $"+number.format(quote.price),
     quote.delayed?"CNBC 지연 시세":"CNBC"].join(" · ");
-  return {text:signed(pct,number)+"%",pct,title};
+  return {...value,title};
 }
 
 // Stable batches share the edge cache across viewers. A ticker in several
