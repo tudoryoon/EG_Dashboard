@@ -3,7 +3,7 @@ import {extendedWindow,stockHours} from "./stock-hours.js";
 
 export function pollDelay(now,extended) {
   const {minute,closed,close}=stockHours(now);
-  if (!closed && minute>=(extended?-180:565) && minute<close+(extended?245:5)) return 15000;
+  if (!closed && minute>=(extended?-240:565) && minute<close+(extended?245:5)) return 15000;
   return 300000-now%300000;
 }
 
@@ -54,11 +54,19 @@ function dailyUpdate(base,data,frame,extended,date) {
 // Rebuild from an immutable baseline, carrying only the regular close
 // into the next daily, weekly or monthly calculation.
 export function liveSeries(history,frame,extended) {
-  let base=history, day, settled, latest=0, nightHistory;
+  let base=history, day, settled, latest=0;
+  const nights=new Map();
   return data=>{
     const date=new Date(data.regular[0][0]*1000).toISOString().slice(0,10);
     const stamp=data.rows.at(-1)[0];
-    if (stamp<latest) return null;
+    // BOATS and the backup market can have different last trade times.
+    // Enforce monotonic timestamps within each feed, not across venues.
+    const venue=data.nightSource==="BOATS" ? "BOATS" : "backup";
+    const nightHistory=nights.get(venue);
+    const sameNight=data.nightStart && data.nightStart===nightHistory?.nightStart;
+    if (data.nightStart && date===day) {
+      if (sameNight && stamp<nightHistory.rows.at(-1)[0]) return null;
+    } else if (stamp<latest) return null;
     latest=stamp;
     // A quote may arrive while the minute service is unavailable. Preserve
     // previous bars and replace cumulative volume instead of adding it.
@@ -84,7 +92,8 @@ export function liveSeries(history,frame,extended) {
         data={...data,rows:[row]};
       }
     }
-    nightHistory=data.nightStart ? data : undefined;
+    if (data.nightStart) nights.set(venue,data);
+    else nights.clear();
     // Keep observed overnight bars when the regular feed takes over at 04:00 ET.
     if (settled && (date>day || (!data.nightStart && settled.at(-1).session==="야간"))) base=settled;
     day=date;
@@ -92,6 +101,7 @@ export function liveSeries(history,frame,extended) {
       const tail=intraday(data,frame,extended);
       if (!tail.length || tail.at(-1).timestamp<base.at(-1).timestamp) return null;
       const last=tail.at(-1);
+      if (data.nightStart) last.nightVenue=venue;
       last.noExtendedVolume=last.session!=="정규장" && last.volume==null;
       if (last.session!=="정규장") {
         const regular=last.session==="애프터마켓" ? data.regularPrice : data.previousClose;

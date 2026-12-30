@@ -1,6 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {stockHours} from "./stock-hours.js";
+import {extendedWindow,stockHours} from "./stock-hours.js";
+import {boatsQuote,pageQuote} from "../automation/chart-quotes/boats.mjs";
 import {liveSeries,pollDelay} from "./live.js";
 import {displayDay,tradingDate} from "./ranges.js";
 import {nightSeries,nightFeed,extendedQuotes} from "../automation/chart-quotes/night.mjs";
@@ -18,6 +19,50 @@ const chart={barData:{symbol:"ANT.O",exchange:{country:"US"},priceBars:[
   minute(ms("2026-12-26T08:20"),670),minute(ms("2026-12-28T02:00"),156.77),
   minute(ms("2026-12-28T04:38"),156.73),minute(now+60000,187)]}};
 const base={timestamp:ms("2026-12-24T16:00"),through:"2026-12-24",close:157.05,open:155,high:159,low:153};
+
+test("BOATS requires a current overnight print and the matching US regular close",()=>{
+  const session=extendedWindow(now);
+  const row={symbol:"ANT",currency:"USD",overnightMarketSource:"BOATS Real Time Price",
+    overnightMarketTime:ms("2026-12-28T01:13")/1000,overnightMarketPrice:{raw:156.05},
+    regularMarketTime:ms("2026-12-24T18:00")/1000,regularMarketPrice:{raw:157.05}};
+  const text=JSON.stringify({body:JSON.stringify({quoteSummary:{result:[{price:row}]}})});
+  assert.deepEqual(pageQuote(text,"ANT",session,now),{at:ms("2026-12-28T01:13"),price:156.05,close:157.05,source:"BOATS"});
+  assert.equal(pollDelay(ms("2027-06-07T00:10"),true),15000);
+  assert.equal(stockHours(ms("2027-06-07T00:10")).session,"야간");
+  for (const bad of [{symbol:"OTHER"},{overnightMarketSource:"Delayed"},{regularMarketTime:0},
+    {overnightMarketPrice:null},{overnightMarketTime:(session.start-1000)/1000},{overnightMarketTime:now/1000+1}])
+    assert.equal(boatsQuote({...row,...bad},"ANT",session,now),null);
+});
+
+test("an older BOATS sale wins, missing symbols alone fall back, and both charts can switch back",async()=>{
+  const print={at:ms("2026-12-28T01:13"),price:156.05,close:157.05,source:"BOATS"};
+  const boats=async symbol=>symbol==="ANT"?print:null;
+  const requests=[];
+  const backup=async url=>{
+    requests.push(url);
+    if (url.hostname==="quote.cnbc.com") return quotes;
+    if (url.hostname==="ts-api.cnbc.com") return chart;
+    return {data:[]};
+  };
+  assert.deepEqual(await extendedQuotes(["ANT"],now,backup,boats),{ANT:print});
+  const feed=interval=>nightFeed("ANT",interval,hours,backup,()=>now,boats);
+  const daily=await feed("live"),minutes=await feed("live1m");
+  assert.equal(requests.length,0);
+  assert.equal(daily.rows[0][5],null);
+  const mixed=await extendedQuotes(["ANT","OTHER"],now,backup,boats);
+  assert.equal(requests[0].searchParams.get("symbols"),"OTHER");
+  assert.equal(mixed.ANT.source,"BOATS");
+  for (const [frame,data] of [["D",daily],["1m",minutes]]) {
+    const series=liveSeries([base],frame,true);
+    const fallback=await nightFeed("ANT",data.interval,hours,backup,()=>now,async()=>{throw new Error("timeout")});
+    assert.equal(series(data).at(-1).close,156.05);
+    assert.equal(series(fallback).at(-1).close,156.65);
+    const restored=series(data);
+    assert.equal(restored.at(-1).close,156.05);
+    assert.equal(restored.at(-1).high,156.05);
+    assert.equal(restored.length,2);
+  }
+});
 
 test("charts and watchlist agree on the newest overnight sale, not the provider response time",async()=>{
   const clock=ms("2026-12-30T08:02");
@@ -90,7 +135,7 @@ test("Nasdaq batches include ETFs, respect summer midnight and isolate unavailab
 
 test("night hours follow ET across midnight, DST, weekends and the holiday reopening",()=>{
   assert.equal(hours.date,"2026-12-28");
-  assert.equal(hours.nightStart*1000,ms("2026-12-28T02:00"));
+  assert.equal(hours.nightStart*1000,ms("2026-12-28T01:00"));
   assert.equal(stockHours(ms("2026-12-28T05:30")).nightStart,hours.nightStart);
   assert.equal(stockHours(ms("2026-12-28T09:00")).session,"프리마켓");
   assert.equal(stockHours(ms("2026-12-25T03:00")).session,null);

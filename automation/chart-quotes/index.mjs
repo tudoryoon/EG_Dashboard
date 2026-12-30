@@ -2,6 +2,7 @@
 import {macro,macroWatch} from "../../charts/macro.js";
 import {sessionFeed} from "./live.mjs";
 import {extendedQuotes,nightFeed} from "./night.mjs";
+import {boatsReader} from "./boats.mjs";
 import {stockHours} from "../../charts/stock-hours.js";
 import {jsonFeed,marketDaily,marketSnapshot,treasuryBars,treasuryUrl} from "./markets.mjs";
 
@@ -72,7 +73,7 @@ export default {
       const cached=await cache.match(url.href);
       if (cached) return cached;
       try {
-        const response=Response.json(await extendedQuotes(symbols),{
+        const response=Response.json(await extendedQuotes(symbols,Date.now(),jsonFeed,boatsReader(request,ctx)),{
           headers:{...headers,"cache-control":"public, max-age=10"}});
         ctx.waitUntil(cache.put(url.href,response.clone()));
         return response;
@@ -104,7 +105,7 @@ export default {
       let data;
       if (snapshot) data=await marketSnapshot(symbols);
       else if (liveInterval(interval)) {
-        if (night?.session==="야간") data=await nightFeed(symbol,interval,night);
+        if (night?.session==="야간") data=await nightFeed(symbol,interval,night,jsonFeed,Date.now,boatsReader(request,ctx));
         if (!data) data=sessionFeed((await jsonFeed(source)).chart.result[0],symbol,interval);
       }
       else if (treasury) data=await treasuryBars(symbol,interval,market.source ? history() : null);

@@ -323,13 +323,17 @@ export function makeEngine(node, prefs, onTool, onChange, onRange, onRating) {
     },
     refresh(data) {
       const old = bars.at(-1);
-      if (!old || data.at(-1).timestamp < old.timestamp || drawing) return false;
+      if (!old || drawing) return false;
+      const last=data.at(-1);
+      const venueSwitch=old.nightVenue && last.nightVenue && old.nightVenue!==last.nightVenue &&
+        old.tradeDate===last.tradeDate;
+      if (last.timestamp < old.timestamp && !venueSwitch) return false;
       if (data===bars) return true;
       // A delayed feed can replace earlier preview candles without changing the last tick.
       const reconciled=old.preview && bars[0]!==data[0] &&
         bars.some((bar,i)=>bar.preview && i<bars.length-1 && !data[i]?.preview);
       if (!reconciled && old===data.at(-1)) return true;
-      if (reconciled || data[0].timestamp !== bars[0].timestamp || data.length < bars.length ||
+      if (venueSwitch || reconciled || data[0].timestamp !== bars[0].timestamp || data.length < bars.length ||
           data[bars.length-1].timestamp !== old.timestamp) {
         chart.applyNewData(data.slice(),false);
       } else {

@@ -829,7 +829,8 @@ function mountPanel(host, view, board, prefs, index, initialRange) {
     const delta=market?.cfd ? snapshot?.pct : market?.yield ? (bar.close-prior)*100 : (bar.close/prior-1)*100;
     const session=$("[data-session]"),reference=$("[data-reference]");
     session.hidden=reference.hidden=!extra;
-    session.textContent=extra ? bar.session : "";
+    const venue=data?.nightStart ? data.nightSource || "CNBC" : "";
+    session.textContent=extra ? [bar.session,venue].filter(Boolean).join(" · ") : "";
     $("[data-regular-close]").textContent=extra ? "정규장 종가 "+(prior>0 ? price(prior) : "미수신") : "";
     const regularChange=data?.closeChange ?? (bar.session==="애프터마켓" && prior>0 && data?.previousClose>0
       ? (prior/data.previousClose-1)*100 : null);
@@ -862,12 +863,13 @@ function mountPanel(host, view, board, prefs, index, initialRange) {
       missingNight ? "야간 미수신 · 이전 시세" : old ? (extra?"마지막 체결":"마지막 시세") : delayed ? "지연 시세" :
       extra ? "" : bar.session || (closeAt?"정규장 종가":"최근 시세");
     const stamp=at ? kst.format(at).slice(0,data?.nightSource==="Nasdaq"?16:19)+" KST" : "";
-    if (extended) badge.title+=" · "+(data?.nightSource || (data?.nightStart?"CNBC":"Yahoo"))+" · 마지막 체결 "+stamp;
+    if (extended) badge.title+=" · "+(venue || "Yahoo")+" · 마지막 체결 "+stamp;
     status.classList.toggle("ec-stale",!!old);
     status.textContent = market?.cfd && !at ? label : at ? [label,stamp].filter(Boolean).join(" · ") :
       (missingNight ? "야간 미수신 · " : "")+bar.through+" · 종가"+(bars.some(b=>b.closeOnly) ? " · 선 차트" : "");
     $("[data-source]").textContent = market?.cfd ? "Biquote · CFD 호가 중간값 · 장중 15초 조회 · UTC 기준 봉" :
-      live ? (data?.nightSource ? "Nasdaq 야간 · 거래량 CNBC" : data?.nightStart?"CNBC 야간 · 과거 Yahoo":"Yahoo")+" · 장중 15초 조회 · 지연 가능" :
+      live ? (data?.nightSource==="BOATS" ? "BOATS 야간 · Yahoo Finance" :
+        data?.nightSource==="Nasdaq" ? "Nasdaq 야간 · 거래량 CNBC" : data?.nightStart?"CNBC 야간 · 과거 Yahoo":"Yahoo")+" · 장중 15초 조회 · 지연 가능" :
       macroData ? (snapshot?.source || (market.tradeweb?"Tradeweb · CNBC":data?.liveSource || "Yahoo Finance"))+" · 장중 15초 조회" :
       data?.tradeweb ? "Tradeweb · CNBC"+(market.source?" / 과거 Yahoo":"")+" · 1분마다 조회" :
       data?.liveSource ? data.liveSource+" / 과거 Yahoo · 1분마다 조회" :

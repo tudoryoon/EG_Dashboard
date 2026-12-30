@@ -17,7 +17,7 @@ function closedDay(day) {
 export function stockHours(now) {
   const local=eastern.format(now);
   let minute=Number(local.slice(11,13))*60+Number(local.slice(14));
-  if (minute>=1260) minute-=1440;
+  if (minute>=1200) minute-=1440; // BOATS opens at 20:00 ET.
   const tradeDate=new Date(Date.parse(local.slice(0,10))+(minute<0?86400000:0));
   const date=tradeDate.toISOString().slice(0,10);
   const closed=closedDay(tradeDate);
@@ -26,7 +26,7 @@ export function stockHours(now) {
     minute<close ? "정규장" : minute<close+240 ? "애프터마켓" : null;
   // The US clock changes on Sunday mornings, outside all these sessions.
   const midnight=(Math.floor(now/60000)-minute)*60;
-  return {date,minute,closed,close,session,nightStart:midnight-180*60,open:midnight+570*60};
+  return {date,minute,closed,close,session,nightStart:midnight-240*60,open:midnight+570*60};
 }
 
 // CNBC groups overnight and pre-market under the same label. Only use

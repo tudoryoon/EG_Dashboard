@@ -17,7 +17,7 @@ const easternDay=new Intl.DateTimeFormat("en-US",{
 });
 
 // Nasdaq's lastTradeTimestampDateTime is the response clock. Only the ET
-// minute in lastTradeTimestamp identifies a sale. Anchor it to 21:00 ET
+// minute in lastTradeTimestamp identifies a sale. Anchor it to 20:00 ET
 // so both sides of midnight use the session's actual UTC offset.
 function saleTime(label,window,now) {
   const match=/^([A-Z][a-z]{2}) 0?(\d{1,2}), (\d{4}) (\d{1,2}):(\d{2}) (AM|PM) ET$/.exec(label);
@@ -25,8 +25,8 @@ function saleTime(label,window,now) {
   const [,month,day,year,h,m,period]=match;
   if (h<1 || h>12 || m>59) return;
   const hour=Number(h)%12+(period==="PM"?12:0);
-  const at=window.start+((hour+3)%24*60+Number(m))*60000;
-  if (at<=now && easternDay.format(at)===month+" "+Number(day)+", "+year) return at;
+  const at=window.start+((hour+4)%24*60+Number(m))*60000;
+  if (at>=window.start+3600000 && at<=now && easternDay.format(at)===month+" "+Number(day)+", "+year) return at;
 }
 
 async function newerSales(records,window,now,read) {
@@ -70,12 +70,23 @@ async function newerSales(records,window,now,read) {
   return sales;
 }
 
-export async function extendedQuotes(symbols,now=Date.now(),read=jsonFeed) {
+export async function extendedQuotes(symbols,now=Date.now(),read=jsonFeed,boats) {
   const window=extendedWindow(now);
   const quotes={};
   if (!window) return quotes;
-  const keys=new Map(symbols.map(symbol=>[symbol.replace("-","."),symbol]));
-  const payload=await read(stockQuoteUrl([...keys.keys()]));
+  if (boats && window.session==="야간") {
+    await Promise.allSettled(symbols.map(async symbol=>{
+      const quote=await boats(symbol,window);
+      if (quote) quotes[symbol]=quote;
+    }));
+  }
+  const keys=new Map(symbols.filter(s=>!quotes[s]).map(symbol=>[symbol.replace("-","."),symbol]));
+  if (!keys.size) return quotes;
+  const payload=await read(stockQuoteUrl([...keys.keys()])).catch(error=>{
+    if (!Object.keys(quotes).length) throw error;
+    return null;
+  });
+  if (!payload) return quotes;
   const records=payload.FormattedQuoteResult.FormattedQuote.filter(row=>keys.has(row.symbol));
   const sales=await newerSales(records,window,now,read);
   for (const row of records) {
@@ -100,7 +111,7 @@ export async function extendedQuotes(symbols,now=Date.now(),read=jsonFeed) {
 export function nightSeries(symbol,interval,hours,now,quotes,chart,sale) {
   const {nightStart,open,close,date}=hours;
   const key=symbol.replace("-", ".");
-  const inSession=t=>t>=nightStart && t<nightStart+7*3600 && t*1000<=now;
+  const inSession=t=>t>=nightStart && t<nightStart+8*3600 && t*1000<=now;
   const record=quotes?.FormattedQuoteResult?.FormattedQuote?.find(row=>
     row.symbol===key && usStock(row));
   const ext=record?.ExtendedMktQuote;
@@ -166,7 +177,18 @@ export function nightSeries(symbol,interval,hours,now,quotes,chart,sale) {
   return result;
 }
 
-export async function nightFeed(symbol,interval,hours,read=jsonFeed,clock=Date.now) {
+export async function nightFeed(symbol,interval,hours,read=jsonFeed,clock=Date.now,boats) {
+  const session=extendedWindow(clock());
+  if (boats && session?.session==="야간") {
+    const print=await boats(symbol,session).catch(()=>null);
+    if (print) {
+      const {price,at,close,closeChange}=print;
+      return {symbol,interval,nightSource:"BOATS",nightStart:hours.nightStart,tickOnly:true,
+        regular:[[hours.open,hours.open+(hours.close-570)*60]],
+        previousClose:close,closeDate:session.closeDate,closeChange,
+        rows:[[at/1000,price,price,price,price,null]]};
+    }
+  }
   const key=symbol.replace("-", ".");
   const quote=stockQuoteUrl([key]);
   const chart=new URL("https://ts-api.cnbc.com/harmony/app/charts/1D.json");

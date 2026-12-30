@@ -276,7 +276,7 @@ body:has(.ec-history[open]) {overflow:hidden}
 @container chart-panel (max-height:220px) and (min-width:470px) {
   .ec-split .ec-view .ec-quote:has([data-session]:not([hidden])) [data-reference] {order:3; width:100%; border:0; padding-left:0}
 }
-@container chart-panel (max-height:220px) and (min-width:470px) and (max-width:550px) {
+@container chart-panel (max-height:220px) and (min-width:470px) and (max-width:605px) {
   .ec-split .ec-view .ec-quote:has([data-extended-return]:not([hidden])) + .ec-indicators {position:static}
 }
 @container chart-panel (max-width:320px) {

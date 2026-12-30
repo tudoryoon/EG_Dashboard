@@ -128,7 +128,7 @@ export function extendedCell(quote,session,now) {
 // sectors is requested once and updates every occurrence.
 function watchExtended(list,origin,signal) {
   const visible=new Set();
-  let batches=[],timer,active=false,lastStart;
+  let entries=[],batches=[],timer,active=false,lastStart;
   const observer=new IntersectionObserver(entries=>{
     for (const {target,isIntersecting} of entries) {
       if (isIntersecting && list.contains(target)) visible.add(target);
@@ -139,8 +139,9 @@ function watchExtended(list,origin,signal) {
   function paint(batch,quotes,session,now) {
     for (const [symbol,rows] of batch.entries) {
       const quote=quotes[symbol],prior=batch.latest.get(symbol);
-      // If a supplementary source times out, don't roll back to an older trade.
-      const current=prior?.at>quote?.at && prior.at>=session?.start ? prior : quote;
+      // A returning BOATS print takes precedence even if the backup was newer.
+      const sameVenue=(prior?.source==="BOATS")===(quote?.source==="BOATS");
+      const current=sameVenue && prior?.at>quote?.at && prior.at>=session?.start ? prior : quote;
       const value=extendedCell(current,session,now);
       if (value && current.at) batch.latest.set(symbol,current);
       for (const row of rows) {
@@ -172,6 +173,13 @@ function watchExtended(list,origin,signal) {
   }
   function refresh() {
     const now=Date.now(),session=extendedWindow(now);
+    if (!batches.length || lastStart!==session?.start) {
+      // BOATS has a page per symbol, whereas CNBC accepts a single batch.
+      const size=session?.session==="야간"?6:48;
+      batches=[];
+      for (let i=0;i<entries.length;i+=size)
+        batches.push({entries:entries.slice(i,i+size),next:0,latest:new Map()});
+    }
     let wait=60000-now%60000;
     for (const batch of batches) {
       if (lastStart!==session?.start || batch.next && now-batch.next>15000) {
@@ -194,8 +202,7 @@ function watchExtended(list,origin,signal) {
       observer.disconnect();
       visible.clear();
       batches=[];
-      const entries=[...rows];
-      for (let i=0;i<entries.length;i+=48) batches.push({entries:entries.slice(i,i+48),next:0,latest:new Map()});
+      entries=[...rows];
       for (const group of rows.values()) for (const row of group) observer.observe(row);
       schedule(0);
     },
