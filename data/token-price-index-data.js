@@ -1,6 +1,6 @@
 window.tokenPriceIndexData = {
-  "updatedAt": "2026-12-28",
-  "generatedAt": "2026-12-30T02:10:50.934421Z",
+  "updatedAt": "2026-12-29",
+  "generatedAt": "2026-12-31T02:10:49.870396Z",
   "source": {
     "provider": "Silicon Data",
     "label": "Silicon Data LLM Token Expenditure Index",
@@ -13,27 +13,27 @@ window.tokenPriceIndexData = {
     "overall": {
       "ticker": "SDLLMTK",
       "label": "LLM Token Expenditure Index",
-      "date": "2026-12-28",
-      "value": 0.727,
+      "date": "2026-12-29",
+      "value": 0.6986,
       "quality": "official-public"
     },
     "closed": {
       "ticker": "SDLLMCS",
       "label": "Closed Model Token Index",
-      "date": "2026-12-28",
-      "value": 2.4468,
+      "date": "2026-12-29",
+      "value": 2.413,
       "quality": "official-public"
     },
     "open": {
       "ticker": "SDLLMOS",
       "label": "Open Model Token Index",
-      "date": "2026-12-28",
-      "value": 0.4021,
+      "date": "2026-12-29",
+      "value": 0.3989,
       "quality": "official-public"
     },
-    "dailyChangePct": -1.56,
-    "publicWindowChangePct": -46.43,
-    "closedOpenPremium": 6.09
+    "dailyChangePct": -3.91,
+    "publicWindowChangePct": -48.53,
+    "closedOpenPremium": 6.05
   },
   "series": {
     "overall": [
@@ -791,9 +791,129 @@ window.tokenPriceIndexData = {
         "date": "2026-12-28",
         "value": 0.727,
         "quality": "official-public"
+      },
+      {
+        "date": "2026-12-29",
+        "value": 0.6986,
+        "quality": "official-public"
       }
     ],
     "closed": [
+      {
+        "date": "2026-10-01",
+        "value": 2.2394,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-02",
+        "value": 2.1578,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-03",
+        "value": 2.2018,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-04",
+        "value": 2.2035,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-05",
+        "value": 2.2075,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-06",
+        "value": 2.2044,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-07",
+        "value": 2.2315,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-08",
+        "value": 2.2474,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-09",
+        "value": 2.2486,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-10",
+        "value": 2.2711,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-11",
+        "value": 2.3076,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-12",
+        "value": 2.3509,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-13",
+        "value": 2.39,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-14",
+        "value": 2.3718,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-15",
+        "value": 2.3806,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-16",
+        "value": 2.3539,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-17",
+        "value": 2.2573,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-18",
+        "value": 2.2522,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-19",
+        "value": 2.2611,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-20",
+        "value": 2.2933,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-21",
+        "value": 2.2375,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-22",
+        "value": 2.235,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-23",
+        "value": 2.279,
+        "quality": "official-public"
+      },
       {
         "date": "2026-10-24",
         "value": 2.3769,
@@ -1123,9 +1243,129 @@ window.tokenPriceIndexData = {
         "date": "2026-12-28",
         "value": 2.4468,
         "quality": "official-public"
+      },
+      {
+        "date": "2026-12-29",
+        "value": 2.413,
+        "quality": "official-public"
       }
     ],
     "open": [
+      {
+        "date": "2026-10-01",
+        "value": 0.4751,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-02",
+        "value": 0.4739,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-03",
+        "value": 0.4726,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-04",
+        "value": 0.4721,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-05",
+        "value": 0.4709,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-06",
+        "value": 0.4698,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-07",
+        "value": 0.4737,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-08",
+        "value": 0.4716,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-09",
+        "value": 0.4683,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-10",
+        "value": 0.4658,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-11",
+        "value": 0.4653,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-12",
+        "value": 0.4629,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-13",
+        "value": 0.463,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-14",
+        "value": 0.4656,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-15",
+        "value": 0.4886,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-16",
+        "value": 0.4925,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-17",
+        "value": 0.4955,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-18",
+        "value": 0.496,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-19",
+        "value": 0.4952,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-20",
+        "value": 0.4961,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-21",
+        "value": 0.4982,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-22",
+        "value": 0.4985,
+        "quality": "official-public"
+      },
+      {
+        "date": "2026-10-23",
+        "value": 0.5008,
+        "quality": "official-public"
+      },
       {
         "date": "2026-10-24",
         "value": 0.5034,
@@ -1455,29 +1695,34 @@ window.tokenPriceIndexData = {
         "date": "2026-12-28",
         "value": 0.4021,
         "quality": "official-public"
+      },
+      {
+        "date": "2026-12-29",
+        "value": 0.3989,
+        "quality": "official-public"
       }
     ]
   },
   "comparison": {
-    "date": "2026-12-28",
+    "date": "2026-12-29",
     "values": [
       {
         "key": "overall",
         "ticker": "SDLLMTK",
         "label": "전체",
-        "value": 0.727
+        "value": 0.6986
       },
       {
         "key": "closed",
         "ticker": "SDLLMCS",
         "label": "Closed",
-        "value": 2.4468
+        "value": 2.413
       },
       {
         "key": "open",
         "ticker": "SDLLMOS",
         "label": "Open",
-        "value": 0.4021
+        "value": 0.3989
       }
     ]
   },
