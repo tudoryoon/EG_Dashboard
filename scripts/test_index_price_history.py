@@ -19,6 +19,31 @@ def bars(dates=DATES, values=(27122.09, 27244.28, 26936.04)):
 
 
 class IndexHistoryTests(unittest.TestCase):
+    def test_russell_settled_bar_supersedes_early_close_only_for_same_session(self):
+        end = int(datetime(2026, 12, 31, 16, tzinfo=ZoneInfo("America/New_York")).timestamp())
+        meta = {"symbol": "^RUT", "instrumentType": "INDEX", "regularMarketPrice": 102.5,
+                "regularMarketTime": end + 1806, "currentTradingPeriod": {"regular": {"end": end}}}
+        quote = {"open": [101], "high": [104], "low": [99], "close": [102.5]}
+        data = {"meta": meta, "timestamp": [end - 23400], "indicators": {"quote": [quote]}}
+        day = pd.Timestamp("2026-12-31")
+        with patch.object(history.requests, "get") as chart, patch.object(history.curl_requests, "get") as hist:
+            chart.return_value.json.return_value = {"chart": {"result": [data]}}
+            hist.return_value.json.return_value = {"data": [dict(rowDateTimestamp="2026-12-31",
+                last_openRaw=100, last_maxRaw=103, last_minRaw=99, last_closeRaw=101)]}
+            def actual():
+                return history.fetch_recent_index_ohlc("^RUT", "2026-12-29", "2026-12-31").loc[day].tolist()
+            self.assertEqual(actual(), [101, 104, 99, 102.5])
+            meta["regularMarketTime"] = end - 60
+            self.assertEqual(actual(), [100, 103, 99, 101])
+            meta["regularMarketTime"] = end + 1806
+            quote["close"] = [101.25]
+            self.assertEqual(actual(), [100, 103, 99, 101])
+            quote["close"] = [102.5]
+            data["timestamp"] = [end - 86400]
+            self.assertEqual(actual(), [100, 103, 99, 101])
+            chart.side_effect = history.requests.Timeout("offline")
+            self.assertEqual(actual(), [100, 103, 99, 101])
+
     def test_shared_yahoo_gap_is_recovered_with_actual_bars(self):
         frames = {symbol: bars().iloc[[0, 2]] for symbol in history.INDEX_SYMBOLS}
         with patch.object(history, "fetch_recent_index_ohlc", return_value=bars()):

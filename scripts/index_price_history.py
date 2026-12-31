@@ -54,6 +54,32 @@ def parse_index_rows(entries: list[dict], nasdaq: bool) -> pd.DataFrame:
     return pd.DataFrame.from_dict(rows, orient="index", columns=OHLC).sort_index()
 
 
+def confirmed_russell_bar(session: pd.Timestamp) -> dict | None:
+    """Russell's post-close print can supersede the earlier historical feed."""
+    response = requests.get(
+        "https://query1.finance.yahoo.com/v8/finance/chart/%5ERUT",
+        params={"range": "5d", "interval": "1d", "includePrePost": "false", "events": "history"},
+        headers={"User-Agent": "Mozilla/5.0"}, timeout=12,
+    )
+    response.raise_for_status()
+    data = response.json()["chart"]["result"][0]
+    meta = data["meta"]
+    if meta["symbol"] != "^RUT" or meta["instrumentType"] != "INDEX":
+        return None
+    local = ZoneInfo("America/New_York")
+    end = datetime.fromtimestamp(meta["currentTradingPeriod"]["regular"]["end"], local)
+    stamp = datetime.fromtimestamp(meta["regularMarketTime"], local)
+    bar_day = datetime.fromtimestamp(data["timestamp"][-1], local).date()
+    if not (bar_day == session.date() == end.date() == stamp.date()
+            and stamp >= end + timedelta(minutes=30)):
+        return None
+    quote = data["indicators"]["quote"][0]
+    bar = {field: float(quote[field][-1]) for field in OHLC}
+    if not valid_ohlc(bar) or round(bar["close"], 4) != round(float(meta["regularMarketPrice"]), 4):
+        return None
+    return bar
+
+
 def fetch_recent_index_ohlc(symbol: str, start: str, end: str) -> pd.DataFrame:
     if symbol in NASDAQ_INDICES:
         response = requests.get(
@@ -75,6 +101,15 @@ def fetch_recent_index_ohlc(symbol: str, start: str, end: str) -> pd.DataFrame:
         frame = parse_index_rows(response.json().get("data") or [], nasdaq=False)
     if frame.empty:
         raise ValueError(f"No actual index OHLC returned for {symbol}")
+    # Only a dated, post-settlement RUT bar may supersede the historical quote.
+    if symbol == "^RUT" and not frame.empty:
+        latest = frame.index[-1]
+        try:
+            bar = confirmed_russell_bar(latest)
+            if bar:
+                frame.loc[latest, OHLC] = [bar[field] for field in OHLC]
+        except (requests.RequestException, KeyError, TypeError, ValueError, IndexError, OverflowError) as exc:
+            print(f"Russell close confirmation unavailable: {exc}", flush=True)
     return frame.loc[start:end]
 
 
