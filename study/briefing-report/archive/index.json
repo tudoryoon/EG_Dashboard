@@ -2,6 +2,20 @@
   "version": 1,
   "reports": [
     {
+      "date": "2026-12-31",
+      "kind": "weekly",
+      "issueDate": "2027-01-02",
+      "createdAt": "2027-01-01T22:01:50.588Z",
+      "sourceCommit": "766d1989760c27498b08e4b40c2d0ac2201d91af",
+      "universeCount": 235,
+      "eligible": 190,
+      "files": {
+        "report.pdf": "38b5870f9a8e2bf2e14edecc8b4b36abcae364c2e9ec559a8213a79c899b1960",
+        "preview.png": "66db7751e24e7abeec173ad46ffaf9e93a9c4e5a3701b91219ce879dcc68d3f0",
+        "snapshot.json": "ba081016d2054cb2cb25b3ac293ecf39e5a4cdb9d77e396571e211d608d08097"
+      }
+    },
+    {
       "date": "2026-12-24",
       "kind": "weekly",
       "issueDate": "2026-12-26",
@@ -240,5 +254,5 @@
       }
     }
   ],
-  "updatedAt": "2026-12-28T06:03:23.434Z"
+  "updatedAt": "2027-01-01T22:01:50.588Z"
 }
