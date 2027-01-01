@@ -12,8 +12,8 @@ window.studySpcxBondData = {
     "maturityDate": "2031-07-15",
     "name": "SpaceX 5.350% Senior Unsecured Notes 2031 (144A)"
   },
-  "updatedAt": "2026-12-30",
-  "checkedAt": "2027-01-01T02:54:18+00:00",
+  "updatedAt": "2026-12-31",
+  "checkedAt": "2027-01-01T21:24:30+00:00",
   "defaultRange": "3m",
   "source": {
     "name": "iShares LQD official holdings",
@@ -27,20 +27,20 @@ window.studySpcxBondData = {
   },
   "coverage": {
     "startDate": "2026-06-26",
-    "endDate": "2026-12-31",
+    "endDate": "2027-01-01",
     "missingWeekdays": [
       "2026-07-03",
       "2026-09-07",
       "2026-11-26",
       "2026-12-25",
-      "2026-12-31"
+      "2027-01-01"
     ],
     "unavailableDates": [
       "2026-07-03",
       "2026-09-07",
       "2026-11-26",
       "2026-12-25",
-      "2026-12-31"
+      "2027-01-01"
     ],
     "notHeldDates": [],
     "errors": [],
@@ -1346,6 +1346,16 @@ window.studySpcxBondData = {
       "sourceUrl": "https://www.ishares.com/us/products/239566/ishares-iboxx-investment-grade-corporate-bond-etf/latest-holdings.csv",
       "firstCollectedAt": "2026-12-31T21:24:50+00:00",
       "lastCollectedAt": "2027-01-01T02:54:18+00:00"
+    },
+    {
+      "date": "2026-12-31",
+      "ytmPct": 7.71,
+      "pricePer100": 91.09,
+      "sourceSha256": "ce2b3c670a5fd591d0810b093baadcb8cc4bfd913f9f052d61c7b098293193a5",
+      "yieldToWorstPct": 7.71,
+      "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239566&userType=individual&component=holdings&asOfDate=20261231",
+      "firstCollectedAt": "2027-01-01T21:24:30+00:00",
+      "lastCollectedAt": "2027-01-01T21:24:30+00:00"
     }
   ]
 };

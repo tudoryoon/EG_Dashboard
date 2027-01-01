@@ -11,8 +11,8 @@ window.studyEqixBondData = {
     "maturityDate": "2031-05-15",
     "name": "Equinix 2.500% Senior Unsecured Notes 2031"
   },
-  "updatedAt": "2026-12-30",
-  "checkedAt": "2027-01-01T02:54:11+00:00",
+  "updatedAt": "2026-12-31",
+  "checkedAt": "2027-01-01T21:24:21+00:00",
   "defaultRange": "3m",
   "source": {
     "name": "iShares LQD official holdings",
@@ -26,7 +26,7 @@ window.studyEqixBondData = {
   },
   "coverage": {
     "startDate": "2025-07-25",
-    "endDate": "2026-12-31",
+    "endDate": "2027-01-01",
     "missingWeekdays": [
       "2025-09-01",
       "2025-11-27",
@@ -40,7 +40,7 @@ window.studyEqixBondData = {
       "2026-09-07",
       "2026-11-26",
       "2026-12-25",
-      "2026-12-31"
+      "2027-01-01"
     ],
     "unavailableDates": [
       "2025-09-01",
@@ -55,7 +55,7 @@ window.studyEqixBondData = {
       "2026-09-07",
       "2026-11-26",
       "2026-12-25",
-      "2026-12-31"
+      "2027-01-01"
     ],
     "notHeldDates": [],
     "errors": [],
@@ -3685,6 +3685,16 @@ window.studyEqixBondData = {
       "sourceUrl": "https://www.ishares.com/us/products/239566/ishares-iboxx-investment-grade-corporate-bond-etf/latest-holdings.csv",
       "firstCollectedAt": "2026-12-31T21:24:42+00:00",
       "lastCollectedAt": "2027-01-01T02:54:11+00:00"
+    },
+    {
+      "date": "2026-12-31",
+      "ytmPct": 6.06,
+      "pricePer100": 86.5,
+      "sourceSha256": "ce2b3c670a5fd591d0810b093baadcb8cc4bfd913f9f052d61c7b098293193a5",
+      "yieldToWorstPct": 6.06,
+      "sourceUrl": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239566&userType=individual&component=holdings&asOfDate=20261231",
+      "firstCollectedAt": "2027-01-01T21:24:21+00:00",
+      "lastCollectedAt": "2027-01-01T21:24:21+00:00"
     }
   ]
 };
