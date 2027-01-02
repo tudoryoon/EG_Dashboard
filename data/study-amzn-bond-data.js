@@ -12,7 +12,7 @@ window.studyAmznBondData = {
     "name": "Amazon 2.100% Senior Unsecured Notes 2031"
   },
   "updatedAt": "2026-12-31",
-  "checkedAt": "2027-01-01T21:24:29+00:00",
+  "checkedAt": "2027-01-02T02:46:14+00:00",
   "defaultRange": "3m",
   "source": {
     "name": "iShares LQD official holdings",
@@ -3684,7 +3684,7 @@ window.studyAmznBondData = {
       "yieldToWorstPct": 5.42,
       "sourceUrl": "https://www.ishares.com/us/products/239566/ishares-iboxx-investment-grade-corporate-bond-etf/latest-holdings.csv",
       "firstCollectedAt": "2026-12-31T21:24:49+00:00",
-      "lastCollectedAt": "2027-01-01T02:54:17+00:00"
+      "lastCollectedAt": "2027-01-02T02:46:14+00:00"
     },
     {
       "date": "2026-12-31",
